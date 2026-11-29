@@ -5,7 +5,7 @@ import CameraControls from 'camera-controls';
 import { gsap } from 'gsap';
 import { Text } from 'troika-three-text';
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, VignetteEffect, ToneMappingEffect, ToneMappingMode } from 'postprocessing';
-import { terreno, pieza, pila, LUZ, SITIOS } from './mundo.js';
+import { terreno, pieza, pila, LUZ, SITIOS, PAL, rng } from './mundo.js';
 import { crearCielo, dirSol } from './cielo.js';
 import { crearMultitud } from './multitud.js';
 import { crearIA } from './ia.js';
@@ -15,7 +15,7 @@ CameraControls.install({ THREE });
 
 const FUENTE = '/marte/geist-800.woff';
 
-export async function crearEscena(contenedor, estado, { alElegir, alCambiarHora } = {}) {
+export async function crearEscena(contenedor, estado, { alElegir, alCambiarHora, fotos = new Set() } = {}) {
   const movil = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
   const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -39,9 +39,13 @@ export async function crearEscena(contenedor, estado, { alElegir, alCambiarHora 
   pieza(escena, 'rover', suelo, { modelos });
   pila(escena, suelo);
   const completadas = (estado.completadas || []).filter((id) => SITIOS[id]);
-  for (const id of completadas) if (id !== estado.estacion.id) pieza(escena, id, suelo, { modelos });
+  const hechas = {};
+  for (const id of completadas) if (id !== estado.estacion.id) hechas[id] = pieza(escena, id, suelo, { modelos, ...(id === 'refugio' ? { piezas: 20, meta: 20 } : {}) });
   const est = estado.estacion;
   const obra = pieza(escena, est.id, suelo, { modelos, avance: Math.min(1, est.piezas / est.meta), piezas: est.piezas, meta: est.meta });
+  // cohetes que llegaron hoy (el Día 3 fueron 3: el original ya estaba, se suman 2)
+  const llegados = Math.max(0, Math.min(2, (estado.cohetes || 1) - 1));
+  const cohetesNuevos = ['cohete2', 'cohete3'].slice(0, llegados).map((id) => pieza(escena, id, suelo, { modelos }).grupo);
 
   const cielo = crearCielo(escena, { movil });
 
@@ -49,21 +53,49 @@ export async function crearEscena(contenedor, estado, { alElegir, alCambiarHora 
   const lista = estado.astronautas.slice();
   const extra = Math.min(800, Number(new URLSearchParams(location.search).get('multitud')) || 0); // prueba de carga
   for (let k = 0; k < extra; k++) lista.push({ at: `prueba_${k + 1}`, rol: ['constructor', 'carga', 'tecnico', 'explorador'][k % 4], color: ['#2EC4B6', '#FFD23F', '#8E7DFF', '#4CC9F0', '#FF5D8F', '#9BE564'][k % 6], llegada: estado.dia, prueba: true });
-  const multitud = crearMultitud(escena, lista.length, { movil });
+  const multitud = crearMultitud(escena, lista.length, { movil, skins: lista.map((a) => (a.skin || a.accesorios ? { skin: a.skin, color: a.color, accesorios: a.accesorios } : null)) });
   lista.forEach((a, i) => multitud.pintarAcento(i, a.color));
+
+  // ---------- la multitud: los habitantes sin cartel, quietos alrededor de los cohetes que llegaron hoy ----------
+  const conCartel = estado.astronautas.length;
+  const sinCartel = Math.max(0, (estado.habitantes ?? conCartel) - conCartel);
+  const nAnon = Math.min(sinCartel, movil ? 700 : 1100);
+  const anon = [];
+  if (nAnon > 0) {
+    const r = rng(estado.dia * 31 + 7), centros = cohetesNuevos.length ? cohetesNuevos.map((g) => g.position) : [new THREE.Vector3(SITIOS.cohete.x, 0, SITIOS.cohete.z - 40)];
+    const libre = (x, z) => z < -44 && Object.values(SITIOS).every((s) => Math.hypot(x - s.x, z - s.z) > s.r + 1.6) && anon.every((o) => (o.x - x) ** 2 + (o.z - z) ** 2 > 0.75);
+    for (let k = 0, intentos = 0; k < nAnon && intentos < nAnon * 40; intentos++) {
+      // la mitad cerca de cada cohete, el resto en el llano entre los dos
+      const c = r() < 0.75 ? centros[k % centros.length] : { x: (r() - 0.5) * 70, z: -50 - r() * 14 };
+      const ang = r() * Math.PI * 2, d = 5.5 + Math.sqrt(r()) * 20, x = c.x + Math.cos(ang) * d, z = c.z + Math.sin(ang) * d * 0.8;
+      if (!libre(x, z)) continue;
+      const yaw = Math.atan2(0 - x, -3 - z) + (r() - 0.5) * 0.9; // miran hacia la base
+      anon.push({ x, z, y: suelo(x, z), yaw, saluda: r() < 0.14, fase: r() * 6 }); k++;
+    }
+  }
+  const multitudAnon = anon.length ? crearMultitud(escena, anon.length, { movil }) : null;
+  anon.forEach((o, i) => multitudAnon.pintarAcento(i, PAL.acentos[Math.floor(rng(i * 13 + 5)() * PAL.acentos.length)]));
+  const estAnon = { x: 0, y: 0, z: 0, yaw: 0, visible: true, paso: 0, andar: 0, trabajo: 0, saludo: 0, cargando: false };
+  const ponerAnon = (i, t, cp, vis) => {
+    const o = anon[i];
+    estAnon.x = o.x; estAnon.y = o.y; estAnon.z = o.z; estAnon.yaw = o.yaw; estAnon.visible = vis;
+    estAnon.saludo = o.saluda ? (Math.sin(t * 0.7 + o.fase) > 0 ? 1 : 0) : 0;
+    multitudAnon.poner(i, estAnon, t + o.fase, Math.hypot(cp.x - o.x, cp.z - o.z));
+  };
   const ia = crearIA(lista, { dia: estado.dia, estacion: est, completadas });
   const tormenta = estado.evento?.tipo === 'tormenta' || new URLSearchParams(location.search).has('tormenta'); // ?tormenta: solo para revisar
   let diaVisible = estado.dia; // la línea de tiempo puede mostrar días anteriores
 
   // ---------- etiquetas (troika) ----------
   const etiquetas = new Map();
+  const cargaFotos = new THREE.TextureLoader();
   const matEtiqueta = new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false, transparent: true });
   const geoPunto = new THREE.CircleGeometry(0.1, 20), geoBorde = new THREE.CircleGeometry(0.135, 20);
   const matBorde = new THREE.MeshBasicMaterial({ color: '#0C0A16', depthTest: false, depthWrite: false, transparent: true, opacity: 0.85 });
   function etiqueta(i) {
     let t = etiquetas.get(i);
     if (t) return t;
-    const a = lista[i];
+    const a = lista[i], usuario = a.at.replace(/^[@＠]+/, '').toLowerCase();
     t = new Text();
     t.text = a.at; t.font = FUENTE; t.fontSize = 0.3; t.anchorX = 'center'; t.anchorY = 'bottom';
     t.color = '#FFFFFF'; t.outlineWidth = 0.045; t.outlineColor = '#0C0A16'; t.outlineOpacity = 0.85;
@@ -71,6 +103,12 @@ export async function crearEscena(contenedor, estado, { alElegir, alCambiarHora 
     // punto con el color de acento a la izquierda del nombre
     const punto = new THREE.Mesh(geoPunto, new THREE.MeshBasicMaterial({ color: a.color, depthTest: false, depthWrite: false, transparent: true }));
     punto.renderOrder = 21; punto.visible = false; t.add(punto);
+    // foto de perfil: el punto es el hueco; si la foto existe (fotos/indice.json), la toma
+    if (fotos.has(usuario)) {
+      cargaFotos.load(`/marte/fotos/${encodeURIComponent(usuario)}.webp`, (tex) => {
+        tex.colorSpace = THREE.SRGBColorSpace; punto.material.map = tex; punto.material.color.set('#ffffff'); punto.material.needsUpdate = true; punto.scale.setScalar(1.6);
+      });
+    }
     const borde = new THREE.Mesh(geoBorde, matBorde); borde.renderOrder = 20; borde.position.z = -0.001; punto.add(borde);
     t.sync(() => { const b = t.textRenderInfo?.blockBounds; if (b) { punto.position.set(b[0] - 0.16, (b[1] + b[3]) / 2, 0); punto.visible = true; } });
     escena.add(t); etiquetas.set(i, t);
@@ -223,6 +261,11 @@ export async function crearEscena(contenedor, estado, { alElegir, alCambiarHora 
       multitud.poner(i, estadoA, t, dist);
     }
     multitud.listo();
+    if (multitudAnon) { // la multitud no camina: se actualiza por tandas (LOD y saludos)
+      const vis = diaVisible >= estado.dia;
+      for (let i = cuadro % 6; i < anon.length; i += 6) ponerAnon(i, t, cp, vis);
+      multitudAnon.listo();
+    }
 
     // etiquetas: las más cercanas (y la elegida), cada 10 cuadros se recalcula cuáles
     if (cuadro % 10 === 1) {
@@ -279,7 +322,13 @@ export async function crearEscena(contenedor, estado, { alElegir, alCambiarHora 
     tarea: (i) => { const a = ia.agentes[i]; return a.dentro ? `Descansando en ${ia.mundo.dondeDuermen}` : a.tarea || 'En la base'; },
     mostrarDia(h) {
       diaVisible = h.dia;
-      if (obra.mostrar && typeof h.piezas === 'number') obra.mostrar(h.dia === estado.dia ? est.piezas : h.piezas);
+      const hoy = h.dia === estado.dia;
+      if (obra.mostrar && typeof h.piezas === 'number') obra.mostrar(hoy ? est.piezas : h.piezas);
+      // días anteriores: la estación de hoy no existía, el refugio iba a medias y los cohetes nuevos no habían llegado
+      if (!obra.mostrar) obra.grupo.visible = hoy;
+      if (hechas.refugio?.mostrar) hechas.refugio.mostrar(hoy || h.piezas == null || (h.estacion && h.estacion !== 'Refugio') ? 20 : h.piezas);
+      for (const g of cohetesNuevos) g.visible = hoy;
+      if (multitudAnon) for (let i = 0; i < anon.length; i++) ponerAnon(i, 0, camara.position, hoy);
     },
     nave(segundos) { naveFaltan = segundos; },
     // posición en pantalla (px) de un astronauta: para pruebas
@@ -288,6 +337,6 @@ export async function crearEscena(contenedor, estado, { alElegir, alCambiarHora 
       v.set(a.position.x, suelo(a.position.x, a.position.z) + 1.1, a.position.z).project(camara);
       return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
     },
-    estadoRender: () => ({ calidad, dpr, astronautas: lista.length, llamadas: renderer.info.render.calls }),
+    estadoRender: () => ({ calidad, dpr, astronautas: lista.length, multitud: anon.length, llamadas: renderer.info.render.calls }),
   };
 }

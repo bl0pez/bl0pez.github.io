@@ -1,73 +1,1817 @@
 {
   "$schema": "./estado.schema.json",
   "version": 1,
-  "dia": 2,
+  "dia": 3,
   "actualizado": "2026-11-29",
+  "habitantes": 1256,
   "astronautas": [
     {
       "at": "YO",
       "rol": "comandante",
       "color": "#FF7A1A",
       "llegada": 1,
-      "bitacora": "Pasé la primera noche solo, dentro del cohete. Hoy llegaron cinco más y la base por fin suena a gente."
+      "bitacora": "Mil doscientos cincuenta astronautas en tres cohetes, una fuga de oxígeno a mitad del viaje y aterrizamos todos. El refugio está listo."
     },
     {
       "at": "@thatoy_dj_2",
       "rol": "constructor",
       "color": "#2EC4B6",
       "llegada": 2,
-      "bitacora": "Puse los primeros paneles del refugio. Con guantes de traje cuesta apretar cada perno, pero quedan firmes."
+      "bitacora": "Terminamos el refugio: 20 de 20 piezas. Hoy duermen todos adentro por primera vez."
     },
     {
       "at": "@joan.0n",
       "rol": "carga",
       "color": "#FFD23F",
       "llegada": 2,
-      "bitacora": "Bajé piezas del cohete toda la tarde. Con la gravedad de Marte una caja de 30 kg se siente como de 11."
+      "bitacora": "Llegaron tres cohetes juntos. Nunca había visto tanta gente bajando por una rampa."
     },
     {
       "at": "@escxndxxn",
       "rol": "tecnico",
       "color": "#9B5DE5",
       "llegada": 2,
-      "bitacora": "Revisé las juntas del cohete y los sellos del rover. El polvo de Marte es tan fino que se mete en todo."
+      "bitacora": "Revisé el tanque que parcharon Fran y Enzo. Aguanta, pero hay que terminar la estación de oxígeno."
     },
     {
       "at": "@lucassatoca",
       "rol": "explorador",
       "color": "#4CC9F0",
       "llegada": 2,
-      "bitacora": "Di una vuelta al llano con el rover. Al fondo se ven mesetas y un cráter chico: mañana quiero mirarlo de cerca."
+      "bitacora": "Desde el llano conté los cohetes: tres, todos con la panza llena de astronautas."
     },
     {
       "at": "@eli456931",
       "rol": "guardia",
       "color": "#F15BB5",
       "llegada": 2,
-      "bitacora": "Compartí el video y el cohete de la Tierra ya tiene 10 % de combustible. Esta noche me toca la guardia: -80 °C."
+      "bitacora": "Comenté y compartí: 310 % de combustible, tres cohetes llenos. Hoy me toca recibir a los nuevos."
+    },
+    {
+      "at": "@unnamedbill",
+      "rol": "constructor",
+      "color": "#2EC4B6",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@nosoyvictor_7843",
+      "rol": "constructor",
+      "color": "#9B5DE5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@didier.keito",
+      "rol": "tecnico",
+      "color": "#9B5DE5",
+      "llegada": 3,
+      "bitacora": "Me tocó revisar las juntas del refugio recién terminado. Todo hermético."
+    },
+    {
+      "at": "@jere_p.erono.klein",
+      "rol": "tecnico",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Revisé los sellos del cohete después de la fuga. El parche de Fran aguanta, pero la reserva dura 3 días."
+    },
+    {
+      "at": "@uri_skl",
+      "rol": "explorador",
+      "color": "#8E7DFF",
+      "llegada": 3,
+      "oficio": "Agricultor",
+      "bitacora": "Salí a mirar el llano: desde lejos se ven los tres cohetes y la multitud que llegó hoy."
+    },
+    {
+      "at": "@daniel659806",
+      "rol": "constructor",
+      "color": "#2EC4B6",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@johel7747",
+      "rol": "explorador",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Fui hasta el borde del cráter chico. Mañana quiero llevar el rover."
+    },
+    {
+      "at": "@23.lagos",
+      "rol": "constructor",
+      "color": "#2EC4B6",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@nukjes_nubeciiita",
+      "rol": "tecnico",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "bitacora": "Revisé los sellos del cohete después de la fuga. El parche de Fran aguanta, pero la reserva dura 3 días."
+    },
+    {
+      "at": "@lix_.emi",
+      "rol": "constructor",
+      "color": "#4CC9F0",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@mateoacosta7261",
+      "rol": "carga",
+      "color": "#2EC4B6",
+      "llegada": 3,
+      "oficio": "Trajo una Monster rosada",
+      "bitacora": "Llegué en uno de los tres cohetes. Ahora llevo piezas de la pila a la estación de oxígeno, una por cada me gusta."
+    },
+    {
+      "at": "@datboy__21",
+      "rol": "explorador",
+      "color": "#FF5D8F",
+      "llegada": 3,
+      "bitacora": "Salí a mirar el llano: desde lejos se ven los tres cohetes y la multitud que llegó hoy."
+    },
+    {
+      "at": "@valenciaangelpaulino",
+      "rol": "guardia",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "bitacora": "Esta noche hago la guardia. Somos 1.256 en la base y todos duermen en el refugio nuevo."
+    },
+    {
+      "at": "@jose62373",
+      "rol": "constructor",
+      "color": "#9BE564",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@cristian_gyuip",
+      "rol": "constructor",
+      "color": "#2EC4B6",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@lenm.edina",
+      "rol": "constructor",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@ad.olfo1425",
+      "rol": "tecnico",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Me tocó revisar las juntas del refugio recién terminado. Todo hermético."
+    },
+    {
+      "at": "@ianbgcastillo",
+      "rol": "explorador",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Salí a mirar el llano: desde lejos se ven los tres cohetes y la multitud que llegó hoy."
+    },
+    {
+      "at": "@lexizs_0.o",
+      "rol": "constructor",
+      "color": "#9B5DE5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@yarek_puente",
+      "rol": "constructor",
+      "color": "#4CC9F0",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@almeida_c03",
+      "rol": "constructor",
+      "color": "#1FA34A",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@josthin360",
+      "rol": "carga",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@d_a__n_i_82",
+      "rol": "tecnico",
+      "color": "#D7263D",
+      "llegada": 3,
+      "bitacora": "Me tocó revisar las juntas del refugio recién terminado. Todo hermético."
+    },
+    {
+      "at": "@juanantonioguzmanoliveros",
+      "rol": "tecnico",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Me tocó revisar las juntas del refugio recién terminado. Todo hermético."
+    },
+    {
+      "at": "@rodrix7.best",
+      "rol": "explorador",
+      "color": "#8E7DFF",
+      "llegada": 3,
+      "bitacora": "Salí a mirar el llano: desde lejos se ven los tres cohetes y la multitud que llegó hoy."
+    },
+    {
+      "at": "@sanchez_angel_daniel2026",
+      "rol": "carga",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "oficio": "Comida, agua y material",
+      "bitacora": "Llegué en uno de los tres cohetes. Ahora llevo piezas de la pila a la estación de oxígeno, una por cada me gusta."
+    },
+    {
+      "at": "@alex_zilp",
+      "rol": "carga",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@wilmerperez0",
+      "rol": "carga",
+      "color": "#4CC9F0",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@thmx.vrr",
+      "rol": "constructor",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@migueloco_1",
+      "rol": "constructor",
+      "color": "#9B5DE5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@alex_101422",
+      "rol": "constructor",
+      "color": "#2EC4B6",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@benja33692",
+      "rol": "guardia",
+      "color": "#2EC4B6",
+      "llegada": 3,
+      "bitacora": "Esta noche hago la guardia. Somos 1.256 en la base y todos duermen en el refugio nuevo."
+    },
+    {
+      "at": "@gomxzcriss09",
+      "rol": "tecnico",
+      "color": "#4CC9F0",
+      "llegada": 3,
+      "bitacora": "Me tocó revisar las juntas del refugio recién terminado. Todo hermético."
+    },
+    {
+      "at": "@yurx.tx",
+      "rol": "constructor",
+      "color": "#2EC4B6",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@martn_romeroo",
+      "rol": "carga",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "bitacora": "Llegué en uno de los tres cohetes. Ahora llevo piezas de la pila a la estación de oxígeno, una por cada me gusta."
+    },
+    {
+      "at": "@pibul777",
+      "rol": "tecnico",
+      "color": "#2EC4B6",
+      "llegada": 3,
+      "bitacora": "Revisé los sellos del cohete después de la fuga. El parche de Fran aguanta, pero la reserva dura 3 días."
+    },
+    {
+      "at": "@betancourt_331",
+      "rol": "constructor",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@ney_.zzz",
+      "rol": "explorador",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "bitacora": "Salí a mirar el llano: desde lejos se ven los tres cohetes y la multitud que llegó hoy."
+    },
+    {
+      "at": "@d.s_15_",
+      "rol": "constructor",
+      "color": "#2EC4B6",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@ronaldo_junuior",
+      "rol": "carga",
+      "color": "#8E7DFF",
+      "llegada": 3,
+      "bitacora": "Llegué en uno de los tres cohetes. Ahora llevo piezas de la pila a la estación de oxígeno, una por cada me gusta."
+    },
+    {
+      "at": "@alberto24flores",
+      "rol": "explorador",
+      "color": "#1F4FD8",
+      "llegada": 3,
+      "bitacora": "Salí a mirar el llano: desde lejos se ven los tres cohetes y la multitud que llegó hoy."
+    },
+    {
+      "at": "@user_w2v",
+      "rol": "guardia",
+      "color": "#FF5D8F",
+      "llegada": 3,
+      "bitacora": "Esta noche hago la guardia. Somos 1.256 en la base y todos duermen en el refugio nuevo."
+    },
+    {
+      "at": "@batkatana1",
+      "rol": "tecnico",
+      "color": "#9BE564",
+      "llegada": 3,
+      "bitacora": "Me tocó revisar las juntas del refugio recién terminado. Todo hermético."
+    },
+    {
+      "at": "@gaelf.jrd",
+      "rol": "constructor",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@adrianoasenciolozano",
+      "rol": "constructor",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@duck_962484",
+      "rol": "explorador",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Fui hasta el borde del cráter chico. Mañana quiero llevar el rover."
+    },
+    {
+      "at": "@matt3o__flybyy",
+      "rol": "constructor",
+      "color": "#9B5DE5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@bru_dortignac",
+      "rol": "tecnico",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Me tocó revisar las juntas del refugio recién terminado. Todo hermético."
+    },
+    {
+      "at": "@cxspersito_27",
+      "rol": "tecnico",
+      "color": "#9B5DE5",
+      "llegada": 3,
+      "bitacora": "Me tocó revisar las juntas del refugio recién terminado. Todo hermético."
+    },
+    {
+      "at": "@lgang00priv",
+      "rol": "constructor",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@gi4n_satalaya___",
+      "rol": "constructor",
+      "color": "#9B5DE5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@angel_2017._.h",
+      "rol": "guardia",
+      "color": "#9BE564",
+      "llegada": 3,
+      "bitacora": "Guardia nocturna: -80 °C afuera y el tanque de reserva marca 3 días de oxígeno."
+    },
+    {
+      "at": "@edua_rd4944",
+      "rol": "explorador",
+      "color": "#F25CB0",
+      "llegada": 3,
+      "bitacora": "Salí a mirar el llano: desde lejos se ven los tres cohetes y la multitud que llegó hoy."
+    },
+    {
+      "at": "@nahuel_ter",
+      "rol": "carga",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Llegué en uno de los tres cohetes. Ahora llevo piezas de la pila a la estación de oxígeno, una por cada me gusta."
+    },
+    {
+      "at": "@valdebenito566",
+      "rol": "explorador",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "bitacora": "Salí a mirar el llano: desde lejos se ven los tres cohetes y la multitud que llegó hoy."
+    },
+    {
+      "at": "@osma._gh",
+      "rol": "constructor",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@elizabethjosefina60",
+      "rol": "constructor",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@santi_9_12_2018",
+      "rol": "guardia",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "bitacora": "Esta noche hago la guardia. Somos 1.256 en la base y todos duermen en el refugio nuevo."
+    },
+    {
+      "at": "@dylan.garcia.1920",
+      "rol": "constructor",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@dolphin.4927460",
+      "rol": "carga",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Llegué en uno de los tres cohetes. Ahora llevo piezas de la pila a la estación de oxígeno, una por cada me gusta."
+    },
+    {
+      "at": "@jose__leonardo_456",
+      "rol": "constructor",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@gerxmias__",
+      "rol": "guardia",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Guardia nocturna: -80 °C afuera y el tanque de reserva marca 3 días de oxígeno."
+    },
+    {
+      "at": "@abaj.___josue",
+      "rol": "constructor",
+      "color": "#9BE564",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@_santtino_13_",
+      "rol": "constructor",
+      "color": "#2EC4B6",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@natalia.correa.5496",
+      "rol": "constructor",
+      "color": "#9B5DE5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@dahiel704",
+      "rol": "carga",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Llegué en uno de los tres cohetes. Ahora llevo piezas de la pila a la estación de oxígeno, una por cada me gusta."
+    },
+    {
+      "at": "@soyian_1268",
+      "rol": "explorador",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "bitacora": "Salí a mirar el llano: desde lejos se ven los tres cohetes y la multitud que llegó hoy."
+    },
+    {
+      "at": "@diego._.201221",
+      "rol": "guardia",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "bitacora": "Esta noche hago la guardia. Somos 1.256 en la base y todos duermen en el refugio nuevo."
+    },
+    {
+      "at": "@pedropablobarrancobermudez",
+      "rol": "tecnico",
+      "color": "#4CC9F0",
+      "llegada": 3,
+      "bitacora": "Me tocó revisar las juntas del refugio recién terminado. Todo hermético."
+    },
+    {
+      "at": "@bairon.cabral",
+      "rol": "constructor",
+      "color": "#4CC9F0",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@tomas_olmedo2011",
+      "rol": "constructor",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@jjuanheredia_",
+      "rol": "constructor",
+      "color": "#FF5D8F",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@l656aniix777",
+      "rol": "carga",
+      "color": "#4CC9F0",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@ma.salta",
+      "rol": "explorador",
+      "color": "#FF5D8F",
+      "llegada": 3,
+      "bitacora": "Fui hasta el borde del cráter chico. Mañana quiero llevar el rover."
+    },
+    {
+      "at": "@dev7l_man",
+      "rol": "constructor",
+      "color": "#8E7DFF",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@lucas1100138",
+      "rol": "guardia",
+      "color": "#FF5D8F",
+      "llegada": 3,
+      "bitacora": "Esta noche hago la guardia. Somos 1.256 en la base y todos duermen en el refugio nuevo."
+    },
+    {
+      "at": "@mgxzzz._",
+      "rol": "carga",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "oficio": "Kit médico",
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@santy_lp_de_la_plaza",
+      "rol": "constructor",
+      "color": "#9BE564",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@valencas77",
+      "rol": "guardia",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "bitacora": "Esta noche hago la guardia. Somos 1.256 en la base y todos duermen en el refugio nuevo."
+    },
+    {
+      "at": "@la__guatemalteca1",
+      "rol": "constructor",
+      "color": "#4CC9F0",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@erick247255",
+      "rol": "carga",
+      "color": "#F28C1F",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@_nano_364",
+      "rol": "carga",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "oficio": "Trajo coca-colas",
+      "bitacora": "Llegué en uno de los tres cohetes. Ahora llevo piezas de la pila a la estación de oxígeno, una por cada me gusta."
+    },
+    {
+      "at": "@marchelo5716",
+      "rol": "carga",
+      "color": "#4CC9F0",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@emmanuel__02013",
+      "rol": "explorador",
+      "color": "#8E7DFF",
+      "llegada": 3,
+      "bitacora": "Salí a mirar el llano: desde lejos se ven los tres cohetes y la multitud que llegó hoy."
+    },
+    {
+      "at": "@9hdiegx",
+      "rol": "guardia",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Esta noche hago la guardia. Somos 1.256 en la base y todos duermen en el refugio nuevo."
+    },
+    {
+      "at": "@desconocido_52670",
+      "rol": "carga",
+      "color": "#9B5DE5",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@thiago_unico32777",
+      "rol": "constructor",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@fran_hkj",
+      "rol": "tecnico",
+      "color": "#2EC4B6",
+      "llegada": 3,
+      "oficio": "Mecánico",
+      "bitacora": "A mitad del viaje sonó la alarma: se rompía el tanque de oxígeno. Con Enzo le pusimos un parche de aluminio y aguantó hasta el aterrizaje."
+    },
+    {
+      "at": "@gisel17z_",
+      "rol": "constructor",
+      "color": "#FF5D8F",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@dibujos_de_anime_0602",
+      "rol": "carga",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@javi_xvi_x",
+      "rol": "carga",
+      "color": "#F5E14B",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@galicia_mora",
+      "rol": "explorador",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "bitacora": "Salí a mirar el llano: desde lejos se ven los tres cohetes y la multitud que llegó hoy."
+    },
+    {
+      "at": "@olivieri_s15",
+      "rol": "carga",
+      "color": "#4CC9F0",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@zantino_veron",
+      "rol": "constructor",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@pepe7_luis",
+      "rol": "constructor",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@jovannyhernandezcruz",
+      "rol": "carga",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@milooavila",
+      "rol": "constructor",
+      "color": "#FF5D8F",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@__santino_juarezzz_1",
+      "rol": "constructor",
+      "color": "#FF5D8F",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@enzo.rossi6",
+      "rol": "constructor",
+      "color": "#8E7DFF",
+      "llegada": 3,
+      "oficio": "Ingeniero",
+      "bitacora": "Calculé la presión del tanque parchado: aguanta. Ahora a la estación de oxígeno: van 2.314 piezas de 5.000."
+    },
+    {
+      "at": "@luiscazaresperez",
+      "rol": "carga",
+      "color": "#8E7DFF",
+      "llegada": 3,
+      "bitacora": "Llegué en uno de los tres cohetes. Ahora llevo piezas de la pila a la estación de oxígeno, una por cada me gusta."
+    },
+    {
+      "at": "@ian_m.sg",
+      "rol": "tecnico",
+      "color": "#9BE564",
+      "llegada": 3,
+      "bitacora": "Me tocó revisar las juntas del refugio recién terminado. Todo hermético."
+    },
+    {
+      "at": "@lurdes_veronicka",
+      "rol": "constructor",
+      "color": "#9B5DE5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@raul_200333",
+      "rol": "tecnico",
+      "color": "#4CC9F0",
+      "llegada": 3,
+      "oficio": "Doctor",
+      "bitacora": "Me tocó revisar las juntas del refugio recién terminado. Todo hermético."
+    },
+    {
+      "at": "@keniagriseldagonzalez",
+      "rol": "carga",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "bitacora": "Llegué en uno de los tres cohetes. Ahora llevo piezas de la pila a la estación de oxígeno, una por cada me gusta."
+    },
+    {
+      "at": "@edu_rodriguez.2012",
+      "rol": "explorador",
+      "color": "#2EC4B6",
+      "llegada": 3,
+      "bitacora": "Salí a mirar el llano: desde lejos se ven los tres cohetes y la multitud que llegó hoy."
+    },
+    {
+      "at": "@the_wuala",
+      "rol": "tecnico",
+      "color": "#8E7DFF",
+      "llegada": 3,
+      "bitacora": "Revisé los sellos del cohete después de la fuga. El parche de Fran aguanta, pero la reserva dura 3 días."
+    },
+    {
+      "at": "@daniel.11_22",
+      "rol": "constructor",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@angel__om1",
+      "rol": "constructor",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@javi_el_aguacate_",
+      "rol": "explorador",
+      "color": "#8E7DFF",
+      "llegada": 3,
+      "bitacora": "Salí a mirar el llano: desde lejos se ven los tres cohetes y la multitud que llegó hoy."
+    },
+    {
+      "at": "@jesus.olivares__",
+      "rol": "constructor",
+      "color": "#8E7DFF",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@mathi.c.o",
+      "rol": "constructor",
+      "color": "#4CC9F0",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@ang3l7660",
+      "rol": "constructor",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@yeico7499",
+      "rol": "tecnico",
+      "color": "#4CC9F0",
+      "llegada": 3,
+      "bitacora": "Me tocó revisar las juntas del refugio recién terminado. Todo hermético."
+    },
+    {
+      "at": "@juandiegogarciasilis",
+      "rol": "explorador",
+      "color": "#9BE564",
+      "llegada": 3,
+      "bitacora": "Fui hasta el borde del cráter chico. Mañana quiero llevar el rover."
+    },
+    {
+      "at": "@ht_sebas1",
+      "rol": "constructor",
+      "color": "#9BE564",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@santiago101442",
+      "rol": "constructor",
+      "color": "#8E7DFF",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@jermiamartinez",
+      "rol": "carga",
+      "color": "#9B5DE5",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@z_josue20.09",
+      "rol": "carga",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Llegué en uno de los tres cohetes. Ahora llevo piezas de la pila a la estación de oxígeno, una por cada me gusta."
+    },
+    {
+      "at": "@curiositi19",
+      "rol": "constructor",
+      "color": "#3A3A40",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@camilosky91",
+      "rol": "tecnico",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Revisé los sellos del cohete después de la fuga. El parche de Fran aguanta, pero la reserva dura 3 días."
+    },
+    {
+      "at": "@brandon_jimenezbautista",
+      "rol": "constructor",
+      "color": "#2EC4B6",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@esther717629",
+      "rol": "constructor",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@angel9130457",
+      "rol": "guardia",
+      "color": "#9BE564",
+      "llegada": 3,
+      "bitacora": "Guardia nocturna: -80 °C afuera y el tanque de reserva marca 3 días de oxígeno."
+    },
+    {
+      "at": "@yordisis7",
+      "rol": "constructor",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@itsvictor._2",
+      "rol": "constructor",
+      "color": "#9B5DE5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@dylan.723.420",
+      "rol": "constructor",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@johel323354",
+      "rol": "guardia",
+      "color": "#9BE564",
+      "llegada": 3,
+      "bitacora": "Guardia nocturna: -80 °C afuera y el tanque de reserva marca 3 días de oxígeno."
+    },
+    {
+      "at": "@jarethortuno",
+      "rol": "explorador",
+      "color": "#4CC9F0",
+      "llegada": 3,
+      "bitacora": "Fui hasta el borde del cráter chico. Mañana quiero llevar el rover."
+    },
+    {
+      "at": "@vx_jaxx",
+      "rol": "guardia",
+      "color": "#8E7DFF",
+      "llegada": 3,
+      "bitacora": "Esta noche hago la guardia. Somos 1.256 en la base y todos duermen en el refugio nuevo."
+    },
+    {
+      "at": "@soy_leydi_la_linda_",
+      "rol": "carga",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "bitacora": "Llegué en uno de los tres cohetes. Ahora llevo piezas de la pila a la estación de oxígeno, una por cada me gusta."
+    },
+    {
+      "at": "@_353a464_",
+      "rol": "constructor",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@h3ndz_santi",
+      "rol": "constructor",
+      "color": "#2EC4B6",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@buti___m",
+      "rol": "explorador",
+      "color": "#E8E8EC",
+      "llegada": 3,
+      "bitacora": "Salí a mirar el llano: desde lejos se ven los tres cohetes y la multitud que llegó hoy."
+    },
+    {
+      "at": "@ivanna24064",
+      "rol": "explorador",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Fui hasta el borde del cráter chico. Mañana quiero llevar el rover."
+    },
+    {
+      "at": "@dereck_matias_morales_",
+      "rol": "tecnico",
+      "color": "#7B3FBF",
+      "llegada": 3,
+      "bitacora": "Revisé los sellos del cohete después de la fuga. El parche de Fran aguanta, pero la reserva dura 3 días."
+    },
+    {
+      "at": "@idk.slv7",
+      "rol": "guardia",
+      "color": "#7A4A2A",
+      "llegada": 3,
+      "bitacora": "Guardia nocturna: -80 °C afuera y el tanque de reserva marca 3 días de oxígeno."
+    },
+    {
+      "at": "@sebas_pc09",
+      "rol": "explorador",
+      "color": "#9BE564",
+      "llegada": 3,
+      "bitacora": "Fui hasta el borde del cráter chico. Mañana quiero llevar el rover."
+    },
+    {
+      "at": "@vargas.victorj5",
+      "rol": "guardia",
+      "color": "#8E7DFF",
+      "llegada": 3,
+      "bitacora": "Esta noche hago la guardia. Somos 1.256 en la base y todos duermen en el refugio nuevo."
+    },
+    {
+      "at": "@ikerrogeliovillarreal",
+      "rol": "constructor",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@jancel321",
+      "rol": "tecnico",
+      "color": "#9B5DE5",
+      "llegada": 3,
+      "bitacora": "Me tocó revisar las juntas del refugio recién terminado. Todo hermético."
+    },
+    {
+      "at": "@maiiesquivel__16",
+      "rol": "carga",
+      "color": "#9BE564",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@manu.mc_27",
+      "rol": "carga",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@ethan408235",
+      "rol": "constructor",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@juannnfg__",
+      "rol": "explorador",
+      "color": "#4CC9F0",
+      "llegada": 3,
+      "bitacora": "Fui hasta el borde del cráter chico. Mañana quiero llevar el rover."
+    },
+    {
+      "at": "@andrewjunior990",
+      "rol": "tecnico",
+      "color": "#FF5D8F",
+      "llegada": 3,
+      "bitacora": "Revisé los sellos del cohete después de la fuga. El parche de Fran aguanta, pero la reserva dura 3 días."
+    },
+    {
+      "at": "@peth.19",
+      "rol": "constructor",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@wolfs_5588",
+      "rol": "constructor",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@nxftalx_299",
+      "rol": "explorador",
+      "color": "#4CC9F0",
+      "llegada": 3,
+      "bitacora": "Fui hasta el borde del cráter chico. Mañana quiero llevar el rover."
+    },
+    {
+      "at": "@yt_yakusa",
+      "rol": "tecnico",
+      "color": "#4CC9F0",
+      "llegada": 3,
+      "bitacora": "Me tocó revisar las juntas del refugio recién terminado. Todo hermético."
+    },
+    {
+      "at": "@david_nv_ch_",
+      "rol": "constructor",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@guille96831",
+      "rol": "constructor",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@theflixm",
+      "rol": "carga",
+      "color": "#FF5D8F",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@user__diegox",
+      "rol": "constructor",
+      "color": "#4CC9F0",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@briana.micekl_j1menez_",
+      "rol": "carga",
+      "color": "#9BE564",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@daniel_1nunez1",
+      "rol": "guardia",
+      "color": "#38E0E0",
+      "llegada": 3,
+      "bitacora": "Guardia nocturna: -80 °C afuera y el tanque de reserva marca 3 días de oxígeno."
+    },
+    {
+      "at": "@vic20730",
+      "rol": "guardia",
+      "color": "#8E7DFF",
+      "llegada": 3,
+      "bitacora": "Esta noche hago la guardia. Somos 1.256 en la base y todos duermen en el refugio nuevo."
+    },
+    {
+      "at": "@nose89923",
+      "rol": "carga",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@thyr._sg",
+      "rol": "constructor",
+      "color": "#FF5D8F",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@maikoljmp8",
+      "rol": "constructor",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@juanpsanti0975",
+      "rol": "constructor",
+      "color": "#8E7DFF",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@123_a628",
+      "rol": "constructor",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@__cf__anaa__",
+      "rol": "explorador",
+      "color": "#FF5D8F",
+      "llegada": 3,
+      "bitacora": "Fui hasta el borde del cráter chico. Mañana quiero llevar el rover."
+    },
+    {
+      "at": "@arlethgisselyya",
+      "rol": "tecnico",
+      "color": "#FF5D8F",
+      "llegada": 3,
+      "bitacora": "Revisé los sellos del cohete después de la fuga. El parche de Fran aguanta, pero la reserva dura 3 días."
+    },
+    {
+      "at": "@25.safri_",
+      "rol": "tecnico",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Revisé los sellos del cohete después de la fuga. El parche de Fran aguanta, pero la reserva dura 3 días."
+    },
+    {
+      "at": "@an.dres87142",
+      "rol": "guardia",
+      "color": "#FF5D8F",
+      "llegada": 3,
+      "bitacora": "Esta noche hago la guardia. Somos 1.256 en la base y todos duermen en el refugio nuevo."
+    },
+    {
+      "at": "@candy65425",
+      "rol": "constructor",
+      "color": "#FF5D8F",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@dem_zxm",
+      "rol": "constructor",
+      "color": "#9BE564",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@leandrobautista080",
+      "rol": "carga",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@damianyeshua",
+      "rol": "constructor",
+      "color": "#6BE35A",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@thiago_527_g",
+      "rol": "carga",
+      "color": "#9BE564",
+      "llegada": 3,
+      "oficio": "Trajo el oxígeno",
+      "bitacora": "Traje bombonas de oxígeno de la Tierra y gracias a eso aterrizamos respirando. La reserva alcanza para 3 días."
+    },
+    {
+      "at": "@heyling5442",
+      "rol": "explorador",
+      "color": "#9B5DE5",
+      "llegada": 3,
+      "bitacora": "Fui hasta el borde del cráter chico. Mañana quiero llevar el rover."
+    },
+    {
+      "at": "@san777104",
+      "rol": "carga",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@brian_w900",
+      "rol": "guardia",
+      "color": "#8E7DFF",
+      "llegada": 3,
+      "bitacora": "Esta noche hago la guardia. Somos 1.256 en la base y todos duermen en el refugio nuevo."
+    },
+    {
+      "at": "@drexzsx_",
+      "rol": "constructor",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@alan_mj777",
+      "rol": "constructor",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@juli4n_021",
+      "rol": "explorador",
+      "color": "#9B5DE5",
+      "llegada": 3,
+      "bitacora": "Fui hasta el borde del cráter chico. Mañana quiero llevar el rover."
+    },
+    {
+      "at": "@socio__444",
+      "rol": "carga",
+      "color": "#4CC9F0",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@juani____sq",
+      "rol": "carga",
+      "color": "#8E7DFF",
+      "llegada": 3,
+      "bitacora": "Llegué en uno de los tres cohetes. Ahora llevo piezas de la pila a la estación de oxígeno, una por cada me gusta."
+    },
+    {
+      "at": "@mati013.v",
+      "rol": "tecnico",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Me tocó revisar las juntas del refugio recién terminado. Todo hermético."
+    },
+    {
+      "at": "@000.114352",
+      "rol": "constructor",
+      "color": "#FF5D8F",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@nxlss.fxs",
+      "rol": "tecnico",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "oficio": "Mantenimiento de paneles",
+      "bitacora": "Me tocó revisar las juntas del refugio recién terminado. Todo hermético."
+    },
+    {
+      "at": "@juan_pablo19029",
+      "rol": "carga",
+      "color": "#2EC4B6",
+      "llegada": 3,
+      "bitacora": "Llegué en uno de los tres cohetes. Ahora llevo piezas de la pila a la estación de oxígeno, una por cada me gusta."
+    },
+    {
+      "at": "@nixus_alexander",
+      "rol": "guardia",
+      "color": "#4CC9F0",
+      "llegada": 3,
+      "bitacora": "Guardia nocturna: -80 °C afuera y el tanque de reserva marca 3 días de oxígeno."
+    },
+    {
+      "at": "@nop_matheo",
+      "rol": "carga",
+      "color": "#9BE564",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@pollito_durito_0_0",
+      "rol": "explorador",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "bitacora": "Salí a mirar el llano: desde lejos se ven los tres cohetes y la multitud que llegó hoy."
+    },
+    {
+      "at": "@dn.fpx9",
+      "rol": "constructor",
+      "color": "#9BE564",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@yendersinnn",
+      "rol": "constructor",
+      "color": "#FF5D8F",
+      "llegada": 3,
+      "oficio": "Barbería de la base",
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@alex2980525",
+      "rol": "constructor",
+      "color": "#9B5DE5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@mileymi_954",
+      "rol": "guardia",
+      "color": "#FF5D8F",
+      "llegada": 3,
+      "bitacora": "Guardia nocturna: -80 °C afuera y el tanque de reserva marca 3 días de oxígeno."
+    },
+    {
+      "at": "@dav_jmena28",
+      "rol": "constructor",
+      "color": "#FF5D8F",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@elias170747",
+      "rol": "carga",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@andrw__13",
+      "rol": "constructor",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@_g_ri_n_c_h_",
+      "rol": "explorador",
+      "color": "#9BE564",
+      "llegada": 3,
+      "bitacora": "Fui hasta el borde del cráter chico. Mañana quiero llevar el rover."
+    },
+    {
+      "at": "@zaidangeles252",
+      "rol": "carga",
+      "color": "#9B5DE5",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@esnalbraian",
+      "rol": "tecnico",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Me tocó revisar las juntas del refugio recién terminado. Todo hermético."
+    },
+    {
+      "at": "@28.08.15.67",
+      "rol": "tecnico",
+      "color": "#9BE564",
+      "llegada": 3,
+      "bitacora": "Me tocó revisar las juntas del refugio recién terminado. Todo hermético."
+    },
+    {
+      "at": "@jean.carlos16112012",
+      "rol": "carga",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Llegué en uno de los tres cohetes. Ahora llevo piezas de la pila a la estación de oxígeno, una por cada me gusta."
+    },
+    {
+      "at": "@cholo_cc_",
+      "rol": "tecnico",
+      "color": "#2EC4B6",
+      "llegada": 3,
+      "bitacora": "Revisé los sellos del cohete después de la fuga. El parche de Fran aguanta, pero la reserva dura 3 días."
+    },
+    {
+      "at": "@maryherrera1262",
+      "rol": "tecnico",
+      "color": "#9BE564",
+      "llegada": 3,
+      "bitacora": "Me tocó revisar las juntas del refugio recién terminado. Todo hermético."
+    },
+    {
+      "at": "@cristian_20894",
+      "rol": "tecnico",
+      "color": "#FF5D8F",
+      "llegada": 3,
+      "bitacora": "Me tocó revisar las juntas del refugio recién terminado. Todo hermético."
+    },
+    {
+      "at": "@jehudanielxd",
+      "rol": "carga",
+      "color": "#2EC4B6",
+      "llegada": 3,
+      "oficio": "Trajo 7 semillas",
+      "bitacora": "Llegué en uno de los tres cohetes. Ahora llevo piezas de la pila a la estación de oxígeno, una por cada me gusta."
+    },
+    {
+      "at": "@vicord088",
+      "rol": "constructor",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@alarconyarel",
+      "rol": "carga",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Llegué en uno de los tres cohetes. Ahora llevo piezas de la pila a la estación de oxígeno, una por cada me gusta."
+    },
+    {
+      "at": "@s3lf_h4_rm",
+      "rol": "constructor",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@letme_out_ax",
+      "rol": "constructor",
+      "color": "#4CC9F0",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@archivedsid55",
+      "rol": "constructor",
+      "color": "#9B5DE5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@glez_46x",
+      "rol": "constructor",
+      "color": "#4CC9F0",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@dorianaronn",
+      "rol": "guardia",
+      "color": "#8E7DFF",
+      "llegada": 3,
+      "bitacora": "Esta noche hago la guardia. Somos 1.256 en la base y todos duermen en el refugio nuevo."
+    },
+    {
+      "at": "@glugesantiago",
+      "rol": "constructor",
+      "color": "#9BE564",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@alan.flores140813",
+      "rol": "carga",
+      "color": "#FF5D8F",
+      "llegada": 3,
+      "bitacora": "Llegué en uno de los tres cohetes. Ahora llevo piezas de la pila a la estación de oxígeno, una por cada me gusta."
+    },
+    {
+      "at": "@alexander477345",
+      "rol": "constructor",
+      "color": "#2EC4B6",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@pepexd123349",
+      "rol": "constructor",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@brian_rivera_y_ya",
+      "rol": "carga",
+      "color": "#8E7DFF",
+      "llegada": 3,
+      "bitacora": "Llegué en uno de los tres cohetes. Ahora llevo piezas de la pila a la estación de oxígeno, una por cada me gusta."
+    },
+    {
+      "at": "@kens2f_",
+      "rol": "explorador",
+      "color": "#4CC9F0",
+      "llegada": 3,
+      "bitacora": "Fui hasta el borde del cráter chico. Mañana quiero llevar el rover."
+    },
+    {
+      "at": "@i_am.diegogo",
+      "rol": "constructor",
+      "color": "#9B5DE5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@user9008712332",
+      "rol": "constructor",
+      "color": "#2EC4B6",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@johan_rivas661",
+      "rol": "carga",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Llegué en uno de los tres cohetes. Ahora llevo piezas de la pila a la estación de oxígeno, una por cada me gusta."
+    },
+    {
+      "at": "@ximeyatpantoja",
+      "rol": "guardia",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "bitacora": "Esta noche hago la guardia. Somos 1.256 en la base y todos duermen en el refugio nuevo."
+    },
+    {
+      "at": "@xd83514",
+      "rol": "constructor",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@__leoxp",
+      "rol": "constructor",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@betzabeth_278",
+      "rol": "carga",
+      "color": "#2EC4B6",
+      "llegada": 3,
+      "bitacora": "Llegué en uno de los tres cohetes. Ahora llevo piezas de la pila a la estación de oxígeno, una por cada me gusta."
+    },
+    {
+      "at": "@lian83012",
+      "rol": "guardia",
+      "color": "#2EC4B6",
+      "llegada": 3,
+      "bitacora": "Esta noche hago la guardia. Somos 1.256 en la base y todos duermen en el refugio nuevo."
+    },
+    {
+      "at": "@ndm__69",
+      "rol": "carga",
+      "color": "#F15BB5",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@ema.v_m369",
+      "rol": "tecnico",
+      "color": "#9BE564",
+      "llegada": 3,
+      "bitacora": "Me tocó revisar las juntas del refugio recién terminado. Todo hermético."
+    },
+    {
+      "at": "@j3am_x10",
+      "rol": "constructor",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@victoriaconstanza8",
+      "rol": "carga",
+      "color": "#2EC4B6",
+      "llegada": 3,
+      "bitacora": "Llegué en uno de los tres cohetes. Ahora llevo piezas de la pila a la estación de oxígeno, una por cada me gusta."
+    },
+    {
+      "at": "@edwxncito1438112",
+      "rol": "constructor",
+      "color": "#9BE564",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@santi_valdes2014",
+      "rol": "carga",
+      "color": "#9B5DE5",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@77daviiid_",
+      "rol": "explorador",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "bitacora": "Salí a mirar el llano: desde lejos se ven los tres cohetes y la multitud que llegó hoy."
+    },
+    {
+      "at": "@sanchez_joseangelgarcia",
+      "rol": "carga",
+      "color": "#9BE564",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@marito_pistolas",
+      "rol": "guardia",
+      "color": "#9BE564",
+      "llegada": 3,
+      "bitacora": "Guardia nocturna: -80 °C afuera y el tanque de reserva marca 3 días de oxígeno."
+    },
+    {
+      "at": "@alexisojedaaguilar",
+      "rol": "carga",
+      "color": "#4CC9F0",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@yayis_z.r_2.0",
+      "rol": "carga",
+      "color": "#FF5D8F",
+      "llegada": 3,
+      "bitacora": "Llegué en uno de los tres cohetes. Ahora llevo piezas de la pila a la estación de oxígeno, una por cada me gusta."
+    },
+    {
+      "at": "@agussilvaeq",
+      "rol": "carga",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Llegué en uno de los tres cohetes. Ahora llevo piezas de la pila a la estación de oxígeno, una por cada me gusta."
+    },
+    {
+      "at": "@leo_magadan_",
+      "rol": "explorador",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Salí a mirar el llano: desde lejos se ven los tres cohetes y la multitud que llegó hoy."
+    },
+    {
+      "at": "@alexis_213jdj",
+      "rol": "constructor",
+      "color": "#FF7A1A",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@el.goat87",
+      "rol": "carga",
+      "color": "#2EC4B6",
+      "llegada": 3,
+      "bitacora": "Llegué en uno de los tres cohetes. Ahora llevo piezas de la pila a la estación de oxígeno, una por cada me gusta."
+    },
+    {
+      "at": "@eduardoescobar4783",
+      "rol": "constructor",
+      "color": "#8E7DFF",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@ww_random",
+      "rol": "tecnico",
+      "color": "#9BE564",
+      "llegada": 3,
+      "bitacora": "Me tocó revisar las juntas del refugio recién terminado. Todo hermético."
+    },
+    {
+      "at": "@saradarckxx",
+      "rol": "constructor",
+      "color": "#9BE564",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@18_01_mora",
+      "rol": "constructor",
+      "color": "#4CC9F0",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@jess120112",
+      "rol": "constructor",
+      "color": "#9B5DE5",
+      "llegada": 3,
+      "bitacora": "Primer día en Marte y ya estoy apretando pernos en la estación de oxígeno. Faltan 2.686 piezas."
+    },
+    {
+      "at": "@pdofcnejke",
+      "rol": "carga",
+      "color": "#9B5DE5",
+      "llegada": 3,
+      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+    },
+    {
+      "at": "@gh_oulx._",
+      "rol": "constructor",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+    },
+    {
+      "at": "@_.lucas._97_",
+      "rol": "tecnico",
+      "color": "#FFD23F",
+      "llegada": 3,
+      "bitacora": "Revisé los sellos del cohete después de la fuga. El parche de Fran aguanta, pero la reserva dura 3 días."
+    },
+    {
+      "at": "@papu_tumbaburras",
+      "rol": "tecnico",
+      "color": "#9B5DE5",
+      "llegada": 3,
+      "bitacora": "Me tocó revisar las juntas del refugio recién terminado. Todo hermético."
     }
   ],
   "estacion": {
-    "id": "refugio",
-    "nombre": "Refugio",
-    "piezas": 7,
-    "meta": 20
+    "id": "oxigeno",
+    "nombre": "Oxígeno",
+    "piezas": 2314,
+    "meta": 5000
   },
-  "completadas": [],
-  "combustible": 10,
-  "proximoCohete": "2026-11-30T12:15:00-03:00",
+  "completadas": [
+    "refugio"
+  ],
+  "combustible": 310,
+  "cohetes": 3,
+  "reservaOxigeno": 3,
+  "proximoCohete": "2026-12-01T12:15:00-03:00",
   "votacion": {
-    "pregunta": "¿Qué construimos después?",
-    "opciones": [
-      { "emoji": "☀️", "texto": "Paneles solares" },
-      { "emoji": "🫁", "texto": "Oxígeno" }
-    ]
+    "pregunta": "¿Qué traes y qué skin quieres para el próximo cohete?",
+    "opciones": [],
+    "resultado": {
+      "texto": "Ganó el oxígeno",
+      "detalle": "Oxígeno 28 · Paneles solares 3"
+    }
   },
   "reel": {
     "url": null,
-    "titulo": "Día 2: ya no estoy solo"
+    "titulo": "Día 3: emergencia en la nave"
   },
-  "evento": null,
+  "evento": {
+    "tipo": "emergencia",
+    "titulo": "🚨 Emergencia en la nave: fuga de oxígeno",
+    "texto": "Fran, Enzo y Thiago la arreglaron a mitad del viaje y aterrizamos todos. La reserva de oxígeno dura 3 días."
+  },
   "historial": [
     {
       "dia": 1,
@@ -75,7 +1819,8 @@
       "astronautas": 1,
       "piezas": 0,
       "meta": 20,
-      "combustible": 0
+      "combustible": 0,
+      "estacion": "Refugio"
     },
     {
       "dia": 2,
@@ -83,7 +1828,17 @@
       "astronautas": 6,
       "piezas": 7,
       "meta": 20,
-      "combustible": 10
+      "combustible": 10,
+      "estacion": "Refugio"
+    },
+    {
+      "dia": 3,
+      "resumen": "Llegaron 1.250 astronautas en 3 cohetes. Fuga de oxígeno a mitad del viaje: Fran, Enzo y Thiago la taparon. Refugio terminado (20/20) y ganó el oxígeno: la estación va al 46 %, con reserva para 3 días.",
+      "astronautas": 1256,
+      "piezas": 2314,
+      "meta": 5000,
+      "combustible": 310,
+      "estacion": "Oxígeno"
     }
   ],
   "modelos": {}
