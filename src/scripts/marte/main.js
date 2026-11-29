@@ -52,6 +52,33 @@ export async function iniciar() {
   };
   hora(horaMarte());
 
+  // ---------- cuenta regresiva del próximo cohete ----------
+  const prueba = new URLSearchParams(location.search).get('cohete'); // ?cohete=600: aterriza en 600 s (solo para probar)
+  const llegada = prueba !== null ? new Date(Date.now() + Number(prueba) * 1000) : estado.proximoCohete ? new Date(estado.proximoCohete) : null;
+  if (llegada && !Number.isNaN(llegada.getTime())) {
+    const chip = $('h-cuenta'), txt = $('h-cuenta-t'), panelC = $('p-cohete');
+    const dosD = (n) => String(n).padStart(2, '0');
+    const cuando = llegada.toLocaleString('es-CL', { weekday: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+    chip.hidden = false; panelC.hidden = false;
+    const tic = () => {
+      const s = Math.floor((llegada.getTime() - Date.now()) / 1000);
+      if (s <= 0) {
+        chip.classList.add('ya'); txt.textContent = '¡Aterrizó! Mira el reel de hoy';
+        panelC.textContent = '🛬 El cohete ya aterrizó: los astronautas nuevos salen en el reel de hoy y aparecen aquí cuando se actualice la base.';
+        clearInterval(reloj); return;
+      }
+      const d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60, sg = s % 60;
+      const t = d > 0 ? `${d} d ${dosD(h)} h ${dosD(m)} min` : `${dosD(h)}:${dosD(m)}:${dosD(sg)}`;
+      txt.textContent = `Próximo cohete ${t}`;
+      chip.title = `El próximo cohete aterriza el ${cuando}`;
+      panelC.innerHTML = '';
+      panelC.append('🚀 El próximo cohete aterriza en ', Object.assign(document.createElement('b'), { textContent: t }),
+        ` (${cuando}). Trae a todos los que sigan la página antes de esa hora.`);
+      escena?.nave?.(s);
+    };
+    const reloj = setInterval(tic, 1000); tic();
+  }
+
   // evento del día
   if (estado.evento?.titulo) {
     const av = $('aviso'); av.hidden = false;

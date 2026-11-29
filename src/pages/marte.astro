@@ -23,6 +23,7 @@ import Base from '../layouts/Base.astro';
         <span class="chip" title="Combustible del cohete"><span aria-hidden="true">🚀</span> <b id="h-fuel">–</b><span class="sr"> de combustible</span></span>
         <span class="chip obra" title="Estación en obra"><span aria-hidden="true">🏗️</span> <span id="h-obra">–</span> <b id="h-piezas"></b><span class="barra" aria-hidden="true"><i id="h-barra"></i></span></span>
         <span class="chip hora" id="h-hora" title="Hora en la base (un día en Marte dura 24 h 39 min)">–</span>
+        <span class="chip cuenta" id="h-cuenta" hidden><span aria-hidden="true">🛬</span> <span id="h-cuenta-t"></span></span>
       </div>
       <p class="aviso" id="aviso" hidden></p>
       </div>
@@ -54,6 +55,7 @@ import Base from '../layouts/Base.astro';
       <button class="cerrar" id="p-cerrar" type="button" aria-label="Cerrar panel">×</button>
       <h2 id="p-titulo">Vamos a Marte · Día <span id="p-dia"></span></h2>
       <p class="p-resumen" id="p-resumen"></p>
+      <p class="p-cohete" id="p-cohete" hidden></p>
       <nav class="dias" id="dias" aria-label="Días de la serie" hidden></nav>
       <a class="pill reel" id="p-reel" target="_blank" rel="noopener" hidden>Ver el último reel</a>
 
@@ -158,6 +160,10 @@ import Base from '../layouts/Base.astro';
   .barra { display: inline-block; width: 64px; height: 10px; border-radius: 9px; background: rgb(255 255 255 / 0.22); overflow: hidden; }
   .barra i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--amarillo), var(--naranja)); border-radius: inherit; transition: width 600ms var(--ease-out); }
   .chip.hora { border-color: var(--borde); font-weight: 700; font-size: 0.875rem; }
+  .chip.cuenta { border-color: var(--amarillo); font-weight: 800; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  .chip.cuenta.ya { background: var(--naranja); border-color: #fff; }
+  /* celular angosto: la cuenta regresiva importa más que la hora de la base */
+  @media (max-width: 420px) { .chips:has(.cuenta:not([hidden])) .hora { display: none; } }
 
   .col { display: grid; gap: 8px; min-width: 0; }
   .aviso {
@@ -235,6 +241,8 @@ import Base from '../layouts/Base.astro';
   .panel h2 { margin: 0 48px 6px 0; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
   .panel h3 { margin: 22px 0 8px; font-size: 1.05rem; font-weight: 800; }
   .p-resumen { margin: 0; color: var(--suave); }
+  .p-cohete { margin: 12px 0 0; padding: 10px 14px; border-radius: 16px; border: 1.5px solid var(--amarillo); font-weight: 600; }
+  .p-cohete b { color: var(--amarillo); font-variant-numeric: tabular-nums; }
   .dias { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
   .dias :global(button) {
     min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--borde); background: transparent;
