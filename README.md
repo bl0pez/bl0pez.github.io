@@ -2,13 +2,66 @@
 
 Sitio de tutoriales, consejos y prompts para crear videos, juegos y webs con inteligencia artificial, en español.
 
-- Hecho con [Astro](https://astro.build); el único JavaScript en el cliente es el botón "Copiar".
+- Hecho con [Astro](https://astro.build); el único JavaScript en el cliente es el botón "Copiar" (y la página `/marte`, que carga su 3D solo ahí).
 - Se publica en https://blopezdev.com (GitHub Pages) con cada push a `main` (`.github/workflows/deploy.yml`).
 
 ## Agregar un tutorial
 
 1. Crea la página en `src/pages/tutoriales/<slug>.astro` (usa `short-3d-con-ia.astro` como plantilla).
 2. Agrégalo a su categoría en `src/data/tutoriales.ts`. La portada y `/tutoriales/` lo muestran solos.
+
+## Vamos a Marte en vivo (`/marte`)
+
+La base de la serie de Reels, en 3D y en tiempo real: los astronautas (un seguidor = un astronauta) trabajan según su
+rol, de noche se van a dormir y la hora sigue el día marciano (24 h 39 min). Todo sale de un archivo:
+[`public/marte/estado.json`](public/marte/estado.json) (esquema en `public/marte/estado.schema.json`; VS Code lo
+autocompleta).
+
+### Actualizarlo cada día
+
+Con el `conteo.json` del video del día (repo videos-final, `producciones/NN_marte_dia_N/`):
+
+1. `dia` y `actualizado` (AAAA-MM-DD).
+2. `astronautas`: agrega uno por seguidor nuevo, con su @ público y nada más.
+   - `rol`: `constructor`, `carga`, `tecnico`, `explorador`, `guardia` o `comandante` (decide su rutina).
+   - `color`: el mismo color de acento del video (`#RRGGBB`).
+   - `llegada`: el día en que llegó.
+   - `bitacora`: una o dos frases del día, máximo 220 caracteres. Cámbiala cada día para los que salgan en el video.
+3. `estacion`: `id` (`refugio`, `energia`, `oxigeno`, `agua`, `invernadero` o `comunicaciones`), `nombre`, `piezas`
+   (me gusta acumulados) y `meta`. Cuando se termine, pasa el `id` a `completadas` y pon la siguiente.
+4. `combustible`: porcentaje del cohete (compartidos).
+5. `votacion`: la pregunta y las opciones del comentario fijado.
+6. `reel.url`: el enlace al último reel (si es `null`, el botón no aparece).
+7. `evento`: `null`, o por ejemplo `{ "tipo": "tormenta", "titulo": "Tormenta de polvo", "texto": "Todos al refugio" }`.
+   Con `tormenta` todos se refugian y sube la niebla de polvo.
+8. `historial`: agrega el día con `resumen`, `astronautas`, `piezas`, `meta` y `combustible` (la línea de tiempo lo
+   muestra al haber dos días o más).
+
+Haz commit y push a `main`: GitHub Pages lo publica solo. La página pide `estado.json` sin caché, así que el cambio se
+ve al recargar.
+
+Para el video: `blopezdev.com/marte?a=usuario` abre la página con la cámara sobre ese astronauta.
+
+### Revisar la escena
+
+`pnpm build && pnpm preview` y abre `/marte` con estos parámetros (solo para probar):
+`?hora=0.74` (0 = medianoche, 0.25 amanecer, 0.75 atardecer azul), `?tormenta`, `?multitud=400` (astronautas de
+prueba), `?sin3d` (respaldo sin WebGL). En la consola, `__marte.estadoRender()` muestra la calidad y el número de
+astronautas.
+
+### Modelos GLB (Tripo + Blender)
+
+Cada pieza se puede cambiar por un GLB sin tocar código: deja el archivo en `public/marte/modelos/` y agrégalo a
+`modelos` en `estado.json`, por ejemplo `"modelos": { "cohete": "/marte/modelos/cohete.glb" }`. Escala real
+(1 unidad = 1 m), origen en la base de la pieza, mirando a +Z. Si el GLB falla, queda la pieza hecha por código. Los
+astronautas siguen siendo instancias por código (para que escalen a cientos).
+
+### Código
+
+`src/pages/marte.astro` (HUD, ficha, buscador y panel) y `src/scripts/marte/`: `main.js` (interfaz; carga el 3D con
+`import()`), `escena3d.js` (render, cámara con camera-controls + gsap, postproceso, etiquetas troika),
+`mundo.js` (terreno y estaciones, portado de la escena de los videos), `ia.js` (yuka: estados, A*, separación),
+`multitud.js` (InstancedMesh + LOD), `cielo.js` y `reloj.js` (sol marciano, atardecer azul, polvo).
 
 ## Desarrollo
 

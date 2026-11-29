@@ -1,0 +1,89 @@
+{
+  "$schema": "./estado.schema.json",
+  "version": 1,
+  "dia": 2,
+  "actualizado": "2026-11-29",
+  "astronautas": [
+    {
+      "at": "YO",
+      "rol": "comandante",
+      "color": "#FF7A1A",
+      "llegada": 1,
+      "bitacora": "Pasé la primera noche solo, dentro del cohete. Hoy llegaron cinco más y la base por fin suena a gente."
+    },
+    {
+      "at": "@thatoy_dj_2",
+      "rol": "constructor",
+      "color": "#2EC4B6",
+      "llegada": 2,
+      "bitacora": "Puse los primeros paneles del refugio. Con guantes de traje cuesta apretar cada perno, pero quedan firmes."
+    },
+    {
+      "at": "@joan.0n",
+      "rol": "carga",
+      "color": "#FFD23F",
+      "llegada": 2,
+      "bitacora": "Bajé piezas del cohete toda la tarde. Con la gravedad de Marte una caja de 30 kg se siente como de 11."
+    },
+    {
+      "at": "@escxndxxn",
+      "rol": "tecnico",
+      "color": "#9B5DE5",
+      "llegada": 2,
+      "bitacora": "Revisé las juntas del cohete y los sellos del rover. El polvo de Marte es tan fino que se mete en todo."
+    },
+    {
+      "at": "@lucassatoca",
+      "rol": "explorador",
+      "color": "#4CC9F0",
+      "llegada": 2,
+      "bitacora": "Di una vuelta al llano con el rover. Al fondo se ven mesetas y un cráter chico: mañana quiero mirarlo de cerca."
+    },
+    {
+      "at": "@eli456931",
+      "rol": "guardia",
+      "color": "#F15BB5",
+      "llegada": 2,
+      "bitacora": "Compartí el video y el cohete de la Tierra ya tiene 10 % de combustible. Esta noche me toca la guardia: -80 °C."
+    }
+  ],
+  "estacion": {
+    "id": "refugio",
+    "nombre": "Refugio",
+    "piezas": 7,
+    "meta": 20
+  },
+  "completadas": [],
+  "combustible": 10,
+  "votacion": {
+    "pregunta": "¿Qué construimos después?",
+    "opciones": [
+      { "emoji": "☀️", "texto": "Paneles solares" },
+      { "emoji": "🫁", "texto": "Oxígeno" }
+    ]
+  },
+  "reel": {
+    "url": null,
+    "titulo": "Día 2: ya no estoy solo"
+  },
+  "evento": null,
+  "historial": [
+    {
+      "dia": 1,
+      "resumen": "Aterricé solo en Arcadia Planitia. Primera noche dentro del cohete.",
+      "astronautas": 1,
+      "piezas": 0,
+      "meta": 20,
+      "combustible": 0
+    },
+    {
+      "dia": 2,
+      "resumen": "Llegaron cinco astronautas y pusimos las primeras 7 piezas del refugio. Faltan 13.",
+      "astronautas": 6,
+      "piezas": 7,
+      "meta": 20,
+      "combustible": 10
+    }
+  ],
+  "modelos": {}
+}

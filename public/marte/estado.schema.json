@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Vamos a Marte · estado de la base",
+  "description": "Lo que muestra blopezdev.com/marte. Se actualiza una vez al día con el conteo del video anterior (conteo.json).",
+  "type": "object",
+  "required": ["version", "dia", "astronautas", "estacion", "combustible"],
+  "properties": {
+    "version": { "const": 1 },
+    "dia": { "type": "integer", "minimum": 1, "description": "Día de la serie. También es la semilla: todos los visitantes ven las mismas rutinas." },
+    "actualizado": { "type": "string", "format": "date", "description": "Fecha del conteo (AAAA-MM-DD)." },
+    "astronautas": {
+      "type": "array",
+      "description": "Un astronauta por seguidor. Solo el @ público: ningún otro dato.",
+      "items": {
+        "type": "object",
+        "required": ["at", "rol", "color"],
+        "properties": {
+          "at": { "type": "string", "description": "@ público (o YO para el comandante)." },
+          "rol": { "enum": ["comandante", "constructor", "carga", "tecnico", "explorador", "guardia"], "description": "Decide la rutina de la IA." },
+          "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "description": "Color de acento: cinturón, guantes y parche." },
+          "llegada": { "type": "integer", "minimum": 1, "description": "Día en que llegó (para la línea de tiempo)." },
+          "bitacora": { "type": "string", "maxLength": 220, "description": "Entrada corta de bitácora, pre-escrita para ese día." }
+        }
+      }
+    },
+    "estacion": {
+      "type": "object",
+      "description": "Estación en obra (1 me gusta = 1 pieza).",
+      "required": ["id", "nombre", "piezas", "meta"],
+      "properties": {
+        "id": { "enum": ["refugio", "energia", "oxigeno", "agua", "invernadero", "comunicaciones"] },
+        "nombre": { "type": "string" },
+        "piezas": { "type": "integer", "minimum": 0 },
+        "meta": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "completadas": {
+      "type": "array",
+      "description": "Estaciones terminadas: se dibujan completas.",
+      "items": { "enum": ["refugio", "energia", "oxigeno", "agua", "invernadero", "comunicaciones"] }
+    },
+    "combustible": { "type": "number", "minimum": 0, "maximum": 100, "description": "Combustible del cohete de la Tierra en % (compartidos)." },
+    "votacion": {
+      "type": ["object", "null"],
+      "properties": {
+        "pregunta": { "type": "string" },
+        "opciones": { "type": "array", "items": { "type": "object", "properties": { "emoji": { "type": "string" }, "texto": { "type": "string" } } } }
+      }
+    },
+    "reel": {
+      "type": ["object", "null"],
+      "properties": {
+        "url": { "type": ["string", "null"], "description": "Enlace al último reel. Si es null, el botón no aparece." },
+        "titulo": { "type": "string" }
+      }
+    },
+    "evento": {
+      "type": ["object", "null"],
+      "description": "Evento del día. tipo tormenta hace que todos se refugien y sube la niebla de polvo.",
+      "properties": {
+        "tipo": { "enum": ["tormenta", "frio", "meteorito", "llegada", "otro"] },
+        "titulo": { "type": "string" },
+        "texto": { "type": "string" }
+      }
+    },
+    "historial": {
+      "type": "array",
+      "description": "Días anteriores para la línea de tiempo (opcional).",
+      "items": {
+        "type": "object",
+        "required": ["dia"],
+        "properties": {
+          "dia": { "type": "integer" },
+          "resumen": { "type": "string" },
+          "astronautas": { "type": "integer" },
+          "piezas": { "type": "integer" },
+          "meta": { "type": "integer" },
+          "combustible": { "type": "number" }
+        }
+      }
+    },
+    "modelos": {
+      "type": "object",
+      "description": "Opcional: cambia una pieza procedural por un GLB (Tripo + Blender). Clave = pieza (habitat, cohete, rover, refugio, energia, oxigeno, agua, invernadero, comunicaciones), valor = ruta, p. ej. /marte/modelos/cohete.glb. Escala 1 unidad = 1 m, origen en la base.",
+      "additionalProperties": { "type": "string" }
+    }
+  }
+}
