@@ -167,6 +167,7 @@ export function crearGentio(n, { dia, estacion, completadas = [], cohetes = 1, n
 
   // ---------- actualización ----------
   let noche = 0;
+  let fijo = -1;
   function actualizar(dt, nocheAhora, tormenta) {
     noche = nocheAhora;
     const c = Math.floor(Date.now() / 150_000);
@@ -174,7 +175,9 @@ export function crearGentio(n, { dia, estacion, completadas = [], cohetes = 1, n
     armarRejilla();
     for (let i = 0; i < n; i++) {
       // de noche (o con tormenta) se van metiendo al refugio, cada uno a su hora (umbral), no todos juntos
-      const aDormir = tormenta || noche > umbral[i];
+      // el elegido en la página (fijo) no se va a dormir mientras la cámara lo sigue
+      const aDormir = (tormenta || noche > umbral[i]) && i !== fijo;
+      if (i === fijo && !dentro[i] && planes[i].some((p) => p.entrar)) { planes[i] = [{ hacer: 1e9, tarea: 'Esperando afuera' }]; avanzar(i); }
       if (aDormir && !planes[i].some((p) => p.entrar) && !dentro[i]) {
         cargando[i] = 0;
         planes[i] = [{ ir: anillo(refugio, i, 0.6, 1.4), cerca: 1.6, tarea: tormenta ? 'Corriendo al refugio' : 'Yendo a dormir' }, { entrar: 1, tarea: 'Durmiendo en el refugio' }, { hacer: 1e9 }];
@@ -250,6 +253,7 @@ export function crearGentio(n, { dia, estacion, completadas = [], cohetes = 1, n
 
   return {
     n, px, pz, yaw, paso, andar, trabajo, cargando, dentro,
+    fijar: (i) => { fijo = i; },
     numero, gesto, actualizar,
     tarea: (i) => (dentro[i] ? (noche > umbral[i] ? 'Durmiendo en el refugio' : (tarea[i] || 'Dentro del refugio')) : tarea[i] || 'En la base'),
     visible: (i) => !dentro[i],

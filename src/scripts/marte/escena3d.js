@@ -11,12 +11,13 @@ import { crearMultitud } from './multitud.js';
 import { crearIA } from './ia.js';
 import { crearGentio } from './gentio.js';
 import { horaMarte, alturaSol } from './reloj.js';
+import { crearVistaPlaneta } from './planeta.js';
 
 CameraControls.install({ THREE });
 
 const FUENTE = '/marte/geist-800.woff';
 
-export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCambiarHora, fotos = new Set() } = {}) {
+export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCambiarHora, alCambiarModo, fotos = new Set() } = {}) {
   const movil = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
   const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -84,7 +85,9 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   // ---------- el gentío: los habitantes sin ＠ conocido («por identificar», #0253…), con su propia IA barata ----------
   const conCartel = estado.astronautas.length;
   const sinCartel = Math.max(0, (estado.habitantes ?? conCartel) - conCartel);
-  const nAnon = Math.min(sinCartel, bajo ? 350 : movil ? 650 : 1100);
+  // sin gentío «por identificar»: en Marte solo se ve a quien tiene ＠ (se suman a medida que llega gente).
+  // ?gentio vuelve a mostrarlo (para revisar)
+  const nAnon = new URLSearchParams(location.search).has('gentio') ? Math.min(sinCartel, bajo ? 350 : movil ? 650 : 1100) : 0;
   const gentio = nAnon > 0 ? crearGentio(nAnon, { dia: estado.dia, estacion: est, completadas, cohetes: estado.cohetes || 1, numero0: conCartel + 1 }) : null;
   // el gentío no proyecta sombra (son cientos: duplicaría su costo) y usa la geometría liviana
   const multitudAnon = gentio ? crearMultitud(escena, nAnon, { movil: true, sombras: false, seg: bajo ? 5 : 6 }) : null;
@@ -211,8 +214,16 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   };
   const afuera = (i) => (esAnon(i) ? anonVisibles && !gentio.dentro[i - N] : !ia.agentes[i].dentro && visibleEnDia(i));
 
+  // el elegido sale del refugio (si dormía) y no vuelve a entrar mientras se lo sigue: antes la cámara
+  // iba a la puerta y no se veía a nadie
+  function llamar(i, si) {
+    if (i < 0) return;
+    if (esAnon(i)) gentio.fijar(si ? i - N : -1); else ia.agentes[i].llamado = si;
+  }
   function seleccionar(i, { volar = true } = {}) {
-    elegido = i; seguir = true;
+    if (elegido !== i) llamar(elegido, false);
+    if (modo === 'planeta') verColonia();
+    elegido = i; seguir = true; llamar(i, true); recalcular = true;
     if (!volar) return;
     tween?.kill();
     controles.getTarget(desde); controles.getPosition(desdeCam);
@@ -231,8 +242,32 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
       onComplete: () => { tween = null; },
     });
   }
-  function soltar() { elegido = -1; seguir = false; tween?.kill(); tween = null; controles.setFocalOffset(0, 0, 0, !reducido); }
-  function verBase() { soltar(); planoGeneral(true); }
+  function soltar() { if (modo === 'planeta') return; llamar(elegido, false); elegido = -1; seguir = false; tween?.kill(); tween = null; controles.setFocalOffset(0, 0, 0, !reducido); }
+  function verBase() { if (modo === 'planeta') verColonia(); soltar(); planoGeneral(true); }
+
+  // ---------- escalas: la colonia (metros) y el planeta entero (km, escena aparte) ----------
+  let modo = 'colonia', vista = null, empujes = 0;
+  function verPlaneta() {
+    if (modo === 'planeta') return;
+    soltar(); vista ??= crearVistaPlaneta(renderer, { bajo });
+    modo = 'planeta'; controles.enabled = false; capa.hidden = true; vista.entrar(horaMarte().fase); alCambiarModo?.(modo);
+  }
+  function verColonia() {
+    if (modo === 'colonia') return;
+    modo = 'colonia'; vista?.salir(); controles.enabled = true; capa.hidden = false; recalcular = true;
+    // baja desde lo alto hasta el plano general
+    controles.setLookAt(60, 120, 90, 0, 2, -3, false); planoGeneral(true); alCambiarModo?.(modo);
+  }
+  // rueda: al tope de alejarse (2 empujones más) se ve el planeta; acercándose al planeta se vuelve a la base
+  renderer.domElement.addEventListener('wheel', (e) => {
+    if (modo === 'colonia') {
+      empujes = e.deltaY > 0 && controles.distance >= controles.maxDistance - 1 ? empujes + 1 : 0;
+      if (empujes >= 3) { empujes = 0; verPlaneta(); }
+    } else {
+      empujes = e.deltaY < 0 && vista.cerca() ? empujes + 1 : 0;
+      if (empujes >= 3) { empujes = 0; verColonia(); }
+    }
+  }, { passive: true });
 
   // toque/clic: el astronauta más cercano en pantalla (los de 1,8 m se ven chicos en un celular).
   // Los que tienen ＠ ganan un poco de ventaja frente al gentío.
@@ -293,6 +328,8 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
     LUZ.emissiveIntensity = 0.8 + noche * 2.2;
 
     { const ti = performance.now(); ia.actualizar(dt, noche, tormenta); ms.ia += (performance.now() - ti - ms.ia) * 0.05; }
+    // vista del planeta: la colonia sigue viviendo (IA) pero no se dibuja
+    if (modo === 'planeta') { vista.render(dt, h.fase, contenedor.clientWidth, contenedor.clientHeight); return; }
 
     if (seguir && elegido >= 0 && !tween) { posDe(elegido, objetivo); controles.moveTo(objetivo.x, objetivo.y, objetivo.z, true); }
     controles.update(dt);
@@ -410,7 +447,9 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
 
   return {
     agentes: ia.agentes,
-    seleccionar, soltar, verBase,
+    seleccionar, soltar, verBase, verPlaneta, verColonia, modo: () => modo,
+    altitudKm: () => (modo === 'planeta' ? Math.round(vista.altitud()) : null),
+    _vista: () => vista, // para revisar desde la consola
     tarea: (i) => { if (esAnon(i)) return gentio.tarea(i - N); const a = ia.agentes[i]; return a.dentro ? `Descansando en ${ia.mundo.dondeDuermen}` : a.tarea || 'En la base'; },
     // los «por identificar»: número de astronauta y color de acento
     anon: (i) => (esAnon(i) ? { numero: gentio.numero(i - N), color: colorAnon[i - N] } : null),

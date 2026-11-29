@@ -43,7 +43,8 @@ export async function iniciar() {
   // fotos de perfil: solo las que existen (fotos/indice.json); el resto queda con el punto de color
   const fotos = new Set((Array.isArray(indiceFotos) ? indiceFotos : indiceFotos?.fotos || []).map(norm));
   const fotoDe = (a) => (fotos.has(norm(a.at)) ? `/marte/fotos/${encodeURIComponent(norm(a.at))}.webp` : null);
-  const habitantes = estado.habitantes ?? astros.length;
+  // en Marte solo están los que tienen ＠ (se van sumando a medida que llega gente); sin gentío anónimo
+  const habitantes = astros.length;
 
   // ---------- HUD ----------
   const historial = (estado.historial || []).slice().sort((a, b) => a.dia - b.dia);
@@ -55,7 +56,7 @@ export async function iniciar() {
   function pintarHUD(d) {
     $('h-dia').textContent = etiquetaDe(d.dia).toUpperCase();
     $('h-dia').parentElement.classList.toggle('especial', !/^Día /.test(etiquetaDe(d.dia)));
-    $('h-astro').textContent = num(d.astronautas ?? astros.filter((a) => (a.llegada ?? 1) <= d.dia).length);
+    $('h-astro').textContent = num(astros.filter((a) => (a.llegada ?? 1) <= d.dia).length);
     $('h-fuel').textContent = `${Math.round(d.combustible ?? 0)} %`;
     $('h-fuel').parentElement.title = d.combustible > 100 ? `Combustible: ${Math.floor(d.combustible / 100)} cohetes llenos` : 'Combustible del cohete';
     $('h-obra').textContent = d.estacion ?? estado.estacion.nombre;
@@ -106,7 +107,11 @@ export async function iniciar() {
   }
 
   // evento del día
-  if (estado.evento?.titulo) {
+  // La emergencia ya la dice el chip «EMERGENCIA» del HUD: su texto va como título del chip y no como cartel
+  // flotante (tapaba la escena, sobre todo en el celular)
+  if (estado.evento?.titulo && estado.evento.tipo === 'emergencia') {
+    $('h-dia').parentElement.title = [estado.evento.titulo, estado.evento.texto].filter(Boolean).join(' · ');
+  } else if (estado.evento?.titulo) {
     const av = $('aviso'); av.hidden = false; av.dataset.tipo = estado.evento.tipo || 'otro';
     av.textContent = estado.evento.titulo;
     if (estado.evento.texto) { const s = document.createElement('small'); s.textContent = estado.evento.texto; av.append(s); }
@@ -166,9 +171,7 @@ export async function iniciar() {
 
   function pintarLista() {
     const ul = $('p-lista'); ul.textContent = '';
-    const resto = (diaVisto === estado.dia ? habitantes : (historial.find((h) => h.dia === diaVisto)?.astronautas ?? 0)) - astros.filter((a) => (a.llegada ?? 1) <= diaVisto).length;
-    $('p-multitud').hidden = resto <= 0;
-    if (resto > 0) $('p-multitud').textContent = `👥 ${num(resto)} astronautas más llegaron en la multitud de los ${estado.cohetes || 1} cohetes. Comenta en el reel y te ganas tu cartel con tu @.`;
+    $('p-multitud').hidden = true;
     astros.forEach((a, i) => {
       if ((a.llegada ?? 1) > diaVisto) return;
       const li = document.createElement('li'), b = document.createElement('button'), p = document.createElement('span'), s = document.createElement('small');
@@ -318,7 +321,11 @@ export async function iniciar() {
   }
   try {
     const { crearEscena } = await import('./escena3d.js');
-    escena = await crearEscena($('lienzo'), estado, { alElegir: (i) => elegir(i, { volar: false }), alPasar: pasar, alCambiarHora: hora, fotos });
+    const bPlaneta = $('b-planeta');
+    const alCambiarModo = (m) => { bPlaneta.textContent = m === 'planeta' ? '🏠 La colonia' : '🪐 Planeta'; bPlaneta.title = m === 'planeta' ? 'Volver a la base' : 'Ver Marte entero, a escala real'; raiz.dataset.vista = m; if (m === 'planeta') cerrarFicha(); };
+    escena = await crearEscena($('lienzo'), estado, { alElegir: (i) => elegir(i, { volar: false }), alPasar: pasar, alCambiarHora: hora, alCambiarModo, fotos });
+    bPlaneta.hidden = false;
+    bPlaneta.addEventListener('click', () => (escena.modo() === 'planeta' ? escena.verColonia() : escena.verPlaneta()));
     raiz.dataset.estado = 'listo';
     window.__marte = escena; // para revisar desde la consola
     if (matchMedia('(min-width: 900px)').matches && inicial < 0) abrirPanel(true);

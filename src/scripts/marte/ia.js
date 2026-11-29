@@ -103,6 +103,19 @@ class Descansar extends State {
   execute(a) { if (!a.dentro) a.correrPasos(() => {}); }
   exit(a) { a.maxSpeed = a.vel; }
 }
+// Lo eligieron en la página (clic o buscador): si estaba durmiendo sale del refugio a saludar y se queda afuera
+// mientras la cámara lo sigue. Al soltarlo vuelve a su rutina (y de noche, a dormir).
+class Atender extends State {
+  enter(a) {
+    a.cargando = false; a.anim.trabajo = 0; a.maxSpeed = a.vel;
+    if (!a.dentro) { a.parar(); a.pasos = [{ hacer: 2.5, anim: 'saludo', tarea: '¡Te saluda!' }, { hacer: 1e9, tarea: a.tarea || 'En la base' }]; return; }
+    a.salir();
+    const d = a.mundo.puerta;
+    a.pasos = [{ ir: [d.x + (a.r() - 0.5) * 2, d.z + 2.5 + a.r()], tarea: 'Saliendo del refugio para saludarte' }, { hacer: 3, anim: 'saludo', tarea: '¡Te saluda!' }, { hacer: 1e9, tarea: 'Afuera, en la puerta del refugio' }];
+  }
+  execute(a) { a.correrPasos(() => {}); }
+  exit(a) { a.parar(); a.anim.saludo = 0; a.pasos = []; a.espera = 0; a.tarea = a.dentro ? a.tarea : 'Volviendo a su rutina'; }
+}
 
 // ---------- astronauta ----------
 class Astronauta extends Vehicle {
@@ -122,6 +135,7 @@ class Astronauta extends Vehicle {
     this.fsm = new StateMachine(this);
     this.fsm.add('trabajar', new Trabajar()); this.fsm.add('patrullar', new Patrullar());
     this.fsm.add('descansar', new Descansar(false)); this.fsm.add('refugiarse', new Descansar(true));
+    this.fsm.add('atender', new Atender()); this.llamado = false;
     this.r = rng(1);
     this.pasos = []; this.espera = 0; this.destino = null; this.atasco = { t: 0, x: 0, z: 0 };
     this.dentro = false; this.cargando = false; this.yaw = hash(i, 9) * Math.PI * 2; this.mira = null;
@@ -135,6 +149,7 @@ class Astronauta extends Vehicle {
 
   modoDeseado() {
     const m = this.mundo;
+    if (this.llamado) return 'atender';
     if (m.tormenta) return 'refugiarse';
     if (m.noche > this.umbral) return this.rol === 'guardia' ? 'patrullar' : 'descansar';
     return this.rol === 'guardia' && m.noche > 0.05 ? 'patrullar' : 'trabajar';
