@@ -27,6 +27,7 @@ import Base from '../layouts/Base.astro';
       </div>
       <p class="aviso" id="aviso" hidden></p>
       </div>
+      <a class="chip apoyo" href="https://ko-fi.com/blopezdev" target="_blank" rel="noopener" title="Apoya la misión en Ko-fi"><span aria-hidden="true">☕</span> <span class="txt">Cargar combustible</span></a>
     </header>
 
     <section class="ficha" id="ficha" hidden aria-labelledby="f-at">
@@ -74,6 +75,7 @@ import Base from '../layouts/Base.astro';
         <li><span aria-hidden="true">❤️</span> Cada me gusta es una pieza de la estación en obra.</li>
         <li><span aria-hidden="true">💬</span> Cada comentario es un voto para lo que viene.</li>
         <li><span aria-hidden="true">🔁</span> Cada compartido es combustible para el cohete de la Tierra.</li>
+        <li><span aria-hidden="true">☕</span> Cada apoyo en <a href="https://ko-fi.com/blopezdev" target="_blank" rel="noopener">Ko-fi</a> es un tanque extra para la misión.</li>
       </ul>
       <p class="nota">Solo mostramos el @ público de cada astronauta. Las bitácoras son parte de la historia de la serie.</p>
     </aside>
@@ -162,6 +164,10 @@ import Base from '../layouts/Base.astro';
   .chip.hora { border-color: var(--borde); font-weight: 700; font-size: 0.875rem; }
   .chip.cuenta { border-color: var(--amarillo); font-weight: 800; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
   .chip.cuenta.ya { background: var(--naranja); border-color: #fff; }
+  .chip.apoyo { pointer-events: auto; flex: none; margin-left: auto; border-color: var(--amarillo); text-decoration: none; font-size: 0.875rem; }
+  .chip.apoyo:hover { background: var(--naranja); }
+  /* celular angosto: solo la taza, para no tapar los indicadores */
+  @media (max-width: 600px) { .chip.apoyo .txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
   /* celular angosto: la cuenta regresiva importa más que la hora de la base */
   @media (max-width: 420px) { .chips:has(.cuenta:not([hidden])) .hora { display: none; } }
 
