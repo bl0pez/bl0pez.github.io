@@ -1,0 +1,291 @@
+---
+// «Vamos a Marte» en vivo: la base que construye la comunidad de los Reels.
+// Todo lo pesado (three.js, yuka, troika, postprocessing) se carga con import() desde el script de abajo,
+// solo en esta página. Los datos del día salen de /marte/estado.json (se actualiza a mano cada día).
+import Base from '../layouts/Base.astro';
+---
+
+<Base
+  title="Vamos a Marte · La base en vivo"
+  description="La base en Marte que construyen los seguidores de la serie Vamos a Marte. Busca tu astronauta por su @ y mira qué está haciendo ahora."
+>
+  <main id="contenido" class="marte" data-estado="cargando">
+    <div class="lienzo" id="lienzo"></div>
+    <div class="respaldo" aria-hidden="true"><span class="sol"></span><span class="meseta"></span><span class="llano"></span></div>
+
+    <header class="hud">
+      <a class="volver" href="/" aria-label="Ir a blopezdev.com"><span class="c">&lt;</span>BL<span class="g">&gt;</span></a>
+      <h1 class="sr">Vamos a Marte: la base en vivo</h1>
+      <div class="col">
+      <div class="chips" role="status">
+        <span class="chip dia">DÍA <b id="h-dia">–</b></span>
+        <span class="chip" title="Astronautas"><span aria-hidden="true">👤</span> <b id="h-astro">–</b><span class="sr"> astronautas</span></span>
+        <span class="chip" title="Combustible del cohete"><span aria-hidden="true">🚀</span> <b id="h-fuel">–</b><span class="sr"> de combustible</span></span>
+        <span class="chip obra" title="Estación en obra"><span aria-hidden="true">🏗️</span> <span id="h-obra">–</span> <b id="h-piezas"></b><span class="barra" aria-hidden="true"><i id="h-barra"></i></span></span>
+        <span class="chip hora" id="h-hora" title="Hora en la base (un día en Marte dura 24 h 39 min)">–</span>
+      </div>
+      <p class="aviso" id="aviso" hidden></p>
+      </div>
+    </header>
+
+    <section class="ficha" id="ficha" hidden aria-labelledby="f-at">
+      <button class="cerrar" id="f-cerrar" type="button" aria-label="Cerrar ficha">×</button>
+      <p class="f-cabeza"><span class="punto" id="f-punto"></span><span id="f-rol"></span> · <span id="f-llegada"></span></p>
+      <h2 id="f-at"></h2>
+      <p class="f-ahora"><span class="vivo" aria-hidden="true"></span> <span id="f-tarea"></span></p>
+      <blockquote id="f-bitacora"></blockquote>
+      <div class="f-acciones">
+        <button class="pill clara" id="f-compartir" type="button">Compartir</button>
+        <button class="pill" id="f-base" type="button">Ver la base</button>
+      </div>
+    </section>
+
+    <div class="abajo">
+      <form class="buscar" id="buscar" role="search" autocomplete="off">
+        <label class="sr" for="q">Encuentra tu astronauta</label>
+        <input id="q" type="search" placeholder="Encuentra tu astronauta: @tu_usuario" enterkeyhint="search" spellcheck="false" autocapitalize="off"
+          role="combobox" aria-expanded="false" aria-controls="sugerencias" aria-autocomplete="list" />
+        <ul id="sugerencias" role="listbox" hidden></ul>
+      </form>
+      <button class="pill" id="b-panel" type="button" aria-expanded="false" aria-controls="panel">La base</button>
+    </div>
+
+    <aside class="panel" id="panel" hidden aria-labelledby="p-titulo">
+      <button class="cerrar" id="p-cerrar" type="button" aria-label="Cerrar panel">×</button>
+      <h2 id="p-titulo">Vamos a Marte · Día <span id="p-dia"></span></h2>
+      <p class="p-resumen" id="p-resumen"></p>
+      <nav class="dias" id="dias" aria-label="Días de la serie" hidden></nav>
+      <a class="pill reel" id="p-reel" target="_blank" rel="noopener" hidden>Ver el último reel</a>
+
+      <div class="voto" id="p-voto" hidden>
+        <h3 id="p-pregunta"></h3>
+        <ul id="p-opciones"></ul>
+        <p>Vota comentando en el último reel.</p>
+      </div>
+
+      <h3>Astronautas</h3>
+      <ul class="lista" id="p-lista"></ul>
+
+      <h3>¿Cómo llego a Marte?</h3>
+      <ul class="reglas">
+        <li><span aria-hidden="true">👤</span> Sigue la página y llegas en el próximo cohete, con tu @.</li>
+        <li><span aria-hidden="true">❤️</span> Cada me gusta es una pieza de la estación en obra.</li>
+        <li><span aria-hidden="true">💬</span> Cada comentario es un voto para lo que viene.</li>
+        <li><span aria-hidden="true">🔁</span> Cada compartido es combustible para el cohete de la Tierra.</li>
+      </ul>
+      <p class="nota">Solo mostramos el @ público de cada astronauta. Las bitácoras son parte de la historia de la serie.</p>
+    </aside>
+
+    <p class="cargando" id="cargando" aria-live="polite">Conectando con la base…</p>
+  </main>
+</Base>
+
+<script>
+  import { iniciar } from '../scripts/marte/main.js';
+  iniciar();
+</script>
+
+<style is:global>
+  html:has(.marte) { overflow: hidden; height: 100%; }
+  body:has(.marte) { background: #0c0a16; color: #f4f1ec; height: 100%; overscroll-behavior: none; }
+</style>
+
+<style>
+  .marte {
+    --naranja: #ff7a1a;
+    --amarillo: #ffd23f;
+    --noche: #0c0a16;
+    --vidrio: rgb(12 10 22 / 0.82);
+    --texto: #f4f1ec;
+    --suave: #cdbfb4;
+    --borde: rgb(255 255 255 / 0.16);
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    color: var(--texto);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .marte [hidden] { display: none !important; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  .lienzo { position: absolute; inset: 0; touch-action: none; }
+  .lienzo :global(.marte-canvas) { display: block; width: 100%; height: 100%; }
+
+  /* respaldo: atardecer marciano en CSS mientras carga (o si no hay WebGL) */
+  .respaldo {
+    position: absolute; inset: 0; z-index: -1;
+    background: linear-gradient(180deg, #0c0a16 0%, #251c30 30%, #5e4549 52%, #a57e66 68%, #cda585 80%);
+  }
+  .respaldo .sol {
+    position: absolute; left: 18%; top: 58%; width: 46vmin; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+    background: radial-gradient(circle, #fff 0 1.5%, rgb(150 190 240 / 0.85) 3%, rgb(150 190 240 / 0.25) 30%, transparent 68%);
+  }
+  .respaldo .meseta { position: absolute; inset: auto 0 22% 0; height: 9%; background: #8a4c30; clip-path: polygon(0 60%, 14% 30%, 30% 32%, 38% 10%, 55% 12%, 62% 44%, 78% 40%, 86% 18%, 100% 22%, 100% 100%, 0 100%); }
+  .respaldo .llano { position: absolute; inset: auto 0 0 0; height: 24%; background: linear-gradient(180deg, #b5643a, #c98a5e); }
+  .marte[data-estado='listo'] .respaldo { display: none; }
+
+  .cargando {
+    position: absolute; left: 50%; top: 50%; translate: -50% -50%; margin: 0;
+    padding: 12px 20px; border-radius: 999px; background: var(--vidrio); font-weight: 600;
+  }
+  .marte:not([data-estado='cargando']) .cargando { display: none; }
+
+  /* ---------- HUD (igual que el del video) ---------- */
+  .hud {
+    position: absolute; inset: 0 0 auto 0; z-index: 3;
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: max(12px, env(safe-area-inset-top)) 16px 0;
+    pointer-events: none;
+  }
+  .volver {
+    pointer-events: auto; flex: none; display: inline-flex; align-items: center; height: 38px; padding: 0 12px;
+    border-radius: 999px; background: var(--vidrio); border: 2px solid var(--borde);
+    font-weight: 800; font-size: 0.875rem; text-decoration: none; letter-spacing: -0.02em;
+  }
+  .volver .c { color: #03a9d4; } .volver .g { color: #5db12f; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px;
+    background: var(--vidrio); border: 2.5px solid #fff; border-radius: 14px;
+    font-weight: 900; font-size: 0.98rem; white-space: nowrap; letter-spacing: -0.01em;
+    box-shadow: 0 6px 16px rgb(0 0 0 / 0.35);
+  }
+  .chip b { font-weight: 900; font-variant-numeric: tabular-nums; }
+  .chip.dia { background: var(--naranja); }
+  .chip.obra #h-obra { font-weight: 800; }
+  .barra { display: inline-block; width: 64px; height: 10px; border-radius: 9px; background: rgb(255 255 255 / 0.22); overflow: hidden; }
+  .barra i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--amarillo), var(--naranja)); border-radius: inherit; transition: width 600ms var(--ease-out); }
+  .chip.hora { border-color: var(--borde); font-weight: 700; font-size: 0.875rem; }
+
+  .col { display: grid; gap: 8px; min-width: 0; }
+  .aviso {
+    width: fit-content; max-width: min(100%, 460px); margin: 0; padding: 10px 14px;
+    background: var(--vidrio); border: 2.5px solid var(--naranja); border-radius: 18px; font-weight: 700;
+  }
+  .aviso :global(small) { display: block; font-weight: 500; color: var(--suave); margin-top: 2px; }
+
+  /* ---------- botones ---------- */
+  .pill {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px;
+    border-radius: 999px; border: 1.5px solid var(--borde); background: var(--vidrio); color: var(--texto);
+    font: inherit; font-weight: 700; font-size: 0.98rem; cursor: pointer; text-decoration: none; white-space: nowrap;
+    transition: transform 160ms var(--ease-out), background-color 200ms ease;
+  }
+  .pill:active { transform: scale(0.97); }
+  .pill.clara { background: #f4f1ec; color: var(--noche); border-color: transparent; }
+  .pill.reel { background: var(--naranja); color: var(--noche); border-color: transparent; }
+  .cerrar {
+    position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 999px; border: 0;
+    background: rgb(255 255 255 / 0.1); color: var(--texto); font-size: 1.5rem; line-height: 1; cursor: pointer;
+  }
+
+  /* ---------- barra de abajo: buscador ---------- */
+  .abajo {
+    position: absolute; inset: auto 0 0 0; z-index: 4; display: flex; gap: 8px;
+    padding: 0 16px max(14px, env(safe-area-inset-bottom));
+  }
+  .buscar { position: relative; flex: 1; min-width: 0; }
+  .buscar input {
+    width: 100%; height: 48px; padding: 0 18px; border-radius: 999px; border: 2px solid rgb(255 255 255 / 0.85);
+    background: var(--vidrio); color: var(--texto); font: inherit; font-size: 1rem; font-weight: 600;
+  }
+  .buscar input::placeholder { color: var(--suave); font-weight: 500; }
+  .buscar input::-webkit-search-cancel-button { filter: invert(1); }
+  #sugerencias {
+    position: absolute; inset: auto 0 calc(100% + 8px) 0; margin: 0; padding: 6px; list-style: none;
+    background: rgb(12 10 22 / 0.95); border: 1.5px solid var(--borde); border-radius: 20px; max-height: 50svh; overflow: auto;
+  }
+  #sugerencias :global(li) {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; cursor: pointer; font-weight: 700;
+  }
+  #sugerencias :global(li small) { color: var(--suave); font-weight: 500; margin-left: auto; }
+  #sugerencias :global(li[aria-selected='true']), #sugerencias :global(li:hover) { background: rgb(255 255 255 / 0.1); }
+  #sugerencias :global(li.nada) { cursor: default; font-weight: 500; color: var(--suave); display: block; }
+  :global(.marte .punto) { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--c, #fff); box-shadow: 0 0 0 2px rgb(255 255 255 / 0.85); }
+
+  /* ---------- ficha del astronauta ---------- */
+  .ficha {
+    position: absolute; z-index: 5; left: 16px; right: 16px; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 60px);
+    max-width: 420px; padding: 18px 18px 16px; border-radius: 24px;
+    background: rgb(12 10 22 / 0.9); border: 2.5px solid var(--c, #fff);
+    box-shadow: 0 16px 40px rgb(0 0 0 / 0.45);
+  }
+  .f-cabeza { display: flex; align-items: center; gap: 8px; margin: 0 44px 0 0; color: var(--suave); font-size: 0.9rem; font-weight: 600; }
+  .ficha h2 { margin: 4px 0 6px; font-size: clamp(1.6rem, 6vw, 2rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; overflow-wrap: anywhere; }
+  .f-ahora { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 700; color: var(--amarillo); }
+  .vivo { width: 9px; height: 9px; border-radius: 50%; background: #ff4d4d; box-shadow: 0 0 0 3px rgb(255 77 77 / 0.25); }
+  .ficha blockquote { margin: 12px 0 0; padding: 0 0 0 12px; border-left: 3px solid var(--c, #fff); color: var(--texto); line-height: 1.45; }
+  .ficha blockquote :global(small) { display: block; color: var(--suave); font-size: 0.82rem; font-weight: 600; margin-bottom: 2px; }
+  .f-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  @media (max-width: 899px) {
+    .ficha { padding: 14px 14px 12px; border-radius: 20px; }
+    .ficha blockquote { font-size: 0.95rem; margin-top: 8px; }
+    .f-acciones { flex-wrap: nowrap; margin-top: 10px; }
+    .f-acciones .pill { min-height: 40px; padding: 0 14px; font-size: 0.9rem; flex: 1; }
+  }
+
+  /* ---------- panel de la base ---------- */
+  .panel {
+    position: absolute; z-index: 6; inset: auto 0 0 0; max-height: 78svh; overflow: auto; overscroll-behavior: contain;
+    padding: 22px 16px max(20px, env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0;
+    background: rgb(12 10 22 / 0.96); border-top: 1.5px solid var(--borde);
+  }
+  .panel h2 { margin: 0 48px 6px 0; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+  .panel h3 { margin: 22px 0 8px; font-size: 1.05rem; font-weight: 800; }
+  .p-resumen { margin: 0; color: var(--suave); }
+  .dias { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+  .dias :global(button) {
+    min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--borde); background: transparent;
+    color: var(--texto); font: inherit; font-weight: 700; cursor: pointer;
+  }
+  .dias :global(button[aria-pressed='true']) { background: var(--naranja); color: var(--noche); border-color: transparent; }
+  .reel { margin-top: 14px; }
+  .voto { margin-top: 8px; }
+  .voto ul { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .voto :global(li) { flex: 1; padding: 12px; border-radius: 18px; border: 2px solid #fff; text-align: center; font-weight: 800; }
+  .voto :global(li span) { display: block; font-size: 1.6rem; }
+  .voto p { margin: 8px 0 0; color: var(--suave); font-size: 0.9rem; }
+  .lista { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+  .lista :global(button) {
+    display: flex; width: 100%; align-items: center; gap: 10px; min-height: 44px; padding: 6px 10px; border-radius: 14px;
+    border: 0; background: transparent; color: var(--texto); font: inherit; font-weight: 700; text-align: left; cursor: pointer;
+  }
+  .lista :global(button small) { margin-left: auto; color: var(--suave); font-weight: 500; }
+  .lista :global(button:hover) { background: rgb(255 255 255 / 0.08); }
+  .reglas { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; color: var(--suave); }
+  .reglas span { display: inline-block; width: 1.6em; }
+  .nota { margin: 16px 0 0; font-size: 0.85rem; color: var(--suave); }
+
+  /* sin WebGL: el panel queda abierto como página normal */
+  .marte[data-estado='sin3d'] .panel { inset: 160px 12px calc(max(14px, env(safe-area-inset-bottom)) + 60px) 12px; max-height: none; border-radius: 24px; border: 1.5px solid var(--borde); }
+
+  @media (min-width: 900px) {
+    .chip { height: 42px; font-size: 1.1rem; padding: 0 14px; }
+    .barra { width: 110px; }
+    .abajo { right: auto; width: min(560px, 50vw); }
+    .ficha { left: 16px; right: auto; width: 400px; }
+    .panel { inset: 76px 16px auto auto; width: 360px; max-height: calc(100svh - 160px); border-radius: 24px; border: 1.5px solid var(--borde); padding-bottom: 20px; }
+    .marte[data-estado='sin3d'] .panel { inset: 76px 16px auto auto; max-height: calc(100svh - 160px); }
+  }
+
+  /* celular en horizontal: la ficha va a la derecha para no tapar al astronauta (queda al centro) */
+  @media (orientation: landscape) and (max-height: 520px) {
+    .ficha { left: auto; right: 12px; top: 62px; bottom: auto; width: min(340px, 44vw); max-height: calc(100svh - 136px); overflow: auto; padding: 12px 14px; }
+    .ficha h2 { font-size: 1.3rem; }
+    .ficha blockquote { font-size: 0.88rem; }
+    .abajo { right: auto; width: min(520px, 56vw); }
+    .panel { inset: 60px 12px 12px auto; width: min(360px, 48vw); max-height: none; border-radius: 24px; border: 1.5px solid var(--borde); }
+    .chip { height: 34px; font-size: 0.9rem; }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .pill:hover { background: rgb(255 255 255 / 0.14); }
+    .pill.clara:hover, .pill.reel:hover { filter: brightness(1.06); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .barra i { transition: none; }
+  }
+</style>

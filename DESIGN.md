@@ -238,3 +238,10 @@ One load animation, `settle` (700ms, `cubic-bezier(0.23, 1, 0.32, 1)`): opacity 
 - **Don't** put shadows on tiles or gradients on buttons, text or headings.
 - **Don't** introduce a second typeface or a second button shape.
 - **Don't** replace real screenshots with illustration or generic icon art.
+
+## Exception: /marte (Vamos a Marte en vivo)
+
+A full-screen 3D page for the Reels series, deliberately outside the bento system: dark Mars night ground (#0C0A16), the
+video's HUD (orange "DÍA N" chip, white-bordered dark chips with 👤 · 🏗️ bar · 🚀 %), and the channel palette
+(orange #FF7A1A, yellow #FFD23F, blue sunset halo). It keeps Geist, pill buttons and the `<BL>` mark, uses no brand
+gradient and no tile grid. It is dark in both themes because it shows the scene of the video.
