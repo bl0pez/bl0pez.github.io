@@ -30,11 +30,14 @@ Con el `conteo.json` del video del día (repo videos-final, `producciones/NN_mar
 3. `estacion`: `id` (`refugio`, `energia`, `oxigeno`, `agua`, `invernadero` o `comunicaciones`), `nombre`, `piezas`
    (me gusta acumulados) y `meta`. Cuando se termine, pasa el `id` a `completadas` y pon la siguiente.
 4. `combustible`: porcentaje del cohete (compartidos).
-5. `votacion`: la pregunta y las opciones del comentario fijado.
-6. `reel.url`: el enlace al último reel (si es `null`, el botón no aparece).
-7. `evento`: `null`, o por ejemplo `{ "tipo": "tormenta", "titulo": "Tormenta de polvo", "texto": "Todos al refugio" }`.
+5. `proximoCohete`: fecha y hora en que sale el próximo reel, con zona horaria (`2026-11-30T19:00:00-03:00`). La página
+   muestra la cuenta regresiva y una nave que se acerca en el cielo durante las últimas 24 h. Si ya pasó, dice
+   «¡Aterrizó! Mira el reel de hoy».
+6. `votacion`: la pregunta y las opciones del comentario fijado.
+7. `reel.url`: el enlace al último reel (si es `null`, el botón no aparece).
+8. `evento`: `null`, o por ejemplo `{ "tipo": "tormenta", "titulo": "Tormenta de polvo", "texto": "Todos al refugio" }`.
    Con `tormenta` todos se refugian y sube la niebla de polvo.
-8. `historial`: agrega el día con `resumen`, `astronautas`, `piezas`, `meta` y `combustible` (la línea de tiempo lo
+9. `historial`: agrega el día con `resumen`, `astronautas`, `piezas`, `meta` y `combustible` (la línea de tiempo lo
    muestra al haber dos días o más).
 
 Haz commit y push a `main`: GitHub Pages lo publica solo. La página pide `estado.json` sin caché, así que el cambio se
@@ -45,7 +48,7 @@ Para el video: `blopezdev.com/marte?a=usuario` abre la página con la cámara so
 ### Revisar la escena
 
 `pnpm build && pnpm preview` y abre `/marte` con estos parámetros (solo para probar):
-`?hora=0.74` (0 = medianoche, 0.25 amanecer, 0.75 atardecer azul), `?tormenta`, `?multitud=400` (astronautas de
+`?hora=0.74` (0 = medianoche, 0.25 amanecer, 0.75 atardecer azul), `?tormenta`, `?cohete=600` (aterriza en 600 s), `?multitud=400` (astronautas de
 prueba), `?sin3d` (respaldo sin WebGL). En la consola, `__marte.estadoRender()` muestra la calidad y el número de
 astronautas.
 

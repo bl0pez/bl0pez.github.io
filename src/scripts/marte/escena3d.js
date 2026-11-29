@@ -77,6 +77,24 @@ export async function crearEscena(contenedor, estado, { alElegir, alCambiarHora 
     return t;
   }
 
+  // ---------- el próximo cohete, acercándose en el cielo (lo mueve la cuenta regresiva) ----------
+  const nave = new THREE.Group(); nave.visible = false; escena.add(nave);
+  {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(255,214,140,0.95)'); gr.addColorStop(0.45, 'rgba(255,122,26,0.35)'); gr.addColorStop(1, 'rgba(255,122,26,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    const brillo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    brillo.scale.setScalar(9); nave.add(brillo); nave.userData.brillo = brillo;
+    const t = new Text();
+    t.text = 'PRÓXIMO COHETE'; t.font = FUENTE; t.fontSize = 1.8; t.anchorX = 'center'; t.anchorY = 'bottom'; t.position.y = 4;
+    t.color = '#FFD23F'; t.outlineWidth = 0.3; t.outlineColor = '#0C0A16'; t.material = matEtiqueta; t.renderOrder = 20; t.sync();
+    nave.add(t); nave.userData.texto = t;
+  }
+  // baja desde el horizonte hasta quedar sobre el cohete, dentro del plano general
+  const naveDesde = new THREE.Vector3(-222, 34, -371), naveHasta = new THREE.Vector3(-40, 26, -110);
+  let naveFaltan = null;
+
   // ---------- cámara ----------
   const controles = new CameraControls(camara, renderer.domElement);
   controles.minDistance = 3; controles.maxDistance = 150; controles.maxPolarAngle = 1.48; controles.minPolarAngle = 0.15;
@@ -224,6 +242,17 @@ export async function crearEscena(contenedor, estado, { alElegir, alCambiarHora 
       tx.quaternion.copy(camara.quaternion); tx.scale.setScalar(k);
     });
 
+    if (naveFaltan !== null && naveFaltan > 0) {
+      const k = THREE.MathUtils.smoothstep(1 - naveFaltan / 86400, 0, 1); // se acerca durante las últimas 24 h
+      nave.visible = true;
+      nave.position.lerpVectors(naveDesde, naveHasta, k);
+      nave.userData.brillo.material.opacity = 0.75 + Math.sin(t * 3) * 0.25;
+      nave.userData.texto.quaternion.copy(camara.quaternion);
+      const dn = cp.distanceTo(nave.position);
+      nave.userData.texto.scale.setScalar(Math.max(1, dn / 120));
+      nave.userData.brillo.scale.setScalar(Math.max(9, dn / 16));
+    } else nave.visible = false;
+
     if (compositor) compositor.render(dt); else renderer.render(escena, camara);
 
     // calidad adaptable: si va lento, bajar postproceso y resolución
@@ -252,6 +281,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alCambiarHora 
       diaVisible = h.dia;
       if (obra.mostrar && typeof h.piezas === 'number') obra.mostrar(h.dia === estado.dia ? est.piezas : h.piezas);
     },
+    nave(segundos) { naveFaltan = segundos; },
     // posición en pantalla (px) de un astronauta: para pruebas
     aPantalla(i) {
       const a = ia.agentes[i], r = renderer.domElement.getBoundingClientRect();

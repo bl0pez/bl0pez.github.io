@@ -40,6 +40,7 @@
       "items": { "enum": ["refugio", "energia", "oxigeno", "agua", "invernadero", "comunicaciones"] }
     },
     "combustible": { "type": "number", "minimum": 0, "maximum": 100, "description": "Combustible del cohete de la Tierra en % (compartidos)." },
+    "proximoCohete": { "type": ["string", "null"], "format": "date-time", "description": "Cuándo aterriza el próximo cohete con los astronautas nuevos (la hora del próximo reel), con zona horaria: 2026-11-30T19:00:00-03:00. La web muestra la cuenta regresiva." },
     "votacion": {
       "type": ["object", "null"],
       "properties": {
