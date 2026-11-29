@@ -11,6 +11,10 @@ import Base from '../layouts/Base.astro';
 >
   <main id="contenido" class="marte" data-estado="cargando">
     <div class="lienzo" id="lienzo"></div>
+    <div class="tip" id="tip" hidden aria-hidden="true">
+      <span class="tip-foto" id="tip-foto"></span>
+      <div><b id="tip-at"></b><small id="tip-rol"></small><small class="tip-skin" id="tip-skin"></small><small class="tip-tarea" id="tip-tarea"></small></div>
+    </div>
     <div class="respaldo" aria-hidden="true"><span class="sol"></span><span class="meseta"></span><span class="llano"></span></div>
 
     <header class="hud">
@@ -245,6 +249,38 @@ import Base from '../layouts/Base.astro';
   #sugerencias :global(li[aria-selected='true']), #sugerencias :global(li:hover) { background: rgb(255 255 255 / 0.1); }
   #sugerencias :global(li.nada) { cursor: default; font-weight: 500; color: var(--suave); display: block; }
   :global(.marte .punto) { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--c, #fff); box-shadow: 0 0 0 2px rgb(255 255 255 / 0.85); }
+
+  /* ---------- carteles sobre la escena (los pone escena3d.js; máximo ~18, sin pisarse) ---------- */
+  .lienzo :global(.marte-carteles) { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .lienzo :global(.cartel) {
+    position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 5px; white-space: nowrap;
+    padding: 2px 8px 2px 2px; border-radius: 999px; background: rgb(12 10 22 / 0.72);
+    color: #fff; font: 700 12.5px/18px var(--font-sans, system-ui), system-ui, sans-serif; letter-spacing: -0.01em;
+    will-change: transform; transition: opacity 0.2s;
+  }
+  .lienzo :global(.cartel img), .lienzo :global(.cartel .pt) {
+    flex: none; width: 18px; height: 18px; border-radius: 50%; object-fit: cover; background: var(--c, #fff);
+    box-shadow: 0 0 0 1.5px var(--c, #fff);
+  }
+  .lienzo :global(.cartel .pt) { width: 10px; height: 10px; margin: 4px; box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.85); }
+  .lienzo :global(.cartel.anon) { padding: 1px 7px 1px 1px; background: rgb(12 10 22 / 0.55); color: rgb(255 255 255 / 0.82); font-size: 11px; font-weight: 600; }
+  .lienzo :global(.cartel.elegido), .lienzo :global(.cartel.pasando) { background: rgb(12 10 22 / 0.92); box-shadow: 0 0 0 2px var(--amarillo, #FFD23F); z-index: 2; }
+  @media (max-width: 599px) { .lienzo :global(.cartel) { font-size: 11.5px; line-height: 16px; } .lienzo :global(.cartel img) { width: 16px; height: 16px; } }
+
+  /* mini ficha al pasar el mouse */
+  .tip {
+    position: absolute; z-index: 6; left: 0; top: 0; display: flex; gap: 10px; align-items: center; max-width: 280px;
+    padding: 8px 12px 8px 8px; border-radius: 16px; background: rgb(12 10 22 / 0.92); border: 2px solid var(--c, #fff);
+    pointer-events: none; box-shadow: 0 10px 28px rgb(0 0 0 / 0.4);
+  }
+  .tip[hidden] { display: none; }
+  .tip-foto { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: var(--c, #555); border: 2px solid #fff; color: var(--noche); font-weight: 900; }
+  .tip-foto :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .tip b { display: block; font-size: 0.95rem; line-height: 1.15; overflow-wrap: anywhere; }
+  .tip small { display: block; color: var(--suave); font-size: 0.78rem; font-weight: 600; line-height: 1.3; }
+  .tip small:empty { display: none; }
+  .tip .tip-skin { color: #9be564; }
+  .tip .tip-tarea { color: var(--amarillo); }
 
   /* ---------- ficha del astronauta ---------- */
   .ficha {

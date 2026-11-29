@@ -3,19 +3,20 @@
 import * as THREE from 'three';
 import CameraControls from 'camera-controls';
 import { gsap } from 'gsap';
-import { Text } from 'troika-three-text';
+import { Text } from 'troika-three-text'; // solo para el cartel del próximo cohete
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, VignetteEffect, ToneMappingEffect, ToneMappingMode } from 'postprocessing';
 import { terreno, pieza, pila, LUZ, SITIOS, PAL, rng } from './mundo.js';
 import { crearCielo, dirSol } from './cielo.js';
 import { crearMultitud } from './multitud.js';
 import { crearIA } from './ia.js';
+import { crearGentio } from './gentio.js';
 import { horaMarte, alturaSol } from './reloj.js';
 
 CameraControls.install({ THREE });
 
 const FUENTE = '/marte/geist-800.woff';
 
-export async function crearEscena(contenedor, estado, { alElegir, alCambiarHora, fotos = new Set() } = {}) {
+export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCambiarHora, fotos = new Set() } = {}) {
   const movil = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
   const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -47,6 +48,14 @@ export async function crearEscena(contenedor, estado, { alElegir, alCambiarHora,
   const llegados = Math.max(0, Math.min(2, (estado.cohetes || 1) - 1));
   const cohetesNuevos = ['cohete2', 'cohete3'].slice(0, llegados).map((id) => pieza(escena, id, suelo, { modelos }).grupo);
 
+  // huerto junto al refugio (lo cuida quien llegó de agricultor): brotes en surcos
+  {
+    const R = SITIOS.refugio, hx = R.x + R.r + 3, hz = R.z + 2, rr = rng(77), k = 36;
+    const brotes = new THREE.InstancedMesh(new THREE.ConeGeometry(0.09, 0.28, 5).translate(0, 0.14, 0), new THREE.MeshStandardMaterial({ color: PAL.planta, roughness: 0.8 }), k);
+    const M = new THREE.Matrix4();
+    for (let j = 0; j < k; j++) { const x = hx - 1.6 + (j % 9) * 0.4, z = hz - 1.2 + Math.floor(j / 9) * 0.8 + rr() * 0.1; M.makeScale(1, 0.6 + rr() * 0.8, 1).setPosition(x, suelo(x, z), z); brotes.setMatrixAt(j, M); }
+    escena.add(brotes);
+  }
   const cielo = crearCielo(escena, { movil });
 
   // ---------- astronautas ----------
@@ -56,64 +65,58 @@ export async function crearEscena(contenedor, estado, { alElegir, alCambiarHora,
   const multitud = crearMultitud(escena, lista.length, { movil, skins: lista.map((a) => (a.skin || a.accesorios ? { skin: a.skin, color: a.color, accesorios: a.accesorios } : null)) });
   lista.forEach((a, i) => multitud.pintarAcento(i, a.color));
 
-  // ---------- la multitud: los habitantes sin cartel, quietos alrededor de los cohetes que llegaron hoy ----------
+  // ---------- el gentío: los habitantes sin ＠ conocido («por identificar», #0253…), con su propia IA barata ----------
   const conCartel = estado.astronautas.length;
   const sinCartel = Math.max(0, (estado.habitantes ?? conCartel) - conCartel);
-  const nAnon = Math.min(sinCartel, movil ? 700 : 1100);
-  const anon = [];
-  if (nAnon > 0) {
-    const r = rng(estado.dia * 31 + 7), centros = cohetesNuevos.length ? cohetesNuevos.map((g) => g.position) : [new THREE.Vector3(SITIOS.cohete.x, 0, SITIOS.cohete.z - 40)];
-    const libre = (x, z) => z < -44 && Object.values(SITIOS).every((s) => Math.hypot(x - s.x, z - s.z) > s.r + 1.6) && anon.every((o) => (o.x - x) ** 2 + (o.z - z) ** 2 > 0.75);
-    for (let k = 0, intentos = 0; k < nAnon && intentos < nAnon * 40; intentos++) {
-      // la mitad cerca de cada cohete, el resto en el llano entre los dos
-      const c = r() < 0.75 ? centros[k % centros.length] : { x: (r() - 0.5) * 70, z: -50 - r() * 14 };
-      const ang = r() * Math.PI * 2, d = 5.5 + Math.sqrt(r()) * 20, x = c.x + Math.cos(ang) * d, z = c.z + Math.sin(ang) * d * 0.8;
-      if (!libre(x, z)) continue;
-      const yaw = Math.atan2(0 - x, -3 - z) + (r() - 0.5) * 0.9; // miran hacia la base
-      anon.push({ x, z, y: suelo(x, z), yaw, saluda: r() < 0.14, fase: r() * 6 }); k++;
-    }
-  }
-  const multitudAnon = anon.length ? crearMultitud(escena, anon.length, { movil }) : null;
-  anon.forEach((o, i) => multitudAnon.pintarAcento(i, PAL.acentos[Math.floor(rng(i * 13 + 5)() * PAL.acentos.length)]));
+  const nAnon = Math.min(sinCartel, movil ? 650 : 1100);
+  const gentio = nAnon > 0 ? crearGentio(nAnon, { dia: estado.dia, estacion: est, completadas, cohetes: estado.cohetes || 1, numero0: conCartel + 1 }) : null;
+  const multitudAnon = gentio ? crearMultitud(escena, nAnon, { movil }) : null;
+  const colorAnon = Array.from({ length: nAnon }, (_, i) => PAL.acentos[Math.floor(rng(i * 13 + 5)() * PAL.acentos.length)]);
+  colorAnon.forEach((c, i) => multitudAnon.pintarAcento(i, c));
   const estAnon = { x: 0, y: 0, z: 0, yaw: 0, visible: true, paso: 0, andar: 0, trabajo: 0, saludo: 0, cargando: false };
-  const ponerAnon = (i, t, cp, vis) => {
-    const o = anon[i];
-    estAnon.x = o.x; estAnon.y = o.y; estAnon.z = o.z; estAnon.yaw = o.yaw; estAnon.visible = vis;
-    estAnon.saludo = o.saluda ? (Math.sin(t * 0.7 + o.fase) > 0 ? 1 : 0) : 0;
-    multitudAnon.poner(i, estAnon, t + o.fase, Math.hypot(cp.x - o.x, cp.z - o.z));
+  let anonVisibles = true;
+  const ponerAnon = (i, t, dist) => {
+    const g = gentio, x = g.px[i], z = g.pz[i];
+    estAnon.x = x; estAnon.z = z; estAnon.y = suelo(x, z) + Math.abs(Math.sin(g.paso[i] * Math.PI * 2)) * 0.06 * g.andar[i];
+    estAnon.yaw = g.yaw[i]; estAnon.visible = anonVisibles && !g.dentro[i];
+    estAnon.paso = g.paso[i]; estAnon.andar = g.andar[i]; estAnon.trabajo = g.trabajo[i]; estAnon.saludo = g.gesto(i, t); estAnon.cargando = !!g.cargando[i];
+    multitudAnon.poner(i, estAnon, t, dist);
   };
-  const ia = crearIA(lista, { dia: estado.dia, estacion: est, completadas });
+  const ia = crearIA(lista, { dia: estado.dia, estacion: est, completadas, cohetes: estado.cohetes || 1 });
+  const N = lista.length; // índice único: 0..N-1 con ＠ (yuka), N..N+nAnon-1 por identificar (gentío)
+  const esAnon = (i) => i >= N;
   const tormenta = estado.evento?.tipo === 'tormenta' || new URLSearchParams(location.search).has('tormenta'); // ?tormenta: solo para revisar
   let diaVisible = estado.dia; // la línea de tiempo puede mostrar días anteriores
 
-  // ---------- etiquetas (troika) ----------
-  const etiquetas = new Map();
-  const cargaFotos = new THREE.TextureLoader();
-  const matEtiqueta = new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false, transparent: true });
-  const geoPunto = new THREE.CircleGeometry(0.1, 20), geoBorde = new THREE.CircleGeometry(0.135, 20);
-  const matBorde = new THREE.MeshBasicMaterial({ color: '#0C0A16', depthTest: false, depthWrite: false, transparent: true, opacity: 0.85 });
-  function etiqueta(i) {
-    let t = etiquetas.get(i);
-    if (t) return t;
-    const a = lista[i], usuario = a.at.replace(/^[@＠]+/, '').toLowerCase();
-    t = new Text();
-    t.text = a.at; t.font = FUENTE; t.fontSize = 0.3; t.anchorX = 'center'; t.anchorY = 'bottom';
-    t.color = '#FFFFFF'; t.outlineWidth = 0.045; t.outlineColor = '#0C0A16'; t.outlineOpacity = 0.85;
-    t.material = matEtiqueta; t.renderOrder = 20; t.frustumCulled = false;
-    // punto con el color de acento a la izquierda del nombre
-    const punto = new THREE.Mesh(geoPunto, new THREE.MeshBasicMaterial({ color: a.color, depthTest: false, depthWrite: false, transparent: true }));
-    punto.renderOrder = 21; punto.visible = false; t.add(punto);
-    // foto de perfil: el punto es el hueco; si la foto existe (fotos/indice.json), la toma
-    if (fotos.has(usuario)) {
-      cargaFotos.load(`/marte/fotos/${encodeURIComponent(usuario)}.webp`, (tex) => {
-        tex.colorSpace = THREE.SRGBColorSpace; punto.material.map = tex; punto.material.color.set('#ffffff'); punto.material.needsUpdate = true; punto.scale.setScalar(1.6);
-      });
+  // ---------- carteles (HTML sobre el lienzo) ----------
+  // Solo los cercanos a la cámara (o el elegido / el que está bajo el mouse), máximo MAXC a la vez, y sin pisarse:
+  // se ubican de más cerca a más lejos y el que choca con uno ya puesto se salta (se ve en hover/toque).
+  const capa = document.createElement('div'); capa.className = 'marte-carteles'; capa.setAttribute('aria-hidden', 'true');
+  contenedor.appendChild(capa);
+  const MAXC = movil ? 10 : 18, LEJOS_AT = 60, LEJOS_ANON = 24;
+  const carteles = new Map(); // i -> { el, w, h }
+  const libres = [];
+  function cartel(i) {
+    let c = carteles.get(i);
+    if (c) return c;
+    const el = libres.pop() || capa.appendChild(document.createElement('div'));
+    el.textContent = ''; el.className = 'cartel';
+    if (esAnon(i)) {
+      const k = i - N, p = document.createElement('span'); p.className = 'pt'; p.style.setProperty('--c', colorAnon[k]);
+      el.classList.add('anon'); el.append(p, gentio.numero(k));
+    } else {
+      const a = lista[i], u = a.at.replace(/^[@＠]+/, '').toLowerCase();
+      if (fotos.has(u)) { const img = document.createElement('img'); img.alt = ''; img.decoding = 'async'; img.src = `/marte/fotos/${encodeURIComponent(u)}.webp`; img.style.setProperty('--c', a.color); el.append(img); }
+      else { const p = document.createElement('span'); p.className = 'pt'; p.style.setProperty('--c', a.color); el.append(p); }
+      el.append(a.at);
     }
-    const borde = new THREE.Mesh(geoBorde, matBorde); borde.renderOrder = 20; borde.position.z = -0.001; punto.add(borde);
-    t.sync(() => { const b = t.textRenderInfo?.blockBounds; if (b) { punto.position.set(b[0] - 0.16, (b[1] + b[3]) / 2, 0); punto.visible = true; } });
-    escena.add(t); etiquetas.set(i, t);
-    return t;
+    el.hidden = false; el.style.visibility = 'hidden';
+    c = { el, w: el.offsetWidth || 90, h: el.offsetHeight || 22 };
+    carteles.set(i, c);
+    return c;
   }
+  function soltarCartel(i) { const c = carteles.get(i); if (!c) return; c.el.hidden = true; libres.push(c.el); carteles.delete(i); }
+  const matEtiqueta = new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false, transparent: true });
 
   // ---------- el próximo cohete, acercándose en el cielo (lo mueve la cuenta regresiva) ----------
   const nave = new THREE.Group(); nave.visible = false; escena.add(nave);
@@ -180,7 +183,11 @@ export async function crearEscena(contenedor, estado, { alElegir, alCambiarHora,
   // ---------- selección ----------
   let elegido = -1, seguir = false, tween = null;
   const v = new THREE.Vector3(), objetivo = new THREE.Vector3(), desde = new THREE.Vector3(), desdeCam = new THREE.Vector3();
-  const posDe = (i, out) => { const a = ia.agentes[i]; const p = a.dentro ? ia.mundo.puerta : a.position; return out.set(p.x, suelo(p.x, p.z) + 1.1, p.z); };
+  const posDe = (i, out) => {
+    if (esAnon(i)) { const k = i - N; return out.set(gentio.px[k], suelo(gentio.px[k], gentio.pz[k]) + 1.1, gentio.pz[k]); }
+    const a = ia.agentes[i]; const p = a.dentro ? ia.mundo.puerta : a.position; return out.set(p.x, suelo(p.x, p.z) + 1.1, p.z);
+  };
+  const afuera = (i) => (esAnon(i) ? anonVisibles && !gentio.dentro[i - N] : !ia.agentes[i].dentro && visibleEnDia(i));
 
   function seleccionar(i, { volar = true } = {}) {
     elegido = i; seguir = true;
@@ -205,22 +212,38 @@ export async function crearEscena(contenedor, estado, { alElegir, alCambiarHora,
   function soltar() { elegido = -1; seguir = false; tween?.kill(); tween = null; controles.setFocalOffset(0, 0, 0, !reducido); }
   function verBase() { soltar(); planoGeneral(true); }
 
-  // toque/clic: el astronauta más cercano en pantalla (los de 1,8 m se ven chicos en un celular)
-  let abajo = null;
-  renderer.domElement.addEventListener('pointerdown', (e) => { abajo = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  // toque/clic: el astronauta más cercano en pantalla (los de 1,8 m se ven chicos en un celular).
+  // Los que tienen ＠ ganan un poco de ventaja frente al gentío.
+  const total = () => N + (gentio ? nAnon : 0);
+  function elegirEn(cx, cy, radio) {
+    const r = renderer.domElement.getBoundingClientRect();
+    let mejor = -1, md = radio;
+    for (let i = 0, n = total(); i < n; i++) {
+      if (!afuera(i)) continue;
+      posDe(i, v).project(camara);
+      if (v.z > 1 || v.x < -1.1 || v.x > 1.1 || v.y < -1.1 || v.y > 1.1) continue;
+      const d = Math.hypot((v.x + 1) / 2 * r.width - (cx - r.left), (1 - v.y) / 2 * r.height - (cy - r.top)) * (esAnon(i) ? 1.25 : 1);
+      if (d < md) { md = d; mejor = i; }
+    }
+    return mejor;
+  }
+  let abajo = null, pasando = -1, ultimoPaso = 0, recalcular = true;
+  renderer.domElement.addEventListener('pointerdown', (e) => { abajo = { x: e.clientX, y: e.clientY, t: performance.now() }; if (pasando >= 0) { pasando = -1; alPasar?.(-1); } });
+  renderer.domElement.addEventListener('wheel', () => { if (pasando >= 0) { pasando = -1; recalcular = true; alPasar?.(-1); } }, { passive: true });
   renderer.domElement.addEventListener('pointerup', (e) => {
     if (!abajo || Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > 8 || performance.now() - abajo.t > 500) return;
-    const r = renderer.domElement.getBoundingClientRect();
-    let mejor = -1, md = movil ? 42 : 30;
-    ia.agentes.forEach((a, i) => {
-      if (a.dentro || !visibleEnDia(i)) return;
-      v.set(a.position.x, suelo(a.position.x, a.position.z) + 1.1, a.position.z).project(camara);
-      if (v.z > 1) return;
-      const d = Math.hypot((v.x + 1) / 2 * r.width - (e.clientX - r.left), (1 - v.y) / 2 * r.height - (e.clientY - r.top));
-      if (d < md) { md = d; mejor = i; }
-    });
+    const mejor = elegirEn(e.clientX, e.clientY, movil || e.pointerType === 'touch' ? 42 : 30);
     if (mejor >= 0) { seleccionar(mejor); alElegir?.(mejor); }
   });
+  // mouse encima: mini ficha (foto, ＠, skin, oficio) sin mover la cámara
+  renderer.domElement.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || e.buttons) return;
+    const ahora = performance.now(); if (ahora - ultimoPaso < 70) return; ultimoPaso = ahora;
+    const i = elegirEn(e.clientX, e.clientY, 22);
+    if (i !== pasando) { pasando = i; renderer.domElement.style.cursor = i >= 0 ? 'pointer' : ''; recalcular = true; }
+    alPasar?.(i, e.clientX, e.clientY);
+  });
+  renderer.domElement.addEventListener('pointerleave', () => { if (pasando >= 0) { pasando = -1; recalcular = true; alPasar?.(-1); } });
 
   const visibleEnDia = (i) => (lista[i].llegada ?? 1) <= diaVisible;
 
@@ -228,7 +251,9 @@ export async function crearEscena(contenedor, estado, { alElegir, alCambiarHora,
   const reloj = new THREE.Timer(); reloj.connect?.(document);
   let cuadro = 0, acumulado = 0, muestras = 0, horaTexto = '', corriendo = true, raf = 0;
   const centro = new THREE.Vector3(), estadoA = { x: 0, y: 0, z: 0, yaw: 0, visible: true, paso: 0, andar: 0, trabajo: 0, saludo: 0, cargando: false };
-  const orden = [];
+  const orden = [], puestos = [];
+  let enOrden = [];
+  const ms = { cuadro: 0, gentio: 0, ia: 0 }; // costo medio (ms) de cada parte, para revisar desde la consola
 
   function bucle() {
     if (!corriendo) return;
@@ -242,7 +267,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alCambiarHora,
     const noche = cielo.actualizar(h.fase, dt, centro, tormenta);
     LUZ.emissiveIntensity = 0.8 + noche * 2.2;
 
-    ia.actualizar(dt, noche, tormenta);
+    { const ti = performance.now(); ia.actualizar(dt, noche, tormenta); ms.ia += (performance.now() - ti - ms.ia) * 0.05; }
 
     if (seguir && elegido >= 0 && !tween) { posDe(elegido, objetivo); controles.moveTo(objetivo.x, objetivo.y, objetivo.z, true); }
     controles.update(dt);
@@ -250,7 +275,8 @@ export async function crearEscena(contenedor, estado, { alElegir, alCambiarHora,
     const cp = camara.position, piso = suelo(cp.x, cp.z) + 1.2;
     if (cp.y < piso) { controles.getPosition(v); controles.setPosition(v.x, piso + 0.01, v.z, false); }
 
-    // astronautas
+    const t0 = performance.now();
+    // astronautas con ＠ (yuka)
     for (let i = 0; i < ia.agentes.length; i++) {
       const a = ia.agentes[i], p = a.position;
       const dist = cp.distanceTo(v.set(p.x, 0, p.z));
@@ -261,29 +287,66 @@ export async function crearEscena(contenedor, estado, { alElegir, alCambiarHora,
       multitud.poner(i, estadoA, t, dist);
     }
     multitud.listo();
-    if (multitudAnon) { // la multitud no camina: se actualiza por tandas (LOD y saludos)
-      const vis = diaVisible >= estado.dia;
-      for (let i = cuadro % 6; i < anon.length; i += 6) ponerAnon(i, t, cp, vis);
+    // el gentío: IA cada cuadro (arreglos planos), dibujo completo cerca y por tandas lejos
+    if (gentio) {
+      const tg = performance.now();
+      gentio.actualizar(dt, noche, tormenta);
+      ms.gentio += (performance.now() - tg - ms.gentio) * 0.05;
+      for (let i = 0; i < nAnon; i++) {
+        const dist = Math.hypot(cp.x - gentio.px[i], cp.z - gentio.pz[i]);
+        if (dist > 45 && (cuadro + i) % 3 !== 0) continue;
+        ponerAnon(i, t, dist);
+      }
       multitudAnon.listo();
     }
 
-    // etiquetas: las más cercanas (y la elegida), cada 10 cuadros se recalcula cuáles
-    if (cuadro % 10 === 1) {
+    // carteles: cada 3 cuadros se decide quiénes (cercanía, sin pisarse); cada cuadro se mueven
+    const W = contenedor.clientWidth, H = contenedor.clientHeight;
+    const aPx = (i) => { posDe(i, v); v.y += 1.0; v.project(camara); return v.z < 1 && v.x > -1.05 && v.x < 1.05 && v.y > -1.05 && v.y < 1.1 ? [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H] : null; };
+    if (recalcular || cuadro % 3 === 1) {
+      recalcular = false;
       orden.length = 0;
-      ia.agentes.forEach((a, i) => { if (!a.dentro && visibleEnDia(i) && !lista[i].prueba) orden.push([cp.distanceTo(a.position), i]); });
+      for (let i = 0; i < N; i++) {
+        if (lista[i].prueba || !afuera(i)) continue;
+        const p = ia.agentes[i].position, d = Math.hypot(cp.x - p.x, cp.y - 1, cp.z - p.z);
+        if (d < LEJOS_AT) orden.push([d * (carteles.has(i) ? 0.8 : 1), i]);
+      }
+      if (gentio) for (let k = 0; k < nAnon; k++) {
+        if (!afuera(N + k)) continue;
+        const d = Math.hypot(cp.x - gentio.px[k], cp.z - gentio.pz[k]);
+        if (d < LEJOS_ANON) orden.push([d * 1.6 * (carteles.has(N + k) ? 0.8 : 1), N + k]);
+      }
+      if (elegido >= 0 && afuera(elegido)) orden.push([-2, elegido]);
+      if (pasando >= 0 && pasando !== elegido) orden.push([-1, pasando]);
       orden.sort((x, y) => x[0] - y[0]);
-      const max = movil ? 14 : 30, mostrar = new Set(orden.filter(([d], k) => k < max && d < 90).map(([, i]) => i));
-      if (elegido >= 0 && !ia.agentes[elegido].dentro) mostrar.add(elegido);
-      for (const i of mostrar) etiqueta(i);
-      etiquetas.forEach((tx, i) => { tx.visible = mostrar.has(i); });
+      puestos.length = 0;
+      const quedan = new Set();
+      for (const [, i] of orden) {
+        if (quedan.size >= MAXC) break;
+        if (quedan.has(i)) continue;
+        const s = aPx(i); if (!s) continue;
+        const c = cartel(i), x0 = s[0] - c.w / 2 - 6, x1 = s[0] + c.w / 2 + 6, y1 = s[1] + 3, y0 = y1 - c.h - 6;
+        if (i !== elegido && i !== pasando && puestos.some((b) => x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1])) continue;
+        puestos.push([x0, y0, x1, y1]); quedan.add(i);
+      }
+      for (const i of [...carteles.keys()]) if (!quedan.has(i)) soltarCartel(i);
+      enOrden = [...quedan];
     }
-    etiquetas.forEach((tx, i) => {
-      if (!tx.visible) return;
-      const a = ia.agentes[i], p = a.position, d = cp.distanceTo(a.position);
-      const k = Math.max(1, d / 12) * (i === elegido ? 1.25 : 1);
-      tx.position.set(p.x, suelo(p.x, p.z) + 2.05 + (k - 1) * 0.15, p.z);
-      tx.quaternion.copy(camara.quaternion); tx.scale.setScalar(k);
-    });
+    // cada cuadro: se mueven y, si dos se cruzan caminando, el de menos prioridad se esconde hasta el próximo reparto
+    puestos.length = 0;
+    for (const i of enOrden) {
+      const c = carteles.get(i); if (!c) continue;
+      const s = aPx(i);
+      const x0 = s && s[0] - c.w / 2 - 2, x1 = s && s[0] + c.w / 2 + 2, y1 = s && s[1] + 1, y0 = s && y1 - c.h - 2;
+      if (!s || (i !== elegido && i !== pasando && puestos.some((b) => x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1]))) { c.el.style.visibility = 'hidden'; continue; }
+      puestos.push([x0, y0, x1, y1]);
+      c.el.style.visibility = '';
+      c.el.style.transform = `translate3d(${Math.round(s[0] - c.w / 2)}px,${Math.round(s[1] - c.h)}px,0)`;
+      c.el.classList.toggle('elegido', i === elegido);
+      c.el.classList.toggle('pasando', i === pasando);
+    }
+
+    ms.cuadro += (performance.now() - t0 - ms.cuadro) * 0.05;
 
     if (naveFaltan !== null && naveFaltan > 0) {
       const k = THREE.MathUtils.smoothstep(1 - naveFaltan / 86400, 0, 1); // se acerca durante las últimas 24 h
@@ -319,7 +382,10 @@ export async function crearEscena(contenedor, estado, { alElegir, alCambiarHora,
   return {
     agentes: ia.agentes,
     seleccionar, soltar, verBase,
-    tarea: (i) => { const a = ia.agentes[i]; return a.dentro ? `Descansando en ${ia.mundo.dondeDuermen}` : a.tarea || 'En la base'; },
+    tarea: (i) => { if (esAnon(i)) return gentio.tarea(i - N); const a = ia.agentes[i]; return a.dentro ? `Descansando en ${ia.mundo.dondeDuermen}` : a.tarea || 'En la base'; },
+    // los «por identificar»: número de astronauta y color de acento
+    anon: (i) => (esAnon(i) ? { numero: gentio.numero(i - N), color: colorAnon[i - N] } : null),
+    conCartel: N,
     mostrarDia(h) {
       diaVisible = h.dia;
       const hoy = h.dia === estado.dia;
@@ -328,15 +394,15 @@ export async function crearEscena(contenedor, estado, { alElegir, alCambiarHora,
       if (!obra.mostrar) obra.grupo.visible = hoy;
       if (hechas.refugio?.mostrar) hechas.refugio.mostrar(hoy || h.piezas == null || (h.estacion && h.estacion !== 'Refugio') ? 20 : h.piezas);
       for (const g of cohetesNuevos) g.visible = hoy;
-      if (multitudAnon) for (let i = 0; i < anon.length; i++) ponerAnon(i, 0, camara.position, hoy);
+      anonVisibles = hoy; recalcular = true;
     },
     nave(segundos) { naveFaltan = segundos; },
     // posición en pantalla (px) de un astronauta: para pruebas
     aPantalla(i) {
-      const a = ia.agentes[i], r = renderer.domElement.getBoundingClientRect();
-      v.set(a.position.x, suelo(a.position.x, a.position.z) + 1.1, a.position.z).project(camara);
+      const r = renderer.domElement.getBoundingClientRect();
+      posDe(i, v).project(camara);
       return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
     },
-    estadoRender: () => ({ calidad, dpr, astronautas: lista.length, multitud: anon.length, llamadas: renderer.info.render.calls }),
+    estadoRender: () => ({ calidad, dpr, astronautas: lista.length, multitud: nAnon, carteles: carteles.size, ms: Object.fromEntries(Object.entries(ms).map(([k, x]) => [k, +x.toFixed(2)])), llamadas: renderer.info.render.calls }),
   };
 }

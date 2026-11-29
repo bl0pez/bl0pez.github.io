@@ -187,25 +187,45 @@ export async function iniciar() {
   // ---------- ficha ----------
   const ficha = $('ficha');
   let timerTarea = 0;
+  // Datos para mostrar de cualquier astronauta de la escena: los que tienen ＠ (astros) y el gentío «por identificar».
+  function quien(i) {
+    const n = escena?.anon?.(i);
+    if (n) {
+      return {
+        anon: true, at: `Astronauta ${n.numero}`, corto: n.numero, color: n.color, rol: 'Por identificar', llegada: llegoEn(estado.dia), foto: null, inicial: '?', skin: '',
+        bitacora: `Llegó en uno de los ${estado.cohetes || 1} cohetes de la ${sinEmoji(etiquetaDe(estado.dia))}, pero todavía no sabemos quién es. Si sigues la página y comentas en el reel, este cartel puede llevar tu ＠.`,
+      };
+    }
+    const a = astros[i]; if (!a) return null;
+    const sk = [a.skin && (catalogo[a.skin]?.nombre + (a.nombreColor ? ` ${a.nombreColor}` : '')), ...(a.accesorios || []).map((x) => catalogo[x]?.nombre)].filter(Boolean);
+    return {
+      at: a.at, corto: a.at, color: a.color, rol: a.oficio || ROL[a.rol] || a.rol, llegada: a.llegada ? llegoEn(a.llegada) : 'en la base',
+      foto: fotoDe(a), inicial: norm(a.at).charAt(0).toUpperCase(), skin: sk.length ? `Skin: ${sk.join(' + ')}` : '', bitacora: a.bitacora,
+    };
+  }
+  function ponerFoto(el, d) {
+    el.textContent = ''; el.style.setProperty('--c', d.color);
+    if (d.foto) { const img = new Image(); img.alt = ''; img.decoding = 'async'; img.src = d.foto; img.onerror = () => { img.remove(); el.textContent = d.inicial; }; el.append(img); }
+    else el.textContent = d.inicial;
+  }
   function elegir(i, { volar = true, cerrarPanel = false } = {}) {
-    const a = astros[i]; if (!a) return;
+    const a = quien(i); if (!a) return;
+    pasar(-1);
     elegido = i;
     if (cerrarPanel) abrirPanel(false);
     ficha.style.setProperty('--c', a.color); $('f-punto').style.setProperty('--c', a.color);
-    $('f-at').textContent = a.at; $('f-rol').textContent = a.oficio || ROL[a.rol] || a.rol;
-    $('f-llegada').textContent = a.llegada ? llegoEn(a.llegada) : 'en la base';
-    const foto = $('f-foto'), url = fotoDe(a); foto.textContent = ''; foto.style.setProperty('--c', a.color);
-    if (url) { const img = new Image(); img.alt = ''; img.decoding = 'async'; img.src = url; img.onerror = () => img.remove(); foto.append(img); }
-    else foto.textContent = norm(a.at).charAt(0).toUpperCase();
-    const sk = [a.skin && (catalogo[a.skin]?.nombre + (a.nombreColor ? ` ${a.nombreColor}` : '')), ...(a.accesorios || []).map((x) => catalogo[x]?.nombre)].filter(Boolean);
-    $('f-skin').hidden = !sk.length; $('f-skin').textContent = sk.length ? `Skin: ${sk.join(' + ')}` : '';
+    $('f-at').textContent = a.at; $('f-rol').textContent = a.rol;
+    $('f-llegada').textContent = a.llegada;
+    ponerFoto($('f-foto'), a);
+    $('f-skin').hidden = !a.skin; $('f-skin').textContent = a.skin;
     const bq = $('f-bitacora'); bq.textContent = '';
-    if (a.bitacora) { const s = document.createElement('small'); s.textContent = `Bitácora · ${sinEmoji(etiquetaDe(estado.dia))}`; bq.append(s, a.bitacora); bq.hidden = false; } else bq.hidden = true;
+    if (a.bitacora) { const s = document.createElement('small'); s.textContent = a.anon ? '¿Quién será?' : `Bitácora · ${sinEmoji(etiquetaDe(estado.dia))}`; bq.append(s, a.bitacora); bq.hidden = false; } else bq.hidden = true;
+    $('f-compartir').hidden = !!a.anon;
     ficha.hidden = false;
     const tarea = () => { $('f-tarea').textContent = escena ? escena.tarea(i) : 'En la base'; };
     tarea(); clearInterval(timerTarea); timerTarea = setInterval(tarea, 1000);
     escena?.seleccionar(i, { volar });
-    try { const u = new URL(location.href); u.searchParams.set('a', norm(a.at)); history.replaceState(null, '', u); } catch { /* sin URL */ }
+    if (!a.anon) try { const u = new URL(location.href); u.searchParams.set('a', norm(a.at)); history.replaceState(null, '', u); } catch { /* sin URL */ }
   }
   function cerrarFicha() {
     if (ficha.hidden) return;
@@ -266,6 +286,26 @@ export async function iniciar() {
   });
   $('buscar').addEventListener('submit', (e) => { e.preventDefault(); if (resultados[marcada]) escoger(resultados[marcada][1]); });
 
+  // ---------- mini ficha al pasar el mouse por un astronauta ----------
+  const tip = $('tip');
+  let tipDe = -2;
+  function pasar(i, x, y) {
+    if (i < 0) { tip.hidden = true; tipDe = -2; return; }
+    if (i !== tipDe) {
+      const d = quien(i); if (!d) { tip.hidden = true; return; }
+      tipDe = i;
+      tip.style.setProperty('--c', d.color); ponerFoto($('tip-foto'), d);
+      $('tip-at').textContent = d.corto;
+      $('tip-rol').textContent = `${d.rol} · ${d.llegada}`;
+      $('tip-skin').textContent = d.skin;
+    }
+    $('tip-tarea').textContent = escena ? escena.tarea(i) : '';
+    tip.hidden = false;
+    const r = raiz.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    const left = Math.min(r.width - w - 8, x - r.left + 16), top = Math.max(8, Math.min(r.height - h - 8, y - r.top - h - 12));
+    tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+  }
+
   // ---------- escena 3D (carga diferida) ----------
   const pedido = (() => { try { return norm(new URLSearchParams(location.search).get('a') || ''); } catch { return ''; } })();
   const inicial = pedido ? astros.findIndex((a) => norm(a.at) === pedido) : -1;
@@ -278,7 +318,7 @@ export async function iniciar() {
   }
   try {
     const { crearEscena } = await import('./escena3d.js');
-    escena = await crearEscena($('lienzo'), estado, { alElegir: (i) => elegir(i, { volar: false }), alCambiarHora: hora, fotos });
+    escena = await crearEscena($('lienzo'), estado, { alElegir: (i) => elegir(i, { volar: false }), alPasar: pasar, alCambiarHora: hora, fotos });
     raiz.dataset.estado = 'listo';
     window.__marte = escena; // para revisar desde la consola
     if (matchMedia('(min-width: 900px)').matches && inicial < 0) abrirPanel(true);

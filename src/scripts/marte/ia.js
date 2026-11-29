@@ -19,14 +19,24 @@ export const ROLES = {
   guardia: 'Guardia nocturna',
 };
 
-const CICLO_MS = 150_000; // cada 2,5 min reales cambia la semilla de la rutina
+const CICLO_MS = 150_000;
+
+// Oficio libre que pidieron en los comentarios -> rutina (los demás oficios solo se muestran en la ficha).
+export function oficioDe(t) {
+  const s = String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  if (/mecanic|mantenimiento/.test(s)) return 'mecanico';
+  if (/ingenier/.test(s)) return 'ingeniero';
+  if (/agricult|semilla|granjer/.test(s)) return 'agricultor';
+  if (/medic|doctor|enfermer/.test(s)) return 'medico';
+  return null;
+} // cada 2,5 min reales cambia la semilla de la rutina
 
 // ---------- navegación: grafo en rejilla que esquiva estructuras ----------
 function crearNav(obstaculos) {
   const g = new Graph(); g.digraph = false;
   const paso = 3, nodos = [], idx = new Map();
   const libre = (x, z, m = 0.9) => obstaculos.every((o) => Math.hypot(x - o.x, z - o.z) > o.r + m);
-  for (let z = -42; z <= 36; z += paso) for (let x = -48; x <= 48; x += paso) {
+  for (let z = -69; z <= 36; z += paso) for (let x = -48; x <= 48; x += paso) {
     if (!libre(x, z)) continue;
     const n = new NavNode(nodos.length, new V(x, 0, z)); g.addNode(n); idx.set(`${x},${z}`, n.index); nodos.push(n);
   }
@@ -118,6 +128,7 @@ class Astronauta extends Vehicle {
     this.anim = { paso: hash(i, 2), andar: 0, trabajo: 0, saludo: 0 };
     this.umbral = 0.25 + hash(i, 5) * 0.55; // a qué tan de noche se va a dormir (no entran todos juntos)
     this.modo = null; this.tarea = '';
+    this.oficio = oficioDe(datos.oficio);
   }
 
   semilla(ciclo) { this.r = rng((this.mundo.dia * 7919 + this.i * 104729 + ciclo * 31) | 0); }
@@ -196,6 +207,34 @@ class Astronauta extends Vehicle {
     const m = this.mundo, r = this.r, ob = m.obra;
     const anillo = (s, extra = 1) => { const a = r() * Math.PI * 2; const d = s.r + extra; return { p: [s.x + Math.cos(a) * d, s.z + Math.sin(a) * d], mira: [s.x, s.z] }; };
     const P = [];
+    // el oficio manda (si tiene uno), pero de vez en cuando hace lo de su rol
+    if (this.oficio && r() < 0.8) {
+      const nave = () => m.naves[Math.floor(r() * m.naves.length)];
+      switch (this.oficio) {
+        case 'mecanico': {
+          const s = r() < 0.5 ? SITIOS.rover : nave(), k = anillo(s, 0.9);
+          P.push({ ir: k.p, tarea: s === SITIOS.rover ? 'Arreglando el rover' : 'Ajustando los motores del cohete' }, { hacer: 9 + r() * 8, anim: 'trabajo', mira: k.mira });
+          break;
+        }
+        case 'ingeniero': {
+          const o = anillo(ob, 1.6), k = anillo(SITIOS.pila, 1.2);
+          P.push({ ir: o.p, tarea: `Calibrando ${m.obraNombre}` }, { hacer: 8 + r() * 6, anim: 'trabajo', mira: o.mira },
+            { ir: k.p, tarea: 'Revisando los planos junto a las piezas' }, { hacer: 4, mira: k.mira });
+          break;
+        }
+        case 'agricultor': {
+          const h = m.huerto, x = h.x + (r() - 0.5) * 3, z = h.z + (r() - 0.5) * 2;
+          P.push({ ir: [x, z], tarea: 'Sembrando en el huerto del refugio' }, { hacer: 10 + r() * 8, anim: 'trabajo', mira: [x, z - 1] });
+          break;
+        }
+        case 'medico': {
+          if (r() < 0.5) { const k = anillo(nave(), 1.4); P.push({ ir: k.p, tarea: 'Revisando a los que bajan del cohete' }, { hacer: 7 + r() * 5, anim: 'saludo', mira: k.mira }); }
+          else { const d = m.puerta; P.push({ ir: [d.x + (r() - 0.5) * 2, d.z + 0.8], tarea: 'Atendiendo en la enfermería del refugio' }, { hacer: 9 + r() * 6, anim: 'trabajo', mira: [d.x, d.z - 3] }); }
+          break;
+        }
+      }
+      if (P.length) { this.pasos = P; return; }
+    }
     switch (this.rol) {
       case 'constructor': {
         const o = anillo(ob, 0.9);
@@ -263,21 +302,24 @@ class Astronauta extends Vehicle {
 }
 
 // ---------- mundo de la IA ----------
-export function crearIA(lista, { dia, estacion, completadas = [] }) {
+export function crearIA(lista, { dia, estacion, completadas = [], cohetes = 1 }) {
   const em = new EntityManager();
   em.spatialIndex = new CellSpacePartitioning(160, 20, 160, 20, 1, 20);
 
-  const ids = ['cohete', 'rover', 'refugio', 'pila', ...completadas.filter((c) => c !== 'refugio'), estacion.id].filter((v, i, a) => a.indexOf(v) === i);
+  const extras = ['cohete2', 'cohete3'].slice(0, Math.max(0, Math.min(2, cohetes - 1)));
+  const ids = ['cohete', 'rover', 'refugio', 'pila', ...completadas.filter((c) => c !== 'refugio'), estacion.id, ...extras].filter((v, i, a) => a.indexOf(v) === i);
   const obstaculos = ids.map((id) => {
     const s = SITIOS[id], o = new GameEntity(); o.position.set(s.x, 0, s.z); o.boundingRadius = s.r; return Object.assign(o, { x: s.x, z: s.z, r: s.r });
   });
-  const NOMBRES = { cohete: 'el cohete', rover: 'el rover', refugio: 'el refugio', energia: 'los paneles solares', oxigeno: 'la estación de oxígeno', agua: 'la perforadora de agua', invernadero: 'el invernadero', comunicaciones: 'la antena', pila: 'las piezas' };
+  const NOMBRES = { cohete: 'el cohete', rover: 'el rover', refugio: 'el refugio', energia: 'los paneles solares', oxigeno: 'la estación de oxígeno', agua: 'la perforadora de agua', invernadero: 'el invernadero', comunicaciones: 'la antena', pila: 'las piezas', cohete2: 'el cohete del parche', cohete3: 'el tercer cohete' };
   const revisables = ids.filter((id) => id !== 'pila').map((id) => ({ ...SITIOS[id], nombre: NOMBRES[id] }));
   const refugioListo = completadas.includes('refugio') || (estacion.id === 'refugio' && estacion.piezas >= estacion.meta);
   const casa = refugioListo ? SITIOS.refugio : SITIOS.cohete;
 
   const mundo = {
     dia, dt: 0, noche: 0, tormenta: false, obstaculos, revisables,
+    naves: [SITIOS.cohete, ...extras.map((id) => SITIOS[id])],
+    huerto: { x: casa.x + casa.r + 3, z: casa.z + 2 },
     obra: SITIOS[estacion.id], obraNombre: NOMBRES[estacion.id] || `el ${(estacion.nombre || 'refugio').toLowerCase()}`,
     puerta: refugioListo ? { x: casa.x, z: casa.z + casa.r + 0.8 } : { x: casa.x, z: casa.z + 6.2 },
     dormitorio: new V(casa.x, 0, casa.z), dondeDuermen: refugioListo ? 'el refugio' : 'el cohete',

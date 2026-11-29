@@ -26,9 +26,15 @@ export function crearMultitud(escena, n, { movil = false, skins = [] } = {}) {
     pintar(new THREE.SphereGeometry(0.2, seg + 4, seg), PAL.blanco, T(0, 1.66, 0)),
   ]);
   const visorGeo = new THREE.SphereGeometry(0.185, seg + 4, seg, 0.7, 1.75, 0.75, 1.15); visorGeo.translate(0, 1.66, 0.03);
+  // el color de cada astronauta: cinturón, parche, franja del casco, hombreras y franja de la mochila
+  // (se ve desde lejos, así nadie es una figura blanca vacía)
   const acentoGeo = mergeGeometries([
     new THREE.CylinderGeometry(0.255, 0.255, 0.08, seg + 4).translate(0, 0.98, 0),
     new THREE.BoxGeometry(0.14, 0.1, 0.02).translate(0.1, 1.32, 0.24),
+    new THREE.TorusGeometry(0.2, 0.028, 5, seg + 6).rotateX(Math.PI / 2).translate(0, 1.73, 0),
+    new THREE.SphereGeometry(0.11, 8, 6).scale(1, 0.55, 1).translate(-0.3, 1.43, 0),
+    new THREE.SphereGeometry(0.11, 8, 6).scale(1, 0.55, 1).translate(0.3, 1.43, 0),
+    new THREE.BoxGeometry(0.46, 0.12, 0.26).translate(0, 1.36, -0.26),
   ]);
   const piernaGeo = mergeGeometries([
     pintar(new THREE.CapsuleGeometry(0.11, 0.62, 3, seg), PAL.blanco, T(0, -0.36, 0)),
