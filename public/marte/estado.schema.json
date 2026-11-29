@@ -3,65 +3,214 @@
   "title": "Vamos a Marte · estado de la base",
   "description": "Lo que muestra blopezdev.com/marte. Se actualiza una vez al día con el conteo del video anterior (conteo.json).",
   "type": "object",
-  "required": ["version", "dia", "astronautas", "estacion", "combustible"],
+  "required": [
+    "version",
+    "dia",
+    "astronautas",
+    "estacion",
+    "combustible"
+  ],
   "properties": {
-    "version": { "const": 1 },
-    "dia": { "type": "integer", "minimum": 1, "description": "Día de la serie. También es la semilla: todos los visitantes ven las mismas rutinas." },
-    "actualizado": { "type": "string", "format": "date", "description": "Fecha del conteo (AAAA-MM-DD)." },
+    "version": {
+      "const": 1
+    },
+    "dia": {
+      "type": "number",
+      "minimum": 1,
+      "description": "Día de la serie (también es la semilla de las rutinas). Un especial entre dos días usa un decimal: 2.5 = la Emergencia entre el Día 2 y el Día 3."
+    },
+    "actualizado": {
+      "type": "string",
+      "format": "date",
+      "description": "Fecha del conteo (AAAA-MM-DD)."
+    },
     "astronautas": {
       "type": "array",
-      "description": "Un astronauta por seguidor. Solo el @ público: ningún otro dato.",
+      "description": "Astronautas con cartel (los que comentaron). Solo el @ público: ningún otro dato.",
       "items": {
         "type": "object",
-        "required": ["at", "rol", "color"],
+        "required": [
+          "at",
+          "rol",
+          "color"
+        ],
         "properties": {
-          "at": { "type": "string", "description": "@ público (o YO para el comandante)." },
-          "rol": { "enum": ["comandante", "constructor", "carga", "tecnico", "explorador", "guardia"], "description": "Decide la rutina de la IA." },
-          "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "description": "Color de acento: cinturón, guantes y parche." },
-          "llegada": { "type": "integer", "minimum": 1, "description": "Día en que llegó (para la línea de tiempo)." },
-          "bitacora": { "type": "string", "maxLength": 220, "description": "Entrada corta de bitácora, pre-escrita para ese día." }
+          "at": {
+            "type": "string",
+            "description": "@ público (o YO para el comandante)."
+          },
+          "rol": {
+            "enum": [
+              "comandante",
+              "constructor",
+              "carga",
+              "tecnico",
+              "explorador",
+              "guardia"
+            ],
+            "description": "Decide la rutina de la IA."
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "description": "Color de acento: cinturón, guantes y parche."
+          },
+          "llegada": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Día (o especial, p. ej. 2.5) en que llegó."
+          },
+          "bitacora": {
+            "type": "string",
+            "maxLength": 220,
+            "description": "Entrada corta de bitácora, pre-escrita para ese día."
+          },
+          "oficio": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Oficio que pidió en los comentarios (se muestra en la ficha en vez del rol)."
+          }
         }
       }
     },
     "estacion": {
       "type": "object",
       "description": "Estación en obra (1 me gusta = 1 pieza).",
-      "required": ["id", "nombre", "piezas", "meta"],
+      "required": [
+        "id",
+        "nombre",
+        "piezas",
+        "meta"
+      ],
       "properties": {
-        "id": { "enum": ["refugio", "energia", "oxigeno", "agua", "invernadero", "comunicaciones"] },
-        "nombre": { "type": "string" },
-        "piezas": { "type": "integer", "minimum": 0 },
-        "meta": { "type": "integer", "minimum": 1 }
+        "id": {
+          "enum": [
+            "refugio",
+            "energia",
+            "oxigeno",
+            "agua",
+            "invernadero",
+            "comunicaciones"
+          ]
+        },
+        "nombre": {
+          "type": "string"
+        },
+        "piezas": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "meta": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     },
     "completadas": {
       "type": "array",
       "description": "Estaciones terminadas: se dibujan completas.",
-      "items": { "enum": ["refugio", "energia", "oxigeno", "agua", "invernadero", "comunicaciones"] }
+      "items": {
+        "enum": [
+          "refugio",
+          "energia",
+          "oxigeno",
+          "agua",
+          "invernadero",
+          "comunicaciones"
+        ]
+      }
     },
-    "combustible": { "type": "number", "minimum": 0, "maximum": 100, "description": "Combustible del cohete de la Tierra en % (compartidos)." },
-    "proximoCohete": { "type": ["string", "null"], "format": "date-time", "description": "Cuándo aterriza el próximo cohete con los astronautas nuevos (la hora del próximo reel), con zona horaria: 2026-11-30T19:00:00-03:00. La web muestra la cuenta regresiva." },
+    "combustible": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Combustible en % (compartidos). Puede pasar de 100: 310 % = 3 cohetes llenos."
+    },
+    "proximoCohete": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "description": "Cuándo aterriza el próximo cohete con los astronautas nuevos (la hora del próximo reel), con zona horaria: 2026-11-30T19:00:00-03:00. La web muestra la cuenta regresiva."
+    },
     "votacion": {
-      "type": ["object", "null"],
+      "type": [
+        "object",
+        "null"
+      ],
       "properties": {
-        "pregunta": { "type": "string" },
-        "opciones": { "type": "array", "items": { "type": "object", "properties": { "emoji": { "type": "string" }, "texto": { "type": "string" } } } }
+        "pregunta": {
+          "type": "string"
+        },
+        "opciones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "emoji": {
+                "type": "string"
+              },
+              "texto": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "resultado": {
+          "type": "object",
+          "properties": {
+            "texto": {
+              "type": "string"
+            },
+            "detalle": {
+              "type": "string"
+            }
+          },
+          "description": "Resultado de la votación anterior."
+        }
       }
     },
     "reel": {
-      "type": ["object", "null"],
+      "type": [
+        "object",
+        "null"
+      ],
       "properties": {
-        "url": { "type": ["string", "null"], "description": "Enlace al último reel. Si es null, el botón no aparece." },
-        "titulo": { "type": "string" }
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Enlace al último reel. Si es null, el botón no aparece."
+        },
+        "titulo": {
+          "type": "string"
+        }
       }
     },
     "evento": {
-      "type": ["object", "null"],
+      "type": [
+        "object",
+        "null"
+      ],
       "description": "Evento del día. tipo tormenta hace que todos se refugien y sube la niebla de polvo.",
       "properties": {
-        "tipo": { "enum": ["tormenta", "frio", "meteorito", "llegada", "otro"] },
-        "titulo": { "type": "string" },
-        "texto": { "type": "string" }
+        "tipo": {
+          "enum": [
+            "tormenta",
+            "frio",
+            "meteorito",
+            "llegada",
+            "emergencia",
+            "otro"
+          ]
+        },
+        "titulo": {
+          "type": "string"
+        },
+        "texto": {
+          "type": "string"
+        }
       }
     },
     "historial": {
@@ -69,21 +218,66 @@
       "description": "Días anteriores para la línea de tiempo (opcional).",
       "items": {
         "type": "object",
-        "required": ["dia"],
+        "required": [
+          "dia"
+        ],
         "properties": {
-          "dia": { "type": "integer" },
-          "resumen": { "type": "string" },
-          "astronautas": { "type": "integer" },
-          "piezas": { "type": "integer" },
-          "meta": { "type": "integer" },
-          "combustible": { "type": "number" }
+          "dia": {
+            "type": "number"
+          },
+          "resumen": {
+            "type": "string"
+          },
+          "astronautas": {
+            "type": "integer"
+          },
+          "piezas": {
+            "type": "integer"
+          },
+          "meta": {
+            "type": "integer"
+          },
+          "combustible": {
+            "type": "number"
+          },
+          "estacion": {
+            "type": "string",
+            "description": "Nombre de la estación en obra ese día."
+          },
+          "etiqueta": {
+            "type": "string"
+          }
         }
       }
     },
     "modelos": {
       "type": "object",
       "description": "Opcional: cambia una pieza procedural por un GLB (Tripo + Blender). Clave = pieza (habitat, cohete, rover, refugio, energia, oxigeno, agua, invernadero, comunicaciones), valor = ruta, p. ej. /marte/modelos/cohete.glb. Escala 1 unidad = 1 m, origen en la base.",
-      "additionalProperties": { "type": "string" }
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "habitantes": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Total de astronautas (seguidores). Los que no tienen cartel con @ se dibujan como multitud junto a los cohetes."
+    },
+    "cohetes": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Cohetes que aterrizaron hoy con los astronautas nuevos (se dibujan junto a la multitud)."
+    },
+    "reservaOxigeno": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Días de oxígeno que quedan en la reserva (chip del HUD)."
+    },
+    "etiqueta": {
+      "type": "string",
+      "description": "Nombre a mostrar si no es un día normal (p. ej. «🚨 Emergencia»). Sin esto se muestra «Día N»."
     }
   }
 }

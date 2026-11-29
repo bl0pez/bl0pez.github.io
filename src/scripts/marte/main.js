@@ -9,6 +9,8 @@ const ROL = {
 const $ = (id) => document.getElementById(id);
 const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/^[@＠]+/, '').trim();
 const seguro = (url) => { if (!url) return null; try { const u = new URL(url, location.href); return /^https?:$/.test(u.protocol) ? u.href : null; } catch { return null; } };
+const num = (n) => Number(n).toLocaleString('es-CL');
+const opcional = (url) => fetch(url, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
 function hayWebGL() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
@@ -16,11 +18,11 @@ function hayWebGL() {
 
 export async function iniciar() {
   const raiz = document.querySelector('.marte');
-  let estado;
+  let estado, skins, indiceFotos;
   try {
-    const r = await fetch('/marte/estado.json', { cache: 'no-cache' });
+    const [r, s, f] = await Promise.all([fetch('/marte/estado.json', { cache: 'no-cache' }), opcional('/marte/skins.json'), opcional('/marte/fotos/indice.json')]);
     if (!r.ok) throw new Error(r.status);
-    estado = await r.json();
+    estado = await r.json(); skins = s; indiceFotos = f;
   } catch (e) {
     console.error('[marte] no se pudo leer estado.json', e);
     $('cargando').textContent = 'No pudimos conectar con la base. Prueba recargando la página.';
@@ -30,19 +32,43 @@ export async function iniciar() {
   const astros = estado.astronautas || [];
   let escena = null, elegido = -1, diaVisto = estado.dia;
 
+  // skins.json: quién lleva qué (la escena las dibuja; la ficha las nombra)
+  const catalogo = { ...(skins?.catalogo || {}), ...(skins?.accesorios || {}) };
+  const porAt = new Map(astros.map((a) => [norm(a.at), a]));
+  for (const s of skins?.asignadas || []) {
+    const a = porAt.get(norm(s.at)); if (!a) continue;
+    if (s.skin && skins.catalogo?.[s.skin]) { a.skin = s.skin; if (s.color) a.color = s.color; if (s.nombreColor) a.nombreColor = s.nombreColor; }
+    if (s.accesorios?.length) a.accesorios = s.accesorios.filter((x) => catalogo[x]);
+  }
+  // fotos de perfil: solo las que existen (fotos/indice.json); el resto queda con el punto de color
+  const fotos = new Set((Array.isArray(indiceFotos) ? indiceFotos : indiceFotos?.fotos || []).map(norm));
+  const fotoDe = (a) => (fotos.has(norm(a.at)) ? `/marte/fotos/${encodeURIComponent(norm(a.at))}.webp` : null);
+  const habitantes = estado.habitantes ?? astros.length;
+
   // ---------- HUD ----------
   const historial = (estado.historial || []).slice().sort((a, b) => a.dia - b.dia);
-  const hoy = { dia: estado.dia, astronautas: astros.length, piezas: estado.estacion.piezas, meta: estado.estacion.meta, combustible: estado.combustible, resumen: historial.find((h) => h.dia === estado.dia)?.resumen };
+  // «Día N», o el nombre del especial (p. ej. «🚨 Emergencia», dia 2.5 entre el Día 2 y el Día 3)
+  const etiquetaDe = (d) => (d === estado.dia && estado.etiqueta) || historial.find((h) => h.dia === d)?.etiqueta || `Día ${d}`;
+  const sinEmoji = (t) => t.replace(/^[^\p{L}\p{N}]+/u, '');
+  const llegoEn = (d) => { const t = etiquetaDe(d); return /^Día /.test(t) ? `llegó el ${t}` : `llegó en la ${sinEmoji(t)}`; };
+  const hoy = { dia: estado.dia, astronautas: habitantes, piezas: estado.estacion.piezas, meta: estado.estacion.meta, combustible: estado.combustible, estacion: estado.estacion.nombre, resumen: historial.find((h) => h.dia === estado.dia)?.resumen };
   function pintarHUD(d) {
-    $('h-dia').textContent = d.dia;
-    $('h-astro').textContent = d.astronautas ?? astros.filter((a) => (a.llegada ?? 1) <= d.dia).length;
+    $('h-dia').textContent = etiquetaDe(d.dia).toUpperCase();
+    $('h-dia').parentElement.classList.toggle('especial', !/^Día /.test(etiquetaDe(d.dia)));
+    $('h-astro').textContent = num(d.astronautas ?? astros.filter((a) => (a.llegada ?? 1) <= d.dia).length);
     $('h-fuel').textContent = `${Math.round(d.combustible ?? 0)} %`;
-    $('h-obra').textContent = estado.estacion.nombre;
+    $('h-fuel').parentElement.title = d.combustible > 100 ? `Combustible: ${Math.floor(d.combustible / 100)} cohetes llenos` : 'Combustible del cohete';
+    $('h-obra').textContent = d.estacion ?? estado.estacion.nombre;
     const meta = d.meta ?? estado.estacion.meta, piezas = Math.min(d.piezas ?? 0, meta);
-    $('h-piezas').textContent = `${piezas}/${meta}`;
+    $('h-piezas').textContent = `${num(piezas)}/${num(meta)}`;
     $('h-barra').style.width = `${(piezas / meta) * 100}%`;
-    $('p-dia').textContent = d.dia;
+    $('h-o2').hidden = !(d.dia === estado.dia && estado.reservaOxigeno != null);
+    $('p-dia').textContent = etiquetaDe(d.dia);
     $('p-resumen').textContent = d.resumen || '';
+  }
+  if (estado.reservaOxigeno != null) {
+    $('h-o2-t').textContent = `${estado.reservaOxigeno} ${estado.reservaOxigeno === 1 ? 'día' : 'días'}`;
+    $('h-o2').classList.toggle('poco', estado.reservaOxigeno <= 3);
   }
   pintarHUD(hoy);
 
@@ -81,7 +107,7 @@ export async function iniciar() {
 
   // evento del día
   if (estado.evento?.titulo) {
-    const av = $('aviso'); av.hidden = false;
+    const av = $('aviso'); av.hidden = false; av.dataset.tipo = estado.evento.tipo || 'otro';
     av.textContent = estado.evento.titulo;
     if (estado.evento.texto) { const s = document.createElement('small'); s.textContent = estado.evento.texto; av.append(s); }
   }
@@ -89,6 +115,15 @@ export async function iniciar() {
   // ---------- panel ----------
   const reel = seguro(estado.reel?.url);
   if (reel) { const a = $('p-reel'); a.href = reel; a.hidden = false; if (estado.reel.titulo) a.title = estado.reel.titulo; }
+  if (estado.votacion?.resultado?.texto) {
+    const p = $('p-resultado'); p.hidden = false;
+    p.append(Object.assign(document.createElement('b'), { textContent: estado.votacion.resultado.texto }));
+    if (estado.votacion.resultado.detalle) p.append(` · ${estado.votacion.resultado.detalle}`);
+  }
+  if (estado.votacion?.pregunta && !estado.votacion.opciones?.length) {
+    $('p-voto').hidden = false; $('p-pregunta').textContent = estado.votacion.pregunta;
+    $('p-opciones').hidden = true; $('p-voto-txt').textContent = 'Respóndelo comentando en el último reel.';
+  }
   if (estado.votacion?.opciones?.length) {
     $('p-voto').hidden = false; $('p-pregunta').textContent = estado.votacion.pregunta || 'Vota';
     for (const o of estado.votacion.opciones) {
@@ -99,7 +134,7 @@ export async function iniciar() {
   if (historial.length > 1) {
     const nav = $('dias'); nav.hidden = false;
     for (const h of historial) {
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = `Día ${h.dia}`; b.dataset.dia = h.dia;
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = etiquetaDe(h.dia); b.dataset.dia = h.dia;
       b.setAttribute('aria-pressed', String(h.dia === estado.dia));
       b.addEventListener('click', () => verDia(h.dia === estado.dia ? hoy : h));
       nav.append(b);
@@ -113,12 +148,31 @@ export async function iniciar() {
     pintarLista();
   }
 
+  // skins del día y pedidos para los próximos
+  if (skins?.asignadas?.length) {
+    const ul = $('p-skins'), cuenta = {};
+    for (const a of astros) { if (a.skin) cuenta[a.skin] = (cuenta[a.skin] || 0) + 1; for (const x of a.accesorios || []) cuenta[x] = (cuenta[x] || 0) + 1; }
+    for (const [id, n] of Object.entries(cuenta).sort((x, y) => (skins.catalogo?.[x[0]] ? 0 : 1) - (skins.catalogo?.[y[0]] ? 0 : 1))) {
+      const li = document.createElement('li'), quien = astros.filter((a) => a.skin === id || a.accesorios?.includes(id)).map((a) => a.at);
+      li.append(Object.assign(document.createElement('b'), { textContent: catalogo[id]?.nombre || id }), ` · ${n}`);
+      const s = document.createElement('small'); s.textContent = quien.join(' · '); li.append(s); ul.append(li);
+    }
+    if (skins.pendientes?.length) {
+      const p = $('p-pendientes'); p.hidden = false;
+      p.textContent = `Pedidas para los próximos cohetes: ${skins.pendientes.map((x) => `${x.pide} (${x.at})`).join(', ')}.`;
+    }
+    $('p-skins-sec').hidden = !ul.children.length;
+  }
+
   function pintarLista() {
     const ul = $('p-lista'); ul.textContent = '';
+    const resto = (diaVisto === estado.dia ? habitantes : (historial.find((h) => h.dia === diaVisto)?.astronautas ?? 0)) - astros.filter((a) => (a.llegada ?? 1) <= diaVisto).length;
+    $('p-multitud').hidden = resto <= 0;
+    if (resto > 0) $('p-multitud').textContent = `👥 ${num(resto)} astronautas más llegaron en la multitud de los ${estado.cohetes || 1} cohetes. Comenta en el reel y te ganas tu cartel con tu @.`;
     astros.forEach((a, i) => {
       if ((a.llegada ?? 1) > diaVisto) return;
       const li = document.createElement('li'), b = document.createElement('button'), p = document.createElement('span'), s = document.createElement('small');
-      b.type = 'button'; p.className = 'punto'; p.style.setProperty('--c', a.color); s.textContent = ROL[a.rol] || a.rol;
+      b.type = 'button'; p.className = 'punto'; p.style.setProperty('--c', a.color); s.textContent = a.oficio || ROL[a.rol] || a.rol;
       b.append(p, a.at, s); b.addEventListener('click', () => elegir(i, { cerrarPanel: matchMedia('(max-width: 899px)').matches }));
       li.append(b); ul.append(li);
     });
@@ -138,10 +192,15 @@ export async function iniciar() {
     elegido = i;
     if (cerrarPanel) abrirPanel(false);
     ficha.style.setProperty('--c', a.color); $('f-punto').style.setProperty('--c', a.color);
-    $('f-at').textContent = a.at; $('f-rol').textContent = ROL[a.rol] || a.rol;
-    $('f-llegada').textContent = a.llegada ? `llegó el Día ${a.llegada}` : 'en la base';
+    $('f-at').textContent = a.at; $('f-rol').textContent = a.oficio || ROL[a.rol] || a.rol;
+    $('f-llegada').textContent = a.llegada ? llegoEn(a.llegada) : 'en la base';
+    const foto = $('f-foto'), url = fotoDe(a); foto.textContent = ''; foto.style.setProperty('--c', a.color);
+    if (url) { const img = new Image(); img.alt = ''; img.decoding = 'async'; img.src = url; img.onerror = () => img.remove(); foto.append(img); }
+    else foto.textContent = norm(a.at).charAt(0).toUpperCase();
+    const sk = [a.skin && (catalogo[a.skin]?.nombre + (a.nombreColor ? ` ${a.nombreColor}` : '')), ...(a.accesorios || []).map((x) => catalogo[x]?.nombre)].filter(Boolean);
+    $('f-skin').hidden = !sk.length; $('f-skin').textContent = sk.length ? `Skin: ${sk.join(' + ')}` : '';
     const bq = $('f-bitacora'); bq.textContent = '';
-    if (a.bitacora) { const s = document.createElement('small'); s.textContent = `Bitácora · Día ${estado.dia}`; bq.append(s, a.bitacora); bq.hidden = false; } else bq.hidden = true;
+    if (a.bitacora) { const s = document.createElement('small'); s.textContent = `Bitácora · ${sinEmoji(etiquetaDe(estado.dia))}`; bq.append(s, a.bitacora); bq.hidden = false; } else bq.hidden = true;
     ficha.hidden = false;
     const tarea = () => { $('f-tarea').textContent = escena ? escena.tarea(i) : 'En la base'; };
     tarea(); clearInterval(timerTarea); timerTarea = setInterval(tarea, 1000);
@@ -177,12 +236,15 @@ export async function iniciar() {
     if (!t) { sug.hidden = true; q.setAttribute('aria-expanded', 'false'); return; }
     if (!resultados.length) {
       const li = document.createElement('li'); li.className = 'nada';
-      li.textContent = 'Todavía no está en Marte. Sigue la página y llegas en el próximo cohete.'; sug.append(li);
+      li.textContent = habitantes > astros.length
+        ? 'No tiene cartel todavía. Si seguiste la página, estás en la multitud junto a los cohetes: comenta en el reel y te ganas tu cartel con tu @.'
+        : 'Todavía no está en Marte. Sigue la página y llegas en el próximo cohete.';
+      sug.append(li);
     }
     resultados.forEach(([a, i], k) => {
       const li = document.createElement('li'), p = document.createElement('span'), s = document.createElement('small');
       li.id = `sug-${k}`; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', String(k === 0));
-      p.className = 'punto'; p.style.setProperty('--c', a.color); s.textContent = ROL[a.rol] || a.rol;
+      p.className = 'punto'; p.style.setProperty('--c', a.color); s.textContent = a.oficio || ROL[a.rol] || a.rol;
       li.append(p, a.at, s);
       li.addEventListener('pointerdown', (e) => { e.preventDefault(); escoger(i); });
       sug.append(li);
@@ -216,7 +278,7 @@ export async function iniciar() {
   }
   try {
     const { crearEscena } = await import('./escena3d.js');
-    escena = await crearEscena($('lienzo'), estado, { alElegir: (i) => elegir(i, { volar: false }), alCambiarHora: hora });
+    escena = await crearEscena($('lienzo'), estado, { alElegir: (i) => elegir(i, { volar: false }), alCambiarHora: hora, fotos });
     raiz.dataset.estado = 'listo';
     window.__marte = escena; // para revisar desde la consola
     if (matchMedia('(min-width: 900px)').matches && inicial < 0) abrirPanel(true);

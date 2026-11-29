@@ -199,14 +199,14 @@ class Astronauta extends Vehicle {
     switch (this.rol) {
       case 'constructor': {
         const o = anillo(ob, 0.9);
-        P.push({ ir: o.p, tarea: `Armando el ${m.obraNombre}` }, { hacer: 8 + r() * 10, anim: 'trabajo', mira: o.mira });
+        P.push({ ir: o.p, tarea: `Armando ${m.obraNombre}` }, { hacer: 8 + r() * 10, anim: 'trabajo', mira: o.mira });
         if (r() < 0.3) { const k = anillo(SITIOS.pila, 0.9); P.push({ ir: k.p, tarea: 'Buscando pernos' }, { hacer: 3, mira: k.mira }); }
         break;
       }
       case 'carga': {
         const k = anillo(SITIOS.pila, 0.9), o = anillo(ob, 1);
         P.push({ ir: k.p, tarea: 'Bajando piezas del cohete' }, { hacer: 2.5, anim: 'trabajo', mira: k.mira }, { cargar: true },
-          { ir: o.p, tarea: `Llevando una pieza al ${m.obraNombre}` }, { hacer: 2, mira: o.mira }, { cargar: false });
+          { ir: o.p, tarea: `Llevando una pieza ${m.obraNombre.startsWith('el ') ? 'al ' + m.obraNombre.slice(3) : 'a ' + m.obraNombre}` }, { hacer: 2, mira: o.mira }, { cargar: false });
         break;
       }
       case 'tecnico': {
@@ -222,7 +222,7 @@ class Astronauta extends Vehicle {
       }
       case 'comandante': {
         const op = r();
-        if (op < 0.4) { const o = anillo(ob, 2.6); P.push({ ir: o.p, tarea: `Supervisando el ${m.obraNombre}` }, { hacer: 6 + r() * 5, mira: o.mira }); }
+        if (op < 0.4) { const o = anillo(ob, 2.6); P.push({ ir: o.p, tarea: `Supervisando ${m.obraNombre}` }, { hacer: 6 + r() * 5, mira: o.mira }); }
         else if (op < 0.7) { const k = anillo(SITIOS.cohete, 2); P.push({ ir: k.p, tarea: 'Revisando el cohete' }, { hacer: 6, anim: 'trabajo', mira: k.mira }); }
         else { const x = 2 + r() * 3, z = 8 + r() * 3; P.push({ ir: [x, z], tarea: 'Saludando a la Tierra' }, { hacer: 4, anim: 'saludo', mira: [x, z + 10] }); }
         break;
@@ -278,7 +278,7 @@ export function crearIA(lista, { dia, estacion, completadas = [] }) {
 
   const mundo = {
     dia, dt: 0, noche: 0, tormenta: false, obstaculos, revisables,
-    obra: SITIOS[estacion.id], obraNombre: (estacion.nombre || 'refugio').toLowerCase(),
+    obra: SITIOS[estacion.id], obraNombre: NOMBRES[estacion.id] || `el ${(estacion.nombre || 'refugio').toLowerCase()}`,
     puerta: refugioListo ? { x: casa.x, z: casa.z + casa.r + 0.8 } : { x: casa.x, z: casa.z + 6.2 },
     dormitorio: new V(casa.x, 0, casa.z), dondeDuermen: refugioListo ? 'el refugio' : 'el cohete',
     ruta: crearNav(obstaculos),

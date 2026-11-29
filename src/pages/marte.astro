@@ -18,10 +18,11 @@ import Base from '../layouts/Base.astro';
       <h1 class="sr">Vamos a Marte: la base en vivo</h1>
       <div class="col">
       <div class="chips" role="status">
-        <span class="chip dia">DÍA <b id="h-dia">–</b></span>
+        <span class="chip dia"><b id="h-dia">DÍA –</b></span>
         <span class="chip" title="Astronautas"><span aria-hidden="true">👤</span> <b id="h-astro">–</b><span class="sr"> astronautas</span></span>
         <span class="chip" title="Combustible del cohete"><span aria-hidden="true">🚀</span> <b id="h-fuel">–</b><span class="sr"> de combustible</span></span>
         <span class="chip obra" title="Estación en obra"><span aria-hidden="true">🏗️</span> <span id="h-obra">–</span> <b id="h-piezas"></b><span class="barra" aria-hidden="true"><i id="h-barra"></i></span></span>
+        <span class="chip o2" id="h-o2" hidden title="Reserva de oxígeno: lo que dura el tanque mientras se termina la estación"><span aria-hidden="true">🫁</span> <span class="sr">Reserva de oxígeno: </span><b id="h-o2-t"></b></span>
         <span class="chip hora" id="h-hora" title="Hora en la base (un día en Marte dura 24 h 39 min)">–</span>
         <span class="chip cuenta" id="h-cuenta" hidden><span aria-hidden="true">🛬</span> <span id="h-cuenta-t"></span></span>
       </div>
@@ -32,8 +33,14 @@ import Base from '../layouts/Base.astro';
 
     <section class="ficha" id="ficha" hidden aria-labelledby="f-at">
       <button class="cerrar" id="f-cerrar" type="button" aria-label="Cerrar ficha">×</button>
-      <p class="f-cabeza"><span class="punto" id="f-punto"></span><span id="f-rol"></span> · <span id="f-llegada"></span></p>
-      <h2 id="f-at"></h2>
+      <div class="f-arriba">
+        <span class="f-foto" id="f-foto" aria-hidden="true"></span>
+        <div class="f-nombre">
+          <p class="f-cabeza"><span class="punto" id="f-punto"></span><span id="f-rol"></span> · <span id="f-llegada"></span></p>
+          <h2 id="f-at"></h2>
+        </div>
+      </div>
+      <p class="f-skin" id="f-skin" hidden></p>
       <p class="f-ahora"><span class="vivo" aria-hidden="true"></span> <span id="f-tarea"></span></p>
       <blockquote id="f-bitacora"></blockquote>
       <div class="f-acciones">
@@ -54,19 +61,27 @@ import Base from '../layouts/Base.astro';
 
     <aside class="panel" id="panel" hidden aria-labelledby="p-titulo">
       <button class="cerrar" id="p-cerrar" type="button" aria-label="Cerrar panel">×</button>
-      <h2 id="p-titulo">Vamos a Marte · Día <span id="p-dia"></span></h2>
+      <h2 id="p-titulo">Vamos a Marte · <span id="p-dia"></span></h2>
       <p class="p-resumen" id="p-resumen"></p>
       <p class="p-cohete" id="p-cohete" hidden></p>
       <nav class="dias" id="dias" aria-label="Días de la serie" hidden></nav>
       <a class="pill reel" id="p-reel" target="_blank" rel="noopener" hidden>Ver el último reel</a>
 
+      <p class="p-resultado" id="p-resultado" hidden><span aria-hidden="true">🗳️</span> </p>
       <div class="voto" id="p-voto" hidden>
         <h3 id="p-pregunta"></h3>
         <ul id="p-opciones"></ul>
-        <p>Vota comentando en el último reel.</p>
+        <p id="p-voto-txt">Vota comentando en el último reel.</p>
       </div>
 
+      <section id="p-skins-sec" hidden>
+        <h3>Skins del día</h3>
+        <ul class="skins" id="p-skins"></ul>
+        <p class="nota" id="p-pendientes" hidden></p>
+      </section>
+
       <h3>Astronautas</h3>
+      <p class="p-multitud" id="p-multitud" hidden></p>
       <ul class="lista" id="p-lista"></ul>
 
       <h3>¿Cómo llego a Marte?</h3>
@@ -158,6 +173,7 @@ import Base from '../layouts/Base.astro';
   }
   .chip b { font-weight: 900; font-variant-numeric: tabular-nums; }
   .chip.dia { background: var(--naranja); }
+  .chip.dia.especial { background: #d62839; }
   .chip.obra #h-obra { font-weight: 800; }
   .barra { display: inline-block; width: 64px; height: 10px; border-radius: 9px; background: rgb(255 255 255 / 0.22); overflow: hidden; }
   .barra i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--amarillo), var(--naranja)); border-radius: inherit; transition: width 600ms var(--ease-out); }
@@ -169,7 +185,17 @@ import Base from '../layouts/Base.astro';
   /* celular angosto: solo la taza, para no tapar los indicadores */
   @media (max-width: 600px) { .chip.apoyo .txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
   /* celular angosto: la cuenta regresiva importa más que la hora de la base */
-  @media (max-width: 420px) { .chips:has(.cuenta:not([hidden])) .hora { display: none; } }
+  @media (max-width: 420px) {
+    .chips:has(.cuenta:not([hidden])) .hora { display: none; }
+    .chip { height: 32px; padding: 0 9px; gap: 4px; font-size: 0.85rem; border-width: 2px; border-radius: 12px; }
+    .chip.cuenta { font-size: 0.8rem; }
+    .barra { width: 36px; height: 8px; }
+  }
+  /* celular: con la ficha abierta, el aviso del día se esconde para que se vea el astronauta */
+  @media (max-width: 899px) {
+    .marte:has(.ficha:not([hidden])) .aviso { display: none; }
+    .aviso { font-size: 0.92rem; }
+  }
 
   .col { display: grid; gap: 8px; min-width: 0; }
   .aviso {
@@ -177,6 +203,9 @@ import Base from '../layouts/Base.astro';
     background: var(--vidrio); border: 2.5px solid var(--naranja); border-radius: 18px; font-weight: 700;
   }
   .aviso :global(small) { display: block; font-weight: 500; color: var(--suave); margin-top: 2px; }
+  .aviso[data-tipo='emergencia'] { border-color: #ff4d4d; box-shadow: 0 0 0 4px rgb(255 77 77 / 0.18); }
+  .chip.o2 { border-color: #4cc9f0; }
+  .chip.o2.poco { border-color: #ff4d4d; }
 
   /* ---------- botones ---------- */
   .pill {
@@ -224,9 +253,17 @@ import Base from '../layouts/Base.astro';
     background: rgb(12 10 22 / 0.9); border: 2.5px solid var(--c, #fff);
     box-shadow: 0 16px 40px rgb(0 0 0 / 0.45);
   }
-  .f-cabeza { display: flex; align-items: center; gap: 8px; margin: 0 44px 0 0; color: var(--suave); font-size: 0.9rem; font-weight: 600; }
-  .ficha h2 { margin: 4px 0 6px; font-size: clamp(1.6rem, 6vw, 2rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; overflow-wrap: anywhere; }
-  .f-ahora { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 700; color: var(--amarillo); }
+  .f-arriba { display: flex; align-items: center; gap: 12px; margin-right: 44px; min-width: 0; }
+  .f-nombre { min-width: 0; }
+  .f-foto {
+    flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; overflow: hidden;
+    background: var(--c, #555); border: 3px solid #fff; color: var(--noche); font-weight: 900; font-size: 1.5rem;
+  }
+  .f-foto :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .f-skin { margin: 8px 0 0; font-weight: 700; font-size: 0.9rem; color: #9be564; }
+  .f-cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 0; color: var(--suave); font-size: 0.9rem; font-weight: 600; }
+  .ficha h2 { margin: 2px 0 0; font-size: clamp(1.6rem, 6vw, 2rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; overflow-wrap: anywhere; }
+  .f-ahora { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-weight: 700; color: var(--amarillo); }
   .vivo { width: 9px; height: 9px; border-radius: 50%; background: #ff4d4d; box-shadow: 0 0 0 3px rgb(255 77 77 / 0.25); }
   .ficha blockquote { margin: 12px 0 0; padding: 0 0 0 12px; border-left: 3px solid var(--c, #fff); color: var(--texto); line-height: 1.45; }
   .ficha blockquote :global(small) { display: block; color: var(--suave); font-size: 0.82rem; font-weight: 600; margin-bottom: 2px; }
@@ -261,6 +298,12 @@ import Base from '../layouts/Base.astro';
   .voto :global(li) { flex: 1; padding: 12px; border-radius: 18px; border: 2px solid #fff; text-align: center; font-weight: 800; }
   .voto :global(li span) { display: block; font-size: 1.6rem; }
   .voto p { margin: 8px 0 0; color: var(--suave); font-size: 0.9rem; }
+  .p-resultado { margin: 14px 0 0; font-weight: 600; color: var(--suave); }
+  .p-resultado :global(b) { color: var(--texto); }
+  .p-multitud { margin: 0 0 8px; padding: 10px 14px; border-radius: 16px; background: rgb(255 255 255 / 0.06); font-weight: 600; }
+  .skins { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .skins :global(li) { padding: 10px 12px; border-radius: 14px; border: 1.5px solid var(--borde); }
+  .skins :global(small) { display: block; margin-top: 2px; color: var(--suave); font-size: 0.82rem; overflow-wrap: anywhere; }
   .lista { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
   .lista :global(button) {
     display: flex; width: 100%; align-items: center; gap: 10px; min-height: 44px; padding: 6px 10px; border-radius: 14px;

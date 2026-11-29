@@ -1,0 +1,229 @@
+{
+  "$comment": "Skins de Vamos a Marte. catalogo = lo que la escena sabe dibujar; asignadas = quién lleva qué; pendientes = pedidos aprobados que todavía no se dibujan (súmalos al catálogo en otro día). Solo el @ público.",
+  "version": 1,
+  "actualizado": "2026-11-29",
+  "catalogo": {
+    "frijol": {
+      "nombre": "Tripulante frijol",
+      "texto": "Cuerpo de frijol de un color, visor celeste y mochila.",
+      "dia": 2.5
+    },
+    "marciano": {
+      "nombre": "Marciano",
+      "texto": "Cabeza verde con antenas y ojos negros.",
+      "dia": 2.5
+    },
+    "pelo-puntas": {
+      "nombre": "Pelo en puntas",
+      "texto": "Pelo negro en puntas sobre el casco.",
+      "dia": 2.5
+    }
+  },
+  "accesorios": {
+    "brote": {
+      "nombre": "Brote en la cabeza",
+      "dia": 2.5
+    },
+    "corazon": {
+      "nombre": "Corazón flotando",
+      "dia": 2.5
+    },
+    "llave": {
+      "nombre": "Llave de mecánico",
+      "dia": 2.5
+    },
+    "casco": {
+      "nombre": "Casco de obra",
+      "dia": 2.5
+    },
+    "bombonas": {
+      "nombre": "Bombonas de O₂ en la espalda",
+      "dia": 2.5
+    }
+  },
+  "asignadas": [
+    {
+      "at": "@almeida_c03",
+      "skin": "frijol",
+      "color": "#1FA34A",
+      "nombreColor": "verde"
+    },
+    {
+      "at": "@d_a__n_i_82",
+      "skin": "frijol",
+      "color": "#D7263D",
+      "nombreColor": "rojo"
+    },
+    {
+      "at": "@alberto24flores",
+      "skin": "frijol",
+      "color": "#1F4FD8",
+      "nombreColor": "azul"
+    },
+    {
+      "at": "@edua_rd4944",
+      "skin": "frijol",
+      "color": "#F25CB0",
+      "nombreColor": "rosa"
+    },
+    {
+      "at": "@erick247255",
+      "skin": "frijol",
+      "color": "#F28C1F",
+      "nombreColor": "naranja"
+    },
+    {
+      "at": "@javi_xvi_x",
+      "skin": "frijol",
+      "color": "#F5E14B",
+      "nombreColor": "amarillo"
+    },
+    {
+      "at": "@curiositi19",
+      "skin": "frijol",
+      "color": "#3A3A40",
+      "nombreColor": "negro"
+    },
+    {
+      "at": "@buti___m",
+      "skin": "frijol",
+      "color": "#E8E8EC",
+      "nombreColor": "blanco"
+    },
+    {
+      "at": "@dereck_matias_morales_",
+      "skin": "frijol",
+      "color": "#7B3FBF",
+      "nombreColor": "morado"
+    },
+    {
+      "at": "@idk.slv7",
+      "skin": "frijol",
+      "color": "#7A4A2A",
+      "nombreColor": "café"
+    },
+    {
+      "at": "@daniel_1nunez1",
+      "skin": "frijol",
+      "color": "#38E0E0",
+      "nombreColor": "cian"
+    },
+    {
+      "at": "@damianyeshua",
+      "skin": "frijol",
+      "color": "#6BE35A",
+      "nombreColor": "lima"
+    },
+    {
+      "at": "@nukjes_nubeciiita",
+      "skin": "marciano",
+      "accesorios": [
+        "brote"
+      ]
+    },
+    {
+      "at": "@benja33692",
+      "skin": "marciano"
+    },
+    {
+      "at": "@la__guatemalteca1",
+      "skin": "marciano",
+      "accesorios": [
+        "corazon"
+      ]
+    },
+    {
+      "at": "@juli4n_021",
+      "skin": "marciano"
+    },
+    {
+      "at": "@andrw__13",
+      "skin": "marciano"
+    },
+    {
+      "at": "@cholo_cc_",
+      "skin": "marciano"
+    },
+    {
+      "at": "@rodrix7.best",
+      "skin": "pelo-puntas",
+      "nota": "Pidió Goku: le tocó el pelo."
+    },
+    {
+      "at": "@fran_hkj",
+      "accesorios": [
+        "llave"
+      ]
+    },
+    {
+      "at": "@enzo.rossi6",
+      "accesorios": [
+        "casco"
+      ]
+    },
+    {
+      "at": "@thiago_527_g",
+      "accesorios": [
+        "bombonas"
+      ]
+    }
+  ],
+  "pendientes": [
+    {
+      "at": "@000.114352",
+      "pide": "Toji"
+    },
+    {
+      "at": "@jean.carlos16112012",
+      "pide": "Gojo"
+    },
+    {
+      "at": "@thmx.vrr",
+      "pide": "Fan de Mbappé"
+    },
+    {
+      "at": "@yurx.tx",
+      "pide": "Messi con balón"
+    },
+    {
+      "at": "@lexizs_0.o",
+      "pide": "Pollo"
+    },
+    {
+      "at": "@tomas_olmedo2011",
+      "pide": "Dinosaurio"
+    },
+    {
+      "at": "@ma.salta",
+      "pide": "Camello"
+    },
+    {
+      "at": "@arlethgisselyya",
+      "pide": "Gato"
+    },
+    {
+      "at": "@heyling5442",
+      "pide": "Hurón"
+    },
+    {
+      "at": "@elias170747",
+      "pide": "Snoopy"
+    },
+    {
+      "at": "@unnamedbill",
+      "pide": "Sombrero de panqueques"
+    },
+    {
+      "at": "@jere_p.erono.klein",
+      "pide": "Llave"
+    },
+    {
+      "at": "@ad.olfo1425",
+      "pide": "Traje verde"
+    },
+    {
+      "at": "@dibujos_de_anime_0602",
+      "pide": "Traje negro"
+    }
+  ]
+}
