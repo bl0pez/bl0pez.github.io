@@ -85,9 +85,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   // ---------- el gentío: los habitantes sin ＠ conocido («por identificar», #0253…), con su propia IA barata ----------
   const conCartel = estado.astronautas.length;
   const sinCartel = Math.max(0, (estado.habitantes ?? conCartel) - conCartel);
-  // sin gentío «por identificar»: en Marte solo se ve a quien tiene ＠ (se suman a medida que llega gente).
-  // ?gentio vuelve a mostrarlo (para revisar)
-  const nAnon = new URLSearchParams(location.search).has('gentio') ? Math.min(sinCartel, bajo ? 350 : movil ? 650 : 1100) : 0;
+  const nAnon = Math.min(sinCartel, bajo ? 350 : movil ? 650 : 1100);
   const gentio = nAnon > 0 ? crearGentio(nAnon, { dia: estado.dia, estacion: est, completadas, cohetes: estado.cohetes || 1, numero0: conCartel + 1 }) : null;
   // el gentío no proyecta sombra (son cientos: duplicaría su costo) y usa la geometría liviana
   const multitudAnon = gentio ? crearMultitud(escena, nAnon, { movil: true, sombras: false, seg: bajo ? 5 : 6 }) : null;

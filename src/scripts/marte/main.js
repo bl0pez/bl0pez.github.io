@@ -43,8 +43,7 @@ export async function iniciar() {
   // fotos de perfil: solo las que existen (fotos/indice.json); el resto queda con el punto de color
   const fotos = new Set((Array.isArray(indiceFotos) ? indiceFotos : indiceFotos?.fotos || []).map(norm));
   const fotoDe = (a) => (fotos.has(norm(a.at)) ? `/marte/fotos/${encodeURIComponent(norm(a.at))}.webp` : null);
-  // en Marte solo están los que tienen ＠ (se van sumando a medida que llega gente); sin gentío anónimo
-  const habitantes = astros.length;
+  const habitantes = estado.habitantes ?? astros.length;
 
   // ---------- HUD ----------
   const historial = (estado.historial || []).slice().sort((a, b) => a.dia - b.dia);
@@ -56,7 +55,7 @@ export async function iniciar() {
   function pintarHUD(d) {
     $('h-dia').textContent = etiquetaDe(d.dia).toUpperCase();
     $('h-dia').parentElement.classList.toggle('especial', !/^Día /.test(etiquetaDe(d.dia)));
-    $('h-astro').textContent = num(astros.filter((a) => (a.llegada ?? 1) <= d.dia).length);
+    $('h-astro').textContent = num(d.astronautas ?? astros.filter((a) => (a.llegada ?? 1) <= d.dia).length);
     $('h-fuel').textContent = `${Math.round(d.combustible ?? 0)} %`;
     $('h-fuel').parentElement.title = d.combustible > 100 ? `Combustible: ${Math.floor(d.combustible / 100)} cohetes llenos` : 'Combustible del cohete';
     $('h-obra').textContent = d.estacion ?? estado.estacion.nombre;
@@ -171,7 +170,9 @@ export async function iniciar() {
 
   function pintarLista() {
     const ul = $('p-lista'); ul.textContent = '';
-    $('p-multitud').hidden = true;
+    const resto = (diaVisto === estado.dia ? habitantes : (historial.find((h) => h.dia === diaVisto)?.astronautas ?? 0)) - astros.filter((a) => (a.llegada ?? 1) <= diaVisto).length;
+    $('p-multitud').hidden = resto <= 0;
+    if (resto > 0) $('p-multitud').textContent = `👥 ${num(resto)} astronautas más llegaron en los ${estado.cohetes || 1} cohetes. Comenta en el reel y tu astronauta lleva tu @.`;
     astros.forEach((a, i) => {
       if ((a.llegada ?? 1) > diaVisto) return;
       const li = document.createElement('li'), b = document.createElement('button'), p = document.createElement('span'), s = document.createElement('small');
@@ -195,8 +196,8 @@ export async function iniciar() {
     const n = escena?.anon?.(i);
     if (n) {
       return {
-        anon: true, at: `Astronauta ${n.numero}`, corto: n.numero, color: n.color, rol: 'Por identificar', llegada: llegoEn(estado.dia), foto: null, inicial: '?', skin: '',
-        bitacora: `Llegó en uno de los ${estado.cohetes || 1} cohetes de la ${sinEmoji(etiquetaDe(estado.dia))}, pero todavía no sabemos quién es. Si sigues la página y comentas en el reel, este cartel puede llevar tu ＠.`,
+        anon: true, at: `Astronauta ${n.numero}`, corto: n.numero, color: n.color, rol: 'Astronauta', llegada: llegoEn(estado.dia), foto: null, inicial: '?', skin: '',
+        bitacora: `Llegó en uno de los ${estado.cohetes || 1} cohetes de la ${sinEmoji(etiquetaDe(estado.dia))}, como todos los que siguieron la página. Si comentas en el reel, este astronauta puede llevar tu ＠.`,
       };
     }
     const a = astros[i]; if (!a) return null;
