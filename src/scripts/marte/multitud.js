@@ -18,8 +18,9 @@ const T = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);
 
 const LEJOS = 60; // m: más allá, sin extremidades
 
-export function crearMultitud(escena, n, { movil = false, skins = [] } = {}) {
-  const seg = movil ? 6 : 10;
+// sombras: false = la multitud no proyecta sombra (el pase de sombras vuelve a dibujar cada instancia: es lo más caro).
+export function crearMultitud(escena, n, { movil = false, skins = [], sombras = true, seg: segPedido } = {}) {
+  const seg = segPedido ?? (movil ? 6 : 10);
   const cuerpoGeo = mergeGeometries([
     pintar(new THREE.CapsuleGeometry(0.24, 0.42, 3, seg), PAL.blanco, T(0, 1.17, 0)),
     pintar(new THREE.BoxGeometry(0.44, 0.58, 0.24), '#D9D6CF', T(0, 1.2, -0.26)),
@@ -56,7 +57,7 @@ export function crearMultitud(escena, n, { movil = false, skins = [] } = {}) {
   const im = (geo, mat, k, sombra) => {
     const m = new THREE.InstancedMesh(geo, mat, k);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false;
-    m.castShadow = sombra; m.receiveShadow = false; escena.add(m); return m;
+    m.castShadow = sombra && sombras; m.receiveShadow = false; escena.add(m); return m;
   };
   const cuerpo = im(cuerpoGeo, blanco, n, true), visor = im(visorGeo, visorMat, n, false), acento = im(acentoGeo, color, n, false);
   const piernas = im(piernaGeo, blanco, n * 2, true), brazos = im(brazoGeo, plano, n * 2, false), guantes = im(guanteGeo, color, n * 2, false);

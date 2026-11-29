@@ -22,9 +22,25 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
 
   // ---------- render ----------
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false, depth: true });
-  let dpr = Math.min(devicePixelRatio || 1, movil ? 1.5 : 1.75);
+  // Nivel del equipo antes de armar nada (así un PC o celular modesto no arranca con todo y espera a bajar):
+  // GPU integrada/de software, poca memoria o pocos núcleos = 'bajo'; celular común = 'medio'; el resto 'alto'.
+  // ?calidad=bajo|medio|alto lo fuerza (para revisar).
+  const nivel = (() => {
+    const forzado = new URLSearchParams(location.search).get('calidad');
+    if (['bajo', 'medio', 'alto'].includes(forzado)) return forzado;
+    let gpu = '';
+    try { const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); gpu = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); } catch {}
+    const mem = navigator.deviceMemory || 8, nucleos = navigator.hardwareConcurrency || 8;
+    const debil = /swiftshader|llvmpipe|software|basic render|mali-(4|t)|mali-g(31|51|52|57)|adreno \(tm\) [1-5]\d\d|powervr|intel.*(hd|uhd) graphics/i.test(gpu);
+    if (debil || mem <= 3 || nucleos <= 4) return 'bajo';
+    return movil || mem <= 4 ? 'medio' : 'alto';
+  })();
+  const bajo = nivel === 'bajo';
+  let dpr = Math.min(devicePixelRatio || 1, bajo ? 1 : movil ? 1.5 : 1.75);
   renderer.setPixelRatio(dpr);
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = bajo ? THREE.BasicShadowMap : THREE.PCFShadowMap;
+  // las sombras se recalculan cada 2 cuadros (cada cuadro en 'alto'): nadie nota el desfase y el pase de sombras cuesta la mitad
+  renderer.shadowMap.autoUpdate = nivel === 'alto';
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.domElement.className = 'marte-canvas';
   renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -34,7 +50,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   const camara = new THREE.PerspectiveCamera(50, 1, 0.3, 2600);
 
   // ---------- mundo ----------
-  const { suelo } = terreno(escena, { seg: movil ? 200 : 300, piedras: movil ? 600 : 1100 });
+  const { suelo } = terreno(escena, { seg: bajo ? 140 : movil ? 200 : 300, piedras: bajo ? 300 : movil ? 600 : 1100 });
   const modelos = estado.modelos || {};
   pieza(escena, 'cohete', suelo, { modelos });
   pieza(escena, 'rover', suelo, { modelos });
@@ -56,21 +72,22 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
     for (let j = 0; j < k; j++) { const x = hx - 1.6 + (j % 9) * 0.4, z = hz - 1.2 + Math.floor(j / 9) * 0.8 + rr() * 0.1; M.makeScale(1, 0.6 + rr() * 0.8, 1).setPosition(x, suelo(x, z), z); brotes.setMatrixAt(j, M); }
     escena.add(brotes);
   }
-  const cielo = crearCielo(escena, { movil });
+  const cielo = crearCielo(escena, { movil: movil || bajo });
 
   // ---------- astronautas ----------
   const lista = estado.astronautas.slice();
   const extra = Math.min(800, Number(new URLSearchParams(location.search).get('multitud')) || 0); // prueba de carga
   for (let k = 0; k < extra; k++) lista.push({ at: `prueba_${k + 1}`, rol: ['constructor', 'carga', 'tecnico', 'explorador'][k % 4], color: ['#2EC4B6', '#FFD23F', '#8E7DFF', '#4CC9F0', '#FF5D8F', '#9BE564'][k % 6], llegada: estado.dia, prueba: true });
-  const multitud = crearMultitud(escena, lista.length, { movil, skins: lista.map((a) => (a.skin || a.accesorios ? { skin: a.skin, color: a.color, accesorios: a.accesorios } : null)) });
+  const multitud = crearMultitud(escena, lista.length, { movil: movil || bajo, sombras: !bajo, skins: lista.map((a) => (a.skin || a.accesorios ? { skin: a.skin, color: a.color, accesorios: a.accesorios } : null)) });
   lista.forEach((a, i) => multitud.pintarAcento(i, a.color));
 
   // ---------- el gentío: los habitantes sin ＠ conocido («por identificar», #0253…), con su propia IA barata ----------
   const conCartel = estado.astronautas.length;
   const sinCartel = Math.max(0, (estado.habitantes ?? conCartel) - conCartel);
-  const nAnon = Math.min(sinCartel, movil ? 650 : 1100);
+  const nAnon = Math.min(sinCartel, bajo ? 350 : movil ? 650 : 1100);
   const gentio = nAnon > 0 ? crearGentio(nAnon, { dia: estado.dia, estacion: est, completadas, cohetes: estado.cohetes || 1, numero0: conCartel + 1 }) : null;
-  const multitudAnon = gentio ? crearMultitud(escena, nAnon, { movil }) : null;
+  // el gentío no proyecta sombra (son cientos: duplicaría su costo) y usa la geometría liviana
+  const multitudAnon = gentio ? crearMultitud(escena, nAnon, { movil: true, sombras: false, seg: bajo ? 5 : 6 }) : null;
   const colorAnon = Array.from({ length: nAnon }, (_, i) => PAL.acentos[Math.floor(rng(i * 13 + 5)() * PAL.acentos.length)]);
   colorAnon.forEach((c, i) => multitudAnon.pintarAcento(i, c));
   const estAnon = { x: 0, y: 0, z: 0, yaw: 0, visible: true, paso: 0, andar: 0, trabajo: 0, saludo: 0, cargando: false };
@@ -94,6 +111,9 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   const capa = document.createElement('div'); capa.className = 'marte-carteles'; capa.setAttribute('aria-hidden', 'true');
   contenedor.appendChild(capa);
   const MAXC = movil ? 10 : 18, LEJOS_AT = 70;
+  // un cartel solo si el astronauta se ve de al menos MIN_PX de alto: al alejar la cámara los nombres se van con él
+  // (antes quedaban flotando sobre puntitos)
+  const MIN_PX = movil ? 22 : 18;
   const carteles = new Map(); // i -> { el, w, h }
   const libres = [];
   function cartel(i) {
@@ -117,7 +137,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   }
   // cuando termina de cargar la fuente el texto cambia de ancho: volver a medir para que no se encimen
   const remedir = () => { for (const c of carteles.values()) { c.w = c.el.offsetWidth || c.w; c.h = c.el.offsetHeight || c.h; } recalcular = true; };
-  function soltarCartel(i) { const c = carteles.get(i); if (!c) return; c.el.hidden = true; libres.push(c.el); carteles.delete(i); }
+  function soltarCartel(i) { const c = carteles.get(i); if (!c) return; c.el.hidden = true; c.el.style.visibility = 'hidden'; libres.push(c.el); carteles.delete(i); }
   const matEtiqueta = new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false, transparent: true });
 
   // ---------- el próximo cohete, acercándose en el cielo (lo mueve la cuenta regresiva) ----------
@@ -157,7 +177,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   planoGeneral(false);
 
   // ---------- postproceso (con medida) ----------
-  let calidad = movil ? 1 : 2; // 2 = bloom + viñeta + MSAA; 1 = viñeta; 0 = sin postproceso ni sombras suaves
+  let calidad = bajo ? 0 : movil ? 1 : 2; // 2 = bloom + viñeta + MSAA; 1 = viñeta; 0 = sin postproceso ni sombras suaves
   let compositor = null;
   function armarPost() {
     compositor?.dispose(); compositor = null;
@@ -252,7 +272,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
 
   // ---------- bucle ----------
   const reloj = new THREE.Timer(); reloj.connect?.(document);
-  let cuadro = 0, acumulado = 0, muestras = 0, horaTexto = '', corriendo = true, raf = 0;
+  let sombrasMultitud = !bajo, ultimoCuadro = 0, cuadro = 0, acumulado = 0, muestras = 0, horaTexto = '', corriendo = true, raf = 0;
   const centro = new THREE.Vector3(), estadoA = { x: 0, y: 0, z: 0, yaw: 0, visible: true, paso: 0, andar: 0, trabajo: 0, saludo: 0, cargando: false };
   const orden = [], puestos = [];
   let enOrden = [];
@@ -261,6 +281,8 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   function bucle() {
     if (!corriendo) return;
     raf = requestAnimationFrame(bucle);
+    // equipo 'bajo': máximo ~30 cuadros por segundo (la mitad de trabajo y el celular no se calienta)
+    if (bajo) { const ahora = performance.now(); if (ahora - ultimoCuadro < 31) return; ultimoCuadro = ahora; }
     reloj.update(); const dt = Math.min(0.1, reloj.getDelta()), t = reloj.getElapsed();
     cuadro++;
 
@@ -305,6 +327,8 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
 
     // carteles: cada 3 cuadros se decide quiénes (cercanía, sin pisarse); cada cuadro se mueven
     const W = contenedor.clientWidth, H = contenedor.clientHeight;
+    const pxM = H / (2 * Math.tan(THREE.MathUtils.degToRad(camara.fov) / 2)); // px que mide 1 m a 1 m de distancia
+    const grande = (d) => 1.8 * pxM / Math.max(d, 0.1) >= MIN_PX; // ¿el astronauta (1,8 m) se ve lo bastante grande?
     const aPx = (i) => { posDe(i, v); v.y += 1.0; v.project(camara); return v.z < 1 && v.x > -1.05 && v.x < 1.05 && v.y > -1.05 && v.y < 1.1 ? [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H] : null; };
     if (recalcular || cuadro % 3 === 1) {
       recalcular = false;
@@ -312,7 +336,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
       for (let i = 0; i < N; i++) {
         if (lista[i].prueba || !afuera(i)) continue;
         const p = ia.agentes[i].position, d = Math.hypot(cp.x - p.x, cp.y - 1, cp.z - p.z);
-        if (d < LEJOS_AT) orden.push([d * (carteles.has(i) ? 0.8 : 1), i]);
+        if (d < LEJOS_AT && grande(d)) orden.push([d * (carteles.has(i) ? 0.8 : 1), i]);
       }
       // el gentío «por identificar» (#0253…) no lleva cartel fijo: solo en hover o al elegirlo, así los carteles
       // visibles son siempre los @ de verdad y no se llenan de números
@@ -336,6 +360,8 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
     puestos.length = 0;
     for (const i of enOrden) {
       const c = carteles.get(i); if (!c) continue;
+      // al alejar la cámara (rueda/pellizco) el cartel se esconde en el mismo cuadro, sin esperar el próximo reparto
+      if (i !== elegido && i !== pasando) { posDe(i, v); if (!grande(cp.distanceTo(v))) { c.el.style.visibility = 'hidden'; continue; } }
       const s = aPx(i);
       const x0 = s && s[0] - c.w / 2 - 2, x1 = s && s[0] + c.w / 2 + 2, y1 = s && s[1] + 1, y0 = s && y1 - c.h - 2;
       if (!s || (i !== elegido && i !== pasando && puestos.some((b) => x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1]))) { c.el.style.visibility = 'hidden'; continue; }
@@ -359,15 +385,18 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
       nave.userData.brillo.scale.setScalar(Math.max(9, dn / 16));
     } else nave.visible = false;
 
+    if (!renderer.shadowMap.autoUpdate) renderer.shadowMap.needsUpdate = cuadro % 2 === 0;
     if (compositor) compositor.render(dt); else renderer.render(escena, camara);
 
     // calidad adaptable: si va lento, bajar postproceso y resolución
-    if (cuadro > 90) {
+    if (cuadro > 40) {
       acumulado += dt; muestras++;
-      if (muestras === 120) {
+      if (muestras === 60) {
         const fps = muestras / acumulado; acumulado = 0; muestras = 0;
-        if (fps < 40 && (calidad > 0 || dpr > 1)) {
-          if (calidad > 0) { calidad--; armarPost(); } else { dpr = Math.max(1, dpr - 0.25); renderer.setPixelRatio(dpr); medir(); }
+        if (fps < (bajo ? 24 : 40) && (calidad > 0 || dpr > 1 || sombrasMultitud)) {
+          if (calidad > 0) { calidad--; armarPost(); }
+          else if (dpr > 1) { dpr = Math.max(1, dpr - 0.25); renderer.setPixelRatio(dpr); medir(); }
+          else { sombrasMultitud = false; for (const m of multitud.mallas) m.castShadow = false; renderer.shadowMap.autoUpdate = false; } // último escalón
           if (calidad === 0) { cielo.sol.shadow.mapSize.set(1024, 1024); cielo.sol.shadow.map?.dispose(); cielo.sol.shadow.map = null; }
         }
       }
@@ -403,6 +432,6 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
       posDe(i, v).project(camara);
       return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
     },
-    estadoRender: () => ({ calidad, dpr, astronautas: lista.length, multitud: nAnon, carteles: carteles.size, ms: Object.fromEntries(Object.entries(ms).map(([k, x]) => [k, +x.toFixed(2)])), llamadas: renderer.info.render.calls }),
+    estadoRender: () => ({ nivel, calidad, dpr, triangulos: renderer.info.render.triangles, astronautas: lista.length, multitud: nAnon, carteles: carteles.size, ms: Object.fromEntries(Object.entries(ms).map(([k, x]) => [k, +x.toFixed(2)])), llamadas: renderer.info.render.calls }),
   };
 }

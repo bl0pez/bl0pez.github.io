@@ -258,6 +258,8 @@ import Base from '../layouts/Base.astro';
     color: #fff; font: 700 12.5px/18px var(--font-sans, system-ui), system-ui, sans-serif; letter-spacing: -0.01em;
     will-change: transform; transition: opacity 0.2s;
   }
+  /* display:flex le gana al atributo hidden: sin esto los carteles soltados quedaban pegados en pantalla */
+  .lienzo :global(.cartel[hidden]) { display: none; }
   .lienzo :global(.cartel img), .lienzo :global(.cartel .pt) {
     flex: none; width: 18px; height: 18px; border-radius: 50%; object-fit: cover; background: var(--c, #fff);
     box-shadow: 0 0 0 1.5px var(--c, #fff);
