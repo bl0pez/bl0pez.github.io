@@ -93,7 +93,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   // se ubican de más cerca a más lejos y el que choca con uno ya puesto se salta (se ve en hover/toque).
   const capa = document.createElement('div'); capa.className = 'marte-carteles'; capa.setAttribute('aria-hidden', 'true');
   contenedor.appendChild(capa);
-  const MAXC = movil ? 10 : 18, LEJOS_AT = 60, LEJOS_ANON = 24;
+  const MAXC = movil ? 10 : 18, LEJOS_AT = 70;
   const carteles = new Map(); // i -> { el, w, h }
   const libres = [];
   function cartel(i) {
@@ -115,6 +115,8 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
     carteles.set(i, c);
     return c;
   }
+  // cuando termina de cargar la fuente el texto cambia de ancho: volver a medir para que no se encimen
+  const remedir = () => { for (const c of carteles.values()) { c.w = c.el.offsetWidth || c.w; c.h = c.el.offsetHeight || c.h; } recalcular = true; };
   function soltarCartel(i) { const c = carteles.get(i); if (!c) return; c.el.hidden = true; libres.push(c.el); carteles.delete(i); }
   const matEtiqueta = new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false, transparent: true });
 
@@ -222,12 +224,13 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
       if (!afuera(i)) continue;
       posDe(i, v).project(camara);
       if (v.z > 1 || v.x < -1.1 || v.x > 1.1 || v.y < -1.1 || v.y > 1.1) continue;
-      const d = Math.hypot((v.x + 1) / 2 * r.width - (cx - r.left), (1 - v.y) / 2 * r.height - (cy - r.top)) * (esAnon(i) ? 1.25 : 1);
+      const d = Math.hypot((v.x + 1) / 2 * r.width - (cx - r.left), (1 - v.y) / 2 * r.height - (cy - r.top)) * (esAnon(i) ? 1.6 : 1);
       if (d < md) { md = d; mejor = i; }
     }
     return mejor;
   }
   let abajo = null, pasando = -1, ultimoPaso = 0, recalcular = true;
+  document.fonts?.ready.then(remedir);
   renderer.domElement.addEventListener('pointerdown', (e) => { abajo = { x: e.clientX, y: e.clientY, t: performance.now() }; if (pasando >= 0) { pasando = -1; alPasar?.(-1); } });
   renderer.domElement.addEventListener('wheel', () => { if (pasando >= 0) { pasando = -1; recalcular = true; alPasar?.(-1); } }, { passive: true });
   renderer.domElement.addEventListener('pointerup', (e) => {
@@ -311,11 +314,8 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
         const p = ia.agentes[i].position, d = Math.hypot(cp.x - p.x, cp.y - 1, cp.z - p.z);
         if (d < LEJOS_AT) orden.push([d * (carteles.has(i) ? 0.8 : 1), i]);
       }
-      if (gentio) for (let k = 0; k < nAnon; k++) {
-        if (!afuera(N + k)) continue;
-        const d = Math.hypot(cp.x - gentio.px[k], cp.z - gentio.pz[k]);
-        if (d < LEJOS_ANON) orden.push([d * 1.6 * (carteles.has(N + k) ? 0.8 : 1), N + k]);
-      }
+      // el gentío «por identificar» (#0253…) no lleva cartel fijo: solo en hover o al elegirlo, así los carteles
+      // visibles son siempre los @ de verdad y no se llenan de números
       if (elegido >= 0 && afuera(elegido)) orden.push([-2, elegido]);
       if (pasando >= 0 && pasando !== elegido) orden.push([-1, pasando]);
       orden.sort((x, y) => x[0] - y[0]);
