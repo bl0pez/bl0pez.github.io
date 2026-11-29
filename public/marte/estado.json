@@ -1781,6 +1781,55 @@
       "color": "#9B5DE5",
       "llegada": 2.5,
       "bitacora": "Me tocó revisar las juntas del refugio recién terminado. Todo hermético."
+    },
+    {
+      "at": "@NeizanAdame",
+      "rol": "constructor",
+      "color": "#2EC4B6",
+      "llegada": 2.5,
+      "red": "youtube"
+    },
+    {
+      "at": "@Luciano-h4v2r",
+      "rol": "carga",
+      "color": "#FFD23F",
+      "llegada": 2.5,
+      "red": "youtube"
+    },
+    {
+      "at": "@trini_astrofandeshadow",
+      "rol": "tecnico",
+      "color": "#8E7DFF",
+      "llegada": 2.5,
+      "red": "youtube"
+    },
+    {
+      "at": "@Matías-c4x8k",
+      "rol": "explorador",
+      "color": "#4CC9F0",
+      "llegada": 2.5,
+      "red": "youtube"
+    },
+    {
+      "at": "@gaspars1011",
+      "rol": "constructor",
+      "color": "#FF5D8F",
+      "llegada": 2.5,
+      "red": "youtube"
+    },
+    {
+      "at": "@MariaElenaRodriguezGonza-tf7si",
+      "rol": "carga",
+      "color": "#9BE564",
+      "llegada": 2.5,
+      "red": "youtube"
+    },
+    {
+      "at": "@ElMaje-t3c",
+      "rol": "tecnico",
+      "color": "#FF7A1A",
+      "llegada": 2.5,
+      "red": "youtube"
     }
   ],
   "estacion": {
