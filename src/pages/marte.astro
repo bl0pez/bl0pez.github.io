@@ -18,7 +18,7 @@ import Base from '../layouts/Base.astro';
       <h1 class="sr">Vamos a Marte: la base en vivo</h1>
       <div class="col">
       <div class="chips" role="status">
-        <span class="chip dia">DÍA <b id="h-dia">–</b></span>
+        <span class="chip dia"><b id="h-dia">DÍA –</b></span>
         <span class="chip" title="Astronautas"><span aria-hidden="true">👤</span> <b id="h-astro">–</b><span class="sr"> astronautas</span></span>
         <span class="chip" title="Combustible del cohete"><span aria-hidden="true">🚀</span> <b id="h-fuel">–</b><span class="sr"> de combustible</span></span>
         <span class="chip obra" title="Estación en obra"><span aria-hidden="true">🏗️</span> <span id="h-obra">–</span> <b id="h-piezas"></b><span class="barra" aria-hidden="true"><i id="h-barra"></i></span></span>
@@ -60,7 +60,7 @@ import Base from '../layouts/Base.astro';
 
     <aside class="panel" id="panel" hidden aria-labelledby="p-titulo">
       <button class="cerrar" id="p-cerrar" type="button" aria-label="Cerrar panel">×</button>
-      <h2 id="p-titulo">Vamos a Marte · Día <span id="p-dia"></span></h2>
+      <h2 id="p-titulo">Vamos a Marte · <span id="p-dia"></span></h2>
       <p class="p-resumen" id="p-resumen"></p>
       <p class="p-cohete" id="p-cohete" hidden></p>
       <nav class="dias" id="dias" aria-label="Días de la serie" hidden></nav>
@@ -171,6 +171,7 @@ import Base from '../layouts/Base.astro';
   }
   .chip b { font-weight: 900; font-variant-numeric: tabular-nums; }
   .chip.dia { background: var(--naranja); }
+  .chip.dia.especial { background: #d62839; }
   .chip.obra #h-obra { font-weight: 800; }
   .barra { display: inline-block; width: 64px; height: 10px; border-radius: 9px; background: rgb(255 255 255 / 0.22); overflow: hidden; }
   .barra i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--amarillo), var(--naranja)); border-radius: inherit; transition: width 600ms var(--ease-out); }

@@ -15,9 +15,9 @@
       "const": 1
     },
     "dia": {
-      "type": "integer",
+      "type": "number",
       "minimum": 1,
-      "description": "Día de la serie. También es la semilla: todos los visitantes ven las mismas rutinas."
+      "description": "Día de la serie (también es la semilla de las rutinas). Un especial entre dos días usa un decimal: 2.5 = la Emergencia entre el Día 2 y el Día 3."
     },
     "actualizado": {
       "type": "string",
@@ -56,9 +56,9 @@
             "description": "Color de acento: cinturón, guantes y parche."
           },
           "llegada": {
-            "type": "integer",
+            "type": "number",
             "minimum": 1,
-            "description": "Día en que llegó (para la línea de tiempo)."
+            "description": "Día (o especial, p. ej. 2.5) en que llegó."
           },
           "bitacora": {
             "type": "string",
@@ -223,7 +223,7 @@
         ],
         "properties": {
           "dia": {
-            "type": "integer"
+            "type": "number"
           },
           "resumen": {
             "type": "string"
@@ -243,6 +243,9 @@
           "estacion": {
             "type": "string",
             "description": "Nombre de la estación en obra ese día."
+          },
+          "etiqueta": {
+            "type": "string"
           }
         }
       }
@@ -271,6 +274,10 @@
       ],
       "minimum": 0,
       "description": "Días de oxígeno que quedan en la reserva (chip del HUD)."
+    },
+    "etiqueta": {
+      "type": "string",
+      "description": "Nombre a mostrar si no es un día normal (p. ej. «🚨 Emergencia»). Sin esto se muestra «Día N»."
     }
   }
 }

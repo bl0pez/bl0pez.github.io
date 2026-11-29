@@ -6,39 +6,39 @@
     "frijol": {
       "nombre": "Tripulante frijol",
       "texto": "Cuerpo de frijol de un color, visor celeste y mochila.",
-      "dia": 3
+      "dia": 2.5
     },
     "marciano": {
       "nombre": "Marciano",
       "texto": "Cabeza verde con antenas y ojos negros.",
-      "dia": 3
+      "dia": 2.5
     },
     "pelo-puntas": {
       "nombre": "Pelo en puntas",
       "texto": "Pelo negro en puntas sobre el casco.",
-      "dia": 3
+      "dia": 2.5
     }
   },
   "accesorios": {
     "brote": {
       "nombre": "Brote en la cabeza",
-      "dia": 3
+      "dia": 2.5
     },
     "corazon": {
       "nombre": "Corazón flotando",
-      "dia": 3
+      "dia": 2.5
     },
     "llave": {
       "nombre": "Llave de mecánico",
-      "dia": 3
+      "dia": 2.5
     },
     "casco": {
       "nombre": "Casco de obra",
-      "dia": 3
+      "dia": 2.5
     },
     "bombonas": {
       "nombre": "Bombonas de O₂ en la espalda",
-      "dia": 3
+      "dia": 2.5
     }
   },
   "asignadas": [

@@ -43,7 +43,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alCambiarHora,
   for (const id of completadas) if (id !== estado.estacion.id) hechas[id] = pieza(escena, id, suelo, { modelos, ...(id === 'refugio' ? { piezas: 20, meta: 20 } : {}) });
   const est = estado.estacion;
   const obra = pieza(escena, est.id, suelo, { modelos, avance: Math.min(1, est.piezas / est.meta), piezas: est.piezas, meta: est.meta });
-  // cohetes que llegaron hoy (el Día 3 fueron 3: el original ya estaba, se suman 2)
+  // cohetes que llegaron hoy (en la Emergencia fueron 3: el original ya estaba, se suman 2)
   const llegados = Math.max(0, Math.min(2, (estado.cohetes || 1) - 1));
   const cohetesNuevos = ['cohete2', 'cohete3'].slice(0, llegados).map((id) => pieza(escena, id, suelo, { modelos }).grupo);
 

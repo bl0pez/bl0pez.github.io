@@ -47,9 +47,14 @@ export async function iniciar() {
 
   // ---------- HUD ----------
   const historial = (estado.historial || []).slice().sort((a, b) => a.dia - b.dia);
+  // «Día N», o el nombre del especial (p. ej. «🚨 Emergencia», dia 2.5 entre el Día 2 y el Día 3)
+  const etiquetaDe = (d) => (d === estado.dia && estado.etiqueta) || historial.find((h) => h.dia === d)?.etiqueta || `Día ${d}`;
+  const sinEmoji = (t) => t.replace(/^[^\p{L}\p{N}]+/u, '');
+  const llegoEn = (d) => { const t = etiquetaDe(d); return /^Día /.test(t) ? `llegó el ${t}` : `llegó en la ${sinEmoji(t)}`; };
   const hoy = { dia: estado.dia, astronautas: habitantes, piezas: estado.estacion.piezas, meta: estado.estacion.meta, combustible: estado.combustible, estacion: estado.estacion.nombre, resumen: historial.find((h) => h.dia === estado.dia)?.resumen };
   function pintarHUD(d) {
-    $('h-dia').textContent = d.dia;
+    $('h-dia').textContent = etiquetaDe(d.dia).toUpperCase();
+    $('h-dia').parentElement.classList.toggle('especial', !/^Día /.test(etiquetaDe(d.dia)));
     $('h-astro').textContent = num(d.astronautas ?? astros.filter((a) => (a.llegada ?? 1) <= d.dia).length);
     $('h-fuel').textContent = `${Math.round(d.combustible ?? 0)} %`;
     $('h-fuel').parentElement.title = d.combustible > 100 ? `Combustible: ${Math.floor(d.combustible / 100)} cohetes llenos` : 'Combustible del cohete';
@@ -58,7 +63,7 @@ export async function iniciar() {
     $('h-piezas').textContent = `${num(piezas)}/${num(meta)}`;
     $('h-barra').style.width = `${(piezas / meta) * 100}%`;
     $('h-o2').hidden = !(d.dia === estado.dia && estado.reservaOxigeno != null);
-    $('p-dia').textContent = d.dia;
+    $('p-dia').textContent = etiquetaDe(d.dia);
     $('p-resumen').textContent = d.resumen || '';
   }
   if (estado.reservaOxigeno != null) {
@@ -129,7 +134,7 @@ export async function iniciar() {
   if (historial.length > 1) {
     const nav = $('dias'); nav.hidden = false;
     for (const h of historial) {
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = `Día ${h.dia}`; b.dataset.dia = h.dia;
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = etiquetaDe(h.dia); b.dataset.dia = h.dia;
       b.setAttribute('aria-pressed', String(h.dia === estado.dia));
       b.addEventListener('click', () => verDia(h.dia === estado.dia ? hoy : h));
       nav.append(b);
@@ -188,14 +193,14 @@ export async function iniciar() {
     if (cerrarPanel) abrirPanel(false);
     ficha.style.setProperty('--c', a.color); $('f-punto').style.setProperty('--c', a.color);
     $('f-at').textContent = a.at; $('f-rol').textContent = a.oficio || ROL[a.rol] || a.rol;
-    $('f-llegada').textContent = a.llegada ? `llegó el Día ${a.llegada}` : 'en la base';
+    $('f-llegada').textContent = a.llegada ? llegoEn(a.llegada) : 'en la base';
     const foto = $('f-foto'), url = fotoDe(a); foto.textContent = ''; foto.style.setProperty('--c', a.color);
     if (url) { const img = new Image(); img.alt = ''; img.decoding = 'async'; img.src = url; img.onerror = () => img.remove(); foto.append(img); }
     else foto.textContent = norm(a.at).charAt(0).toUpperCase();
     const sk = [a.skin && (catalogo[a.skin]?.nombre + (a.nombreColor ? ` ${a.nombreColor}` : '')), ...(a.accesorios || []).map((x) => catalogo[x]?.nombre)].filter(Boolean);
     $('f-skin').hidden = !sk.length; $('f-skin').textContent = sk.length ? `Skin: ${sk.join(' + ')}` : '';
     const bq = $('f-bitacora'); bq.textContent = '';
-    if (a.bitacora) { const s = document.createElement('small'); s.textContent = `Bitácora · Día ${estado.dia}`; bq.append(s, a.bitacora); bq.hidden = false; } else bq.hidden = true;
+    if (a.bitacora) { const s = document.createElement('small'); s.textContent = `Bitácora · ${sinEmoji(etiquetaDe(estado.dia))}`; bq.append(s, a.bitacora); bq.hidden = false; } else bq.hidden = true;
     ficha.hidden = false;
     const tarea = () => { $('f-tarea').textContent = escena ? escena.tarea(i) : 'En la base'; };
     tarea(); clearInterval(timerTarea); timerTarea = setInterval(tarea, 1000);

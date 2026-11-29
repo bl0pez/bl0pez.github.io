@@ -272,12 +272,12 @@ export const SITIOS = {
   comunicaciones: { x: 4, z: -30, r: 3, giro: 0 },
   habitat: { x: -2, z: 22, r: 12.5, giro: 0 },
   pila: { x: -1.5, z: -1, r: 1.2, giro: 0.3 },
-  // Día 3: los dos cohetes extra que trajeron a los 1.250 (fuera de la zona de trabajo, con la multitud alrededor)
+  // Emergencia (entre el Día 2 y el Día 3): los dos cohetes extra que trajeron a los 1.250 (fuera de la zona de trabajo, con la multitud alrededor)
   cohete2: { x: -30, z: -56, r: 4.2, giro: 0.5 },
   cohete3: { x: 26, z: -60, r: 4.2, giro: -0.4 },
 };
 
-// Cohete del Día 3 con el parche de la fuga de oxígeno (lo taparon Fran y Enzo a mitad del viaje).
+// Cohete de la Emergencia con el parche de la fuga de oxígeno (lo taparon Fran y Enzo a mitad del viaje).
 function cohete2(g) {
   cohete(g);
   const p = new THREE.Group(); p.position.set(0, 9, 0); p.rotation.y = 0.35; g.add(p);
