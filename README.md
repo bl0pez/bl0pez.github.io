@@ -30,7 +30,7 @@ Con el `conteo.json` del video del día (repo videos-final, `producciones/NN_mar
 3. `estacion`: `id` (`refugio`, `energia`, `oxigeno`, `agua`, `invernadero` o `comunicaciones`), `nombre`, `piezas`
    (me gusta acumulados) y `meta`. Cuando se termine, pasa el `id` a `completadas` y pon la siguiente.
 4. `combustible`: porcentaje del cohete (compartidos).
-5. `proximoCohete`: fecha y hora en que sale el próximo reel, con zona horaria (`2026-11-30T19:00:00-03:00`). La página
+5. `proximoCohete`: fecha y hora en que sale el próximo reel, con zona horaria (`2026-11-30T12:15:00-03:00`). La página
    muestra la cuenta regresiva y una nave que se acerca en el cielo durante las últimas 24 h. Si ya pasó, dice
    «¡Aterrizó! Mira el reel de hoy».
 6. `votacion`: la pregunta y las opciones del comentario fijado.
