@@ -35,13 +35,19 @@ const destacado = tutoriales[0];
       </span>
     </a>
 
-    {categorias.slice(1, 3).map((c) => (
+    {categorias.slice(1, 2).map((c) => (
       <a class="tile mini" href={`/tutoriales/#${c.id}`}>
         <Icon name={c.icon} size={28} class="mini-icon" />
         <strong>{c.title}</strong>
         <span class="muted">{c.tutoriales.length ? `${c.tutoriales.length} guías` : 'Próximamente'}</span>
       </a>
     ))}
+
+    <a class="tile mini" href="/marte/">
+      <Icon name="rocket-launch" size={28} class="mini-icon" />
+      <strong>Vamos a Marte en vivo</strong>
+      <span class="muted">Busca tu astronauta en la base</span>
+    </a>
   </section>
 
   <section class="wrap section" aria-labelledby="h-nuevos">
