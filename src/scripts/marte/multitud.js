@@ -1,6 +1,6 @@
 // Astronautas dibujados con InstancedMesh: 7 draw calls tengan 6 o 600 astronautas.
 // Mismo diseño que el astronauta del video (1,8 m, traje blanco, visor dorado, cinturón/guantes/parche de color).
-// LOD: lejos de la cámara las piernas y brazos se ocultan y la pose se actualiza menos seguido.
+// LOD: lejos de la cámara cada astronauta es una figura simple; solo se dibujan los que están en cámara.
 // Skins (skins.json): `skins[i] = { skin, color, accesorios }`. Cada skin o accesorio es otra InstancedMesh con
 // tantas instancias como astronautas la llevan, así que sumar skins no sube el costo por astronauta.
 import * as THREE from 'three';
@@ -15,8 +15,6 @@ function pintar(geo, col, m) {
   return geo;
 }
 const T = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);
-
-const LEJOS = 60; // m: más allá, sin extremidades
 
 // sombras: false = la multitud no proyecta sombra (el pase de sombras vuelve a dibujar cada instancia: es lo más caro).
 export function crearMultitud(escena, n, { movil = false, skins = [], sombras = true, seg: segPedido } = {}) {
@@ -88,8 +86,9 @@ export function crearMultitud(escena, n, { movil = false, skins = [], sombras = 
     extra('frijol', new THREE.CapsuleGeometry(0.11, 0.3, 3, seg).applyMatrix4(R(0, 1.18, 0.28, 0, 0, Math.PI / 2, 1, 1, 0.6)),
       new THREE.MeshStandardMaterial({ color: '#9FDCF5', metalness: 0.6, roughness: 0.12, emissive: '#1d4a5c', emissiveIntensity: 0.35 }));
     const frP = extra('frijol', new THREE.CapsuleGeometry(0.13, 0.22, 3, seg).translate(0, -0.2, 0), tinte, 'pierna', true);
-    fr.quienes.forEach((i, k) => { c.set(skins[i].color || '#C51111'); fr.m.setColorAt(k, c); frP.m.setColorAt(k * 2, c); frP.m.setColorAt(k * 2 + 1, c); });
-    fr.m.instanceColor.needsUpdate = true; frP.m.instanceColor.needsUpdate = true;
+    fr.m.userData.col = new Map(); frP.m.userData.col = fr.m.userData.col;
+    fr.quienes.forEach((i) => fr.m.userData.col.set(i, new THREE.Color(skins[i].color || '#C51111')));
+    fr.m.setColorAt(0, c.set('#ffffff')); frP.m.setColorAt(0, c);
   }
   // marciano: cabeza verde sobre el casco, ojos negros almendrados y dos antenas
   const ojo = (x) => pintar(new THREE.SphereGeometry(0.06, 10, 8), '#111114', R(x, 1.69, 0.19, 0, 0, x > 0 ? -0.5 : 0.5, 0.75, 1.35, 0.5));
@@ -137,71 +136,85 @@ export function crearMultitud(escena, n, { movil = false, skins = [], sombras = 
   const esFrijol = (i) => skins[i]?.skin === 'frijol';
   const ocultaVisor = (i) => skins[i]?.skin === 'marciano' || skins[i]?.skin === 'pelo-puntas';
 
-  const pintarAcento = (i, hex) => {
-    c.set(hex); acento.setColorAt(i, c); guantes.setColorAt(i * 2, c); guantes.setColorAt(i * 2 + 1, c);
-    acento.instanceColor.needsUpdate = true; guantes.instanceColor.needsUpdate = true;
-  };
+  // ---------- lejos: una figura de ~150 triángulos (cuerpo + casco + cinturón de color) en vez de ~1.900 ----------
+  const lejosGeo = mergeGeometries([
+    pintar(new THREE.CapsuleGeometry(0.24, 0.9, 1, 6), PAL.blanco, T(0, 1.0, 0)),
+    pintar(new THREE.SphereGeometry(0.21, 6, 4), PAL.blanco, T(0, 1.66, 0)),
+    pintar(new THREE.BoxGeometry(0.42, 0.5, 0.22), '#D9D6CF', T(0, 1.2, -0.25)),
+  ]);
+  const lejos = im(lejosGeo, blanco, n, false);
+  const lejosAcento = im(new THREE.CylinderGeometry(0.27, 0.27, 0.16, 6).translate(0, 1.0, 0), color, n, false);
+  todas.push(lejos, lejosAcento);
+
+  // ---------- colores por astronauta (las instancias se reordenan cada cuadro: el color va con el slot) ----------
+  const colores = Array.from({ length: n }, () => new THREE.Color('#ffffff'));
+  for (const m of [acento, guantes, lejosAcento]) m.setColorAt(0, c.set('#ffffff'));
+  const pintarAcento = (i, hex) => { colores[i].set(hex); };
 
   const raiz = new THREE.Matrix4(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(),
-    p = new THREE.Vector3(), uno = new THREE.Vector3(1, 1, 1), cero = new THREE.Matrix4().makeScale(0, 0, 0);
+    p = new THREE.Vector3(), uno = new THREE.Vector3(1, 1, 1);
   const HIP = [T(-0.13, 0.86, 0), T(0.13, 0.86, 0)], HOMBRO = [T(-0.32, 1.42, 0), T(0.32, 1.42, 0)];
-  const L = new THREE.Matrix4();
-  const limb = (dest, idx, base, rx, rz) => {
-    e.set(rx, 0, rz); L.makeRotationFromEuler(e); M.multiplyMatrices(raiz, base).multiply(L); dest.setMatrixAt(idx, M);
-  };
   const HIPF = [T(-0.15, 0.5, 0), T(0.15, 0.5, 0)];
-  // modo: 'cuerpo' (pone lo que va en el cuerpo), 'pierna' (piernas del frijol), 'lejos' (oculta extremidades), null (oculta todo)
-  const ponerExtras = (i, modo, pierna = 0) => {
-    const r = ranura.get(i); if (!r) return;
-    for (const [m, k, md] of r) {
-      if (modo === null) { m.setMatrixAt(k, cero); if (md === 'pierna') m.setMatrixAt(k + 1, cero); }
-      else if (md === 'cuerpo') { if (modo === 'cuerpo') m.setMatrixAt(k, raiz); }
-      else if (md === 'pierna') {
-        if (modo === 'pierna') { limb(m, k, HIPF[0], pierna, 0); limb(m, k + 1, HIPF[1], -pierna, 0); }
-        else if (modo === 'lejos') { m.setMatrixAt(k, cero); m.setMatrixAt(k + 1, cero); }
-      } else if (md === 'mano' && modo === 'lejos') m.setMatrixAt(k, cero);
-    }
-  };
+  const L = new THREE.Matrix4();
+  const pose = (base, rx, rz) => { e.set(rx, 0, rz); L.makeRotationFromEuler(e); return M.multiplyMatrices(raiz, base).multiply(L); };
+
+  // Compactación: cada cuadro solo se escriben los astronautas visibles, uno tras otro desde el slot 0, y
+  // mesh.count = cuántos hay. La GPU no procesa a los que quedan fuera de cámara o adentro (antes se los ponía
+  // con escala 0 y sus vértices se calculaban igual: con 1.256 eran ~2,4 M de triángulos por cuadro).
+  const usados = new Map();
+  const sig = (m) => { const k = usados.get(m) || 0; usados.set(m, k + 1); return k; };
+  const put = (m, mat) => { m.setMatrixAt(sig(m), mat); };
+  const putC = (m, mat, col) => { const k = sig(m); m.setMatrixAt(k, mat); if (col) m.setColorAt(k, col); };
+  const frustum = new THREE.Frustum(), esfera = new THREE.Sphere(new THREE.Vector3(), 1.3), PV = new THREE.Matrix4();
+  const LOD = movil ? 24 : 40; // m: más allá, la figura simple
+  const MEDIO = movil ? 12 : 22; // m: entre MEDIO y LOD, traje completo sin brazos ni piernas (~60 % menos triángulos)
+
+  function empezar(camara) {
+    usados.clear();
+    frustum.setFromProjectionMatrix(PV.multiplyMatrices(camara.projectionMatrix, camara.matrixWorldInverse));
+  }
 
   // a: { x, y, z, yaw, visible, paso, andar, trabajo, saludo, cargando }, t: segundos, dist: a la cámara
   function poner(i, a, t, dist) {
-    if (!a.visible) {
-      for (const m of [cuerpo, visor, acento, cajas]) m.setMatrixAt(i, cero);
-      for (const m of [piernas, brazos, guantes]) { m.setMatrixAt(i * 2, cero); m.setMatrixAt(i * 2 + 1, cero); }
-      ponerExtras(i, null);
-      return;
-    }
+    if (!a.visible) return;
+    esfera.center.set(a.x, a.y + 0.9, a.z);
+    if (!frustum.intersectsSphere(esfera)) return;
     q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, a.yaw);
     p.set(a.x, a.y, a.z); raiz.compose(p, q, uno);
-    cajas.setMatrixAt(i, a.cargando ? raiz : cero);
-    ponerExtras(i, 'cuerpo');
+    if (dist > LOD) { put(lejos, raiz); putC(lejosAcento, raiz, colores[i]); return; }
+    if (a.cargando) put(cajas, raiz);
+    const r = ranura.get(i);
     const s = Math.sin(a.paso * Math.PI * 2) * 0.55 * a.andar;
-    if (esFrijol(i)) { // el frijol no lleva traje: su cuerpo de color y piernas cortas
-      for (const m of [cuerpo, visor, acento]) m.setMatrixAt(i, cero);
-      for (const m of [piernas, brazos, guantes]) { m.setMatrixAt(i * 2, cero); m.setMatrixAt(i * 2 + 1, cero); }
-      ponerExtras(i, dist > LEJOS ? 'lejos' : 'pierna', s);
-      return;
+    if (r) for (const [m, , md] of r) {
+      const col = m.userData.col?.get(i);
+      if (md === 'cuerpo') putC(m, raiz, col);
+      else if (md === 'pierna') { putC(m, pose(HIPF[0], s, 0), col); putC(m, pose(HIPF[1], -s, 0), col); }
     }
-    cuerpo.setMatrixAt(i, raiz); visor.setMatrixAt(i, ocultaVisor(i) ? cero : raiz); acento.setMatrixAt(i, raiz);
-    if (dist > LEJOS) {
-      piernas.setMatrixAt(i * 2, cero); piernas.setMatrixAt(i * 2 + 1, cero);
-      for (const m of [brazos, guantes]) { m.setMatrixAt(i * 2, cero); m.setMatrixAt(i * 2 + 1, cero); }
-      ponerExtras(i, 'lejos');
-      return;
-    }
-    limb(piernas, i * 2, HIP[0], s, 0); limb(piernas, i * 2 + 1, HIP[1], -s, 0);
+    if (esFrijol(i)) return; // el frijol no lleva traje: su cuerpo de color y piernas cortas (en los extras)
+    put(cuerpo, raiz); if (!ocultaVisor(i)) put(visor, raiz); putC(acento, raiz, colores[i]);
+    if (dist > MEDIO) return;
+    put(piernas, pose(HIP[0], s, 0)); put(piernas, pose(HIP[1], -s, 0));
     let ix = -s * 0.8, iz = -0.12, dx = s * 0.8 * (1 - a.saludo), dz = 0.12 + a.saludo * (2.45 + Math.sin(t * 9) * 0.35);
     if (a.cargando) { ix = dx = -1.05; iz = 0.18; dz = -0.18; }
     else if (a.trabajo > 0) {
       const g = Math.sin(t * 7 + i) * 0.45;
       dx = -1.1 + g; ix = ix * (1 - a.trabajo) + (-0.7 - g * 0.4) * a.trabajo; dz = 0.12; iz = -0.12;
     }
-    for (const m of [brazos, guantes]) { limb(m, i * 2, HOMBRO[0], ix, iz); limb(m, i * 2 + 1, HOMBRO[1], dx, dz); }
-    const r = ranura.get(i);
-    if (r) for (const [m, k, md] of r) if (md === 'mano') limb(m, k, HOMBRO[1], dx, dz);
+    put(brazos, pose(HOMBRO[0], ix, iz)); putC(guantes, M, colores[i]);
+    put(brazos, pose(HOMBRO[1], dx, dz)); putC(guantes, M, colores[i]);
+    if (r) for (const [m, , md] of r) if (md === 'mano') putC(m, M, m.userData.col?.get(i));
   }
 
-  function listo() { for (const m of todas) m.instanceMatrix.needsUpdate = true; }
+  // sube a la GPU solo el tramo usado de cada buffer
+  function listo() {
+    for (const m of todas) {
+      const k = usados.get(m) || 0;
+      m.count = k;
+      if (!k) continue;
+      m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, k * 16); m.instanceMatrix.needsUpdate = true;
+      if (m.instanceColor) { m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, k * 3); m.instanceColor.needsUpdate = true; }
+    }
+  }
 
-  return { mallas: todas, cuerpo, poner, listo, pintarAcento };
+  return { mallas: todas, cuerpo, empezar, poner, listo, pintarAcento };
 }

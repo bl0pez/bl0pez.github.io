@@ -37,7 +37,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
     return movil || mem <= 4 ? 'medio' : 'alto';
   })();
   const bajo = nivel === 'bajo';
-  let dpr = Math.min(devicePixelRatio || 1, bajo ? 1 : movil ? 1.5 : 1.75);
+  let dpr = Math.min(devicePixelRatio || 1, bajo ? 1 : movil ? 1.25 : 1.75); // celular: 1.25 (la GPU se ahoga en píxeles, no se nota)
   renderer.setPixelRatio(dpr);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = bajo ? THREE.BasicShadowMap : THREE.PCFShadowMap;
   // las sombras se recalculan cada 2 cuadros (cada cuadro en 'alto'): nadie nota el desfase y el pase de sombras cuesta la mitad
@@ -79,7 +79,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   const lista = estado.astronautas.slice();
   const extra = Math.min(800, Number(new URLSearchParams(location.search).get('multitud')) || 0); // prueba de carga
   for (let k = 0; k < extra; k++) lista.push({ at: `prueba_${k + 1}`, rol: ['constructor', 'carga', 'tecnico', 'explorador'][k % 4], color: ['#2EC4B6', '#FFD23F', '#8E7DFF', '#4CC9F0', '#FF5D8F', '#9BE564'][k % 6], llegada: estado.dia, prueba: true });
-  const multitud = crearMultitud(escena, lista.length, { movil: movil || bajo, sombras: !bajo, skins: lista.map((a) => (a.skin || a.accesorios ? { skin: a.skin, color: a.color, accesorios: a.accesorios } : null)) });
+  const multitud = crearMultitud(escena, lista.length, { movil: movil || bajo, sombras: !bajo && !movil, skins: lista.map((a) => (a.skin || a.accesorios ? { skin: a.skin, color: a.color, accesorios: a.accesorios } : null)) });
   lista.forEach((a, i) => multitud.pintarAcento(i, a.color));
 
   // ---------- el gentío: los habitantes sin ＠ conocido («por identificar», #0253…), con su propia IA barata ----------
@@ -100,7 +100,8 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
     estAnon.paso = g.paso[i]; estAnon.andar = g.andar[i]; estAnon.trabajo = g.trabajo[i]; estAnon.saludo = g.gesto(i, t); estAnon.cargando = !!g.cargando[i];
     multitudAnon.poner(i, estAnon, t, dist);
   };
-  const ia = crearIA(lista, { dia: estado.dia, estacion: est, completadas, cohetes: estado.cohetes || 1 });
+  // celular / equipo modesto: menos astronautas lejanos por cuadro (se nota menos que el lag)
+  const ia = crearIA(lista, { dia: estado.dia, estacion: est, completadas, cohetes: estado.cohetes || 1, porCuadro: bajo ? 60 : movil ? 90 : 160 });
   const N = lista.length; // índice único: 0..N-1 con ＠ (yuka), N..N+nAnon-1 por identificar (gentío)
   const esAnon = (i) => i >= N;
   const tormenta = estado.evento?.tipo === 'tormenta' || new URLSearchParams(location.search).has('tormenta'); // ?tormenta: solo para revisar
@@ -361,10 +362,10 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
 
     const t0 = performance.now();
     // astronautas con ＠ (yuka)
+    multitud.empezar(camara);
     for (let i = 0; i < ia.agentes.length; i++) {
       const a = ia.agentes[i], p = a.position;
       const dist = cp.distanceTo(v.set(p.x, 0, p.z));
-      if (dist > 60 && (cuadro + i) % 3 !== 0 && !a.dentro) continue; // lejos: menos actualizaciones
       estadoA.x = p.x; estadoA.z = p.z; estadoA.y = suelo(p.x, p.z) + Math.abs(Math.sin(a.anim.paso * Math.PI * 2)) * 0.06 * a.anim.andar;
       estadoA.yaw = a.yaw; estadoA.visible = !a.dentro && visibleEnDia(i);
       estadoA.paso = a.anim.paso; estadoA.andar = a.anim.andar; estadoA.trabajo = a.anim.trabajo; estadoA.saludo = a.anim.saludo; estadoA.cargando = a.cargando;
@@ -376,9 +377,9 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
       const tg = performance.now();
       gentio.actualizar(dt, noche, tormenta);
       ms.gentio += (performance.now() - tg - ms.gentio) * 0.05;
+      multitudAnon.empezar(camara);
       for (let i = 0; i < nAnon; i++) {
         const dist = Math.hypot(cp.x - gentio.px[i], cp.z - gentio.pz[i]);
-        if (dist > 45 && (cuadro + i) % 3 !== 0) continue;
         ponerAnon(i, t, dist);
       }
       multitudAnon.listo();

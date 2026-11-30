@@ -317,7 +317,7 @@ class Astronauta extends Vehicle {
 }
 
 // ---------- mundo de la IA ----------
-export function crearIA(lista, { dia, estacion, completadas = [], cohetes = 1 }) {
+export function crearIA(lista, { dia, estacion, completadas = [], cohetes = 1, porCuadro = 160 }) {
   const em = new EntityManager();
   em.spatialIndex = new CellSpacePartitioning(160, 20, 160, 20, 1, 20);
 
@@ -352,7 +352,7 @@ export function crearIA(lista, { dia, estacion, completadas = [], cohetes = 1 })
   const agentes = lista.map((d, i) => { const a = new Astronauta(d, i, mundo); a.semilla(ciclo); em.add(a); return a; });
 
   let ultimoCiclo = ciclo, iniciado = false, cuadro = 0;
-  const acum = new Float32Array(agentes.length), POR_CUADRO = 160;
+  const acum = new Float32Array(agentes.length), POR_CUADRO = porCuadro;
   // Con cientos de astronautas yuka no alcanza a moverlos a todos en cada cuadro (1.256 = 50 ms). Los cercanos a la
   // cámara (y el elegido) se actualizan siempre; el resto por turnos, con el tiempo acumulado (no se nota de lejos).
   function actualizar(dt, noche, tormenta, cam) {
