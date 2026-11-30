@@ -43,10 +43,11 @@
     },
     {
       "at": "@eli456931",
-      "rol": "guardia",
+      "rol": "carga",
       "color": "#F15BB5",
       "llegada": 2,
-      "bitacora": "Comenté y compartí: 310 % de combustible, tres cohetes llenos. Hoy me toca recibir a los nuevos."
+      "bitacora": "Bajé por la alfombra roja y ya estoy llevando piezas a la estación de oxígeno, una por cada me gusta.",
+      "oficio": "Vende tacos"
     },
     {
       "at": "@unnamedbill",
@@ -1263,10 +1264,11 @@
     },
     {
       "at": "@brian_w900",
-      "rol": "guardia",
+      "rol": "carga",
       "color": "#8E7DFF",
       "llegada": 2.5,
-      "bitacora": "Esta noche hago la guardia. Somos 1.256 en la base y todos duermen en el refugio nuevo."
+      "bitacora": "Bajé por la alfombra roja y ya estoy llevando piezas a la estación de oxígeno, una por cada me gusta.",
+      "oficio": "Trailero de Marte"
     },
     {
       "at": "@drexzsx_",
@@ -1277,10 +1279,11 @@
     },
     {
       "at": "@alan_mj777",
-      "rol": "constructor",
+      "rol": "tecnico",
       "color": "#FFD23F",
       "llegada": 2.5,
-      "bitacora": "Bajé del cohete y me mandaron directo a la estación de oxígeno. Cada me gusta es una pieza: hoy vamos al 46 %."
+      "bitacora": "Llegué en el primer cohete del Día 3. Reviso la estación de oxígeno: va al 59 % y la reserva dura 2 días.",
+      "oficio": "Ingeniero"
     },
     {
       "at": "@juli4n_021",
@@ -1682,7 +1685,8 @@
       "rol": "carga",
       "color": "#4CC9F0",
       "llegada": 2.5,
-      "bitacora": "Bajamos cajas de los cohetes toda la tarde. Con la gravedad de Marte pesan un tercio."
+      "bitacora": "Bajé por la alfombra roja y ya estoy llevando piezas a la estación de oxígeno, una por cada me gusta.",
+      "oficio": "Trajo agua"
     },
     {
       "at": "@yayis_z.r_2.0",
@@ -2331,9 +2335,11 @@
     },
     {
       "at": "@f4br1_a",
-      "rol": "constructor",
+      "rol": "carga",
       "color": "#9BE564",
-      "llegada": 2.5
+      "llegada": 2.5,
+      "oficio": "Repartidor",
+      "bitacora": "Bajé por la alfombra roja y ya estoy llevando piezas a la estación de oxígeno, una por cada me gusta."
     },
     {
       "at": "@0ktubreecv",
@@ -7419,9 +7425,11 @@
     },
     {
       "at": "@gero.mk_13",
-      "rol": "carga",
+      "rol": "constructor",
       "color": "#9BE564",
-      "llegada": 2.5
+      "llegada": 2.5,
+      "oficio": "Albañil · constructor del Día 4",
+      "bitacora": "Bajé por la alfombra roja con mi casco de obra. Mañana empezamos las casas: una para cada uno, en calles ordenadas."
     },
     {
       "at": "@axelvaladezservin",
