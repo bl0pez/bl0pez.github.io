@@ -17,6 +17,46 @@
       "nombre": "Pelo en puntas",
       "texto": "Pelo negro en puntas sobre el casco.",
       "dia": 2.5
+    },
+    "vegeta": {
+      "nombre": "Pelo de llama",
+      "texto": "Pelo negro alto en forma de llama.",
+      "dia": 3
+    },
+    "gojo": {
+      "nombre": "Pelo blanco y venda",
+      "texto": "Pelo blanco en puntas y venda negra.",
+      "dia": 3
+    },
+    "aracnido": {
+      "nombre": "Traje arácnido",
+      "texto": "Rojo y azul con ojos blancos.",
+      "dia": 3
+    },
+    "murcielago": {
+      "nombre": "Traje de murciélago",
+      "texto": "Negro con orejas y capa larga.",
+      "dia": 3
+    },
+    "minion": {
+      "nombre": "Cápsula amarilla",
+      "texto": "Cuerpo amarillo, goggle y overol azul.",
+      "dia": 3
+    },
+    "dino": {
+      "nombre": "Dinosaurio",
+      "texto": "Traje verde con cola y púas.",
+      "dia": 3
+    },
+    "traje-verde": {
+      "nombre": "Traje verde",
+      "texto": "Astronauta de traje verde.",
+      "dia": 3
+    },
+    "traje-negro": {
+      "nombre": "Traje negro",
+      "texto": "Astronauta de traje negro.",
+      "dia": 3
     }
   },
   "accesorios": {
@@ -39,6 +79,66 @@
     "bombonas": {
       "nombre": "Bombonas de O₂ en la espalda",
       "dia": 2.5
+    },
+    "chaleco": {
+      "nombre": "Chaleco de tienda",
+      "dia": 3
+    },
+    "capa-azul": {
+      "nombre": "Capa azul",
+      "dia": 3
+    },
+    "camiseta-7": {
+      "nombre": "Camiseta n.º 7",
+      "dia": 3
+    },
+    "camiseta-10": {
+      "nombre": "Camiseta n.º 10",
+      "dia": 3
+    },
+    "balon": {
+      "nombre": "Balón",
+      "dia": 3
+    },
+    "sombrero-paja": {
+      "nombre": "Sombrero de paja",
+      "dia": 3
+    },
+    "sombrero-panqueques": {
+      "nombre": "Sombrero de panqueques",
+      "dia": 3
+    },
+    "perro": {
+      "nombre": "Perro",
+      "dia": 3
+    },
+    "caniche": {
+      "nombre": "Caniche",
+      "dia": 3
+    },
+    "perro-robot": {
+      "nombre": "Perro robot",
+      "dia": 3
+    },
+    "snoopy": {
+      "nombre": "Perro blanco de orejas negras",
+      "dia": 3
+    },
+    "gato": {
+      "nombre": "Gato",
+      "dia": 3
+    },
+    "huron": {
+      "nombre": "Hurón",
+      "dia": 3
+    },
+    "pollo": {
+      "nombre": "Pollo",
+      "dia": 3
+    },
+    "camello": {
+      "nombre": "Camello",
+      "dia": 3
     }
   },
   "asignadas": [
@@ -284,236 +384,298 @@
     {
       "at": "@sleep_m_asp",
       "skin": "marciano"
-    }
-  ],
-  "pendientes": [
+    },
     {
       "at": "@000.114352",
-      "pide": "Toji"
+      "skin": "traje-negro"
     },
     {
       "at": "@jean.carlos16112012",
-      "pide": "Gojo"
+      "skin": "gojo"
     },
     {
       "at": "@thmx.vrr",
-      "pide": "Fan de Mbappé"
+      "accesorios": [
+        "camiseta-10"
+      ]
     },
     {
       "at": "@yurx.tx",
-      "pide": "Messi con balón"
+      "accesorios": [
+        "camiseta-10",
+        "balon"
+      ]
     },
     {
       "at": "@lexizs_0.o",
-      "pide": "Pollo"
+      "accesorios": [
+        "pollo"
+      ]
     },
     {
       "at": "@tomas_olmedo2011",
-      "pide": "Dinosaurio"
+      "skin": "dino"
     },
     {
       "at": "@ma.salta",
-      "pide": "Camello"
+      "accesorios": [
+        "camello"
+      ]
     },
     {
       "at": "@arlethgisselyya",
-      "pide": "Gato"
+      "accesorios": [
+        "gato"
+      ]
     },
     {
       "at": "@heyling5442",
-      "pide": "Hurón"
+      "accesorios": [
+        "huron"
+      ]
     },
     {
       "at": "@elias170747",
-      "pide": "Snoopy"
+      "accesorios": [
+        "snoopy"
+      ]
     },
     {
       "at": "@unnamedbill",
-      "pide": "Sombrero de panqueques"
+      "accesorios": [
+        "sombrero-panqueques"
+      ]
     },
     {
       "at": "@jere_p.erono.klein",
-      "pide": "Llave"
+      "accesorios": [
+        "llave"
+      ]
     },
     {
       "at": "@ad.olfo1425",
-      "pide": "Traje verde"
+      "skin": "traje-verde"
     },
     {
       "at": "@dibujos_de_anime_0602",
-      "pide": "Traje negro"
+      "skin": "traje-negro"
     },
     {
       "at": "@eric.51813176",
-      "pide": "Pelo de Vegeta"
+      "skin": "vegeta"
     },
     {
       "at": "@samuel_.nrx",
-      "pide": "Pelo de Vegeta"
+      "skin": "vegeta"
     },
     {
       "at": "@mxx_.alx",
-      "pide": "Pelo de Vegeta"
+      "skin": "vegeta"
     },
     {
       "at": "@ubaldo12978",
-      "pide": "Pelo de Vegeta"
+      "skin": "vegeta"
     },
     {
       "at": "@alex_101422",
-      "pide": "Pelo de Vegeta"
+      "skin": "vegeta"
     },
     {
       "at": "@metal_612",
-      "pide": "Traje arácnido rojo y azul"
+      "skin": "aracnido"
     },
     {
       "at": "@djocorpsdecide",
-      "pide": "Traje arácnido rojo y azul"
+      "skin": "aracnido"
     },
     {
       "at": "@alxnsx1",
-      "pide": "Traje arácnido rojo y azul"
+      "skin": "aracnido"
     },
     {
       "at": "@mdtzssj",
-      "pide": "Traje arácnido rojo y azul"
+      "skin": "aracnido"
     },
     {
       "at": "@leon.shishi",
-      "pide": "Traje arácnido rojo y azul"
+      "skin": "aracnido"
     },
     {
       "at": "@portgas_d_pansho",
-      "pide": "Traje de murciélago con capa"
+      "skin": "murcielago"
     },
     {
       "at": "@35hccc",
-      "pide": "Traje de murciélago con capa"
+      "skin": "murcielago"
     },
     {
       "at": "@antonio_ez__",
-      "pide": "Traje de murciélago con capa"
+      "skin": "murcielago"
     },
     {
       "at": "@gabo_.gf",
-      "pide": "Traje de murciélago con capa"
+      "skin": "murcielago"
     },
     {
       "at": "@uri_80mm",
-      "pide": "Chaleco de tienda"
+      "accesorios": [
+        "chaleco"
+      ]
     },
     {
       "at": "@matias80884",
-      "pide": "Chaleco de tienda"
+      "accesorios": [
+        "chaleco"
+      ]
     },
     {
       "at": "@yerry9634",
-      "pide": "Chaleco de tienda"
+      "accesorios": [
+        "chaleco"
+      ]
     },
     {
       "at": "@vls_cris",
-      "pide": "Chaleco de tienda"
+      "accesorios": [
+        "chaleco"
+      ]
     },
     {
       "at": "@chrism5979",
-      "pide": "Chaleco de tienda"
+      "accesorios": [
+        "chaleco"
+      ]
     },
     {
       "at": "@pty_dante_",
-      "pide": "Chaleco de tienda"
+      "accesorios": [
+        "chaleco"
+      ]
     },
     {
       "at": "@victor108452",
-      "pide": "Chaleco de tienda"
+      "accesorios": [
+        "chaleco"
+      ]
     },
     {
       "at": "@maxim_iliano3174",
-      "pide": "Chaleco de tienda"
+      "accesorios": [
+        "chaleco"
+      ]
     },
     {
       "at": "@amir_riverak",
-      "pide": "Chaleco de tienda"
+      "accesorios": [
+        "chaleco"
+      ]
     },
     {
       "at": "@edrian.tobon",
-      "pide": "Minion"
+      "skin": "minion"
     },
     {
       "at": "@rxl_oliver",
-      "pide": "Minion"
+      "skin": "minion"
     },
     {
       "at": "@facu_quirooz",
-      "pide": "Minion"
+      "skin": "minion"
     },
     {
       "at": "@aeme.638",
-      "pide": "Dinosaurio"
+      "skin": "dino"
     },
     {
       "at": "@alexander201422",
-      "pide": "Dinosaurio"
+      "skin": "dino"
     },
     {
       "at": "@diemergg",
-      "pide": "Dinosaurio"
+      "skin": "dino"
     },
     {
       "at": "@vicentebarrera60",
-      "pide": "Dinosaurio"
+      "skin": "dino"
     },
     {
       "at": "@whois_ger14",
-      "pide": "Capa azul"
+      "accesorios": [
+        "capa-azul"
+      ]
     },
     {
       "at": "@angel_15_10_2013",
-      "pide": "Capa azul"
+      "accesorios": [
+        "capa-azul"
+      ]
     },
     {
       "at": "@ict_jerxmy76",
-      "pide": "Camiseta n.º 7"
+      "accesorios": [
+        "camiseta-7"
+      ]
     },
     {
       "at": "@ofxz.axz",
-      "pide": "Camiseta n.º 7"
+      "accesorios": [
+        "camiseta-7"
+      ]
     },
     {
       "at": "@guill_ermo2830",
-      "pide": "Camiseta n.º 7"
+      "accesorios": [
+        "camiseta-7"
+      ]
     },
     {
       "at": "@erick201429",
-      "pide": "Camiseta n.º 10"
+      "accesorios": [
+        "camiseta-10"
+      ]
     },
     {
       "at": "@_joako.hdz",
-      "pide": "Camiseta n.º 10"
+      "accesorios": [
+        "camiseta-10"
+      ]
     },
     {
       "at": "@josefilibertocuellarhuereca",
-      "pide": "Sombrero de paja"
+      "accesorios": [
+        "sombrero-paja"
+      ]
     },
     {
       "at": "@marizzag04",
-      "pide": "Mascota: perro"
+      "accesorios": [
+        "perro"
+      ]
     },
     {
       "at": "@gabrieel.yzx",
-      "pide": "Mascota: caniche"
+      "accesorios": [
+        "caniche"
+      ]
     },
     {
       "at": "@wfitoofisial",
-      "pide": "Mascota: perro robot"
+      "accesorios": [
+        "perro-robot"
+      ]
     },
     {
       "at": "@eldi.n1689",
-      "pide": "Mascota: gato"
+      "accesorios": [
+        "gato"
+      ]
     },
     {
       "at": "@saradarckxx",
-      "pide": "Mascota: gato"
+      "accesorios": [
+        "gato"
+      ]
     }
-  ]
+  ],
+  "pendientes": []
 }
