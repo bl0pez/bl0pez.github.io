@@ -351,13 +351,23 @@ export function crearIA(lista, { dia, estacion, completadas = [], cohetes = 1 })
   const ciclo = Math.floor(Date.now() / CICLO_MS);
   const agentes = lista.map((d, i) => { const a = new Astronauta(d, i, mundo); a.semilla(ciclo); em.add(a); return a; });
 
-  let ultimoCiclo = ciclo, iniciado = false;
-  function actualizar(dt, noche, tormenta) {
-    mundo.dt = dt; mundo.noche = noche; mundo.tormenta = tormenta;
+  let ultimoCiclo = ciclo, iniciado = false, cuadro = 0;
+  const acum = new Float32Array(agentes.length), POR_CUADRO = 160;
+  // Con cientos de astronautas yuka no alcanza a moverlos a todos en cada cuadro (1.256 = 50 ms). Los cercanos a la
+  // cámara (y el elegido) se actualizan siempre; el resto por turnos, con el tiempo acumulado (no se nota de lejos).
+  function actualizar(dt, noche, tormenta, cam) {
+    mundo.noche = noche; mundo.tormenta = tormenta;
     if (!iniciado) { agentes.forEach((a) => a.colocar()); iniciado = true; }
     const c = Math.floor(Date.now() / CICLO_MS);
     if (c !== ultimoCiclo) { ultimoCiclo = c; agentes.forEach((a) => a.semilla(c)); }
-    em.update(dt);
+    const P = Math.ceil(agentes.length / POR_CUADRO);
+    if (P <= 1 || !cam) { mundo.dt = dt; em.update(dt); return; }
+    cuadro++;
+    for (let k = 0; k < agentes.length; k++) {
+      const a = agentes[k]; acum[k] += dt;
+      const cerca = a.llamado || (!a.dentro && (a.position.x - cam.x) ** 2 + (a.position.z - cam.z) ** 2 < 225); // 15 m
+      if (cerca || (k + cuadro) % P === 0) { const d = Math.min(acum[k], 0.4); mundo.dt = d; em.updateEntity(a, d); acum[k] = 0; }
+    }
   }
   return { agentes, actualizar, mundo };
 }

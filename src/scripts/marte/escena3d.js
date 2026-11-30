@@ -132,12 +132,36 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
       el.append(a.at);
     }
     el.hidden = false; el.style.visibility = 'hidden';
-    c = { el, w: el.offsetWidth || 90, h: el.offsetHeight || 22 };
+    const m = medida(i, el);
+    c = { el, w: m[0], h: m[1] };
     carteles.set(i, c);
     return c;
   }
-  // cuando termina de cargar la fuente el texto cambia de ancho: volver a medir para que no se encimen
-  const remedir = () => { for (const c of carteles.values()) { c.w = c.el.offsetWidth || c.w; c.h = c.el.offsetHeight || c.h; } recalcular = true; };
+  // Ancho de cada cartel SIN medir el DOM: leer offsetWidth obliga al navegador a recalcular la página y con
+  // 1.256 astronautas eran ~1.200 lecturas cada pocos segundos (1 cuadro por segundo). Se mide UNA vez un cartel
+  // real de cada tipo (relleno + punto/foto) y el texto con measureText de un canvas.
+  const medidas = new Map(), calib = {}, lienzoM = document.createElement('canvas').getContext('2d');
+  const textoDe = (i) => (esAnon(i) ? String(gentio.numero(i - N)) : lista[i].at);
+  function medida(i, el) {
+    let m = medidas.get(i); if (m) return m;
+    const tipo = esAnon(i) ? 'anon' : 'at';
+    let k = calib[tipo];
+    if (!k) {
+      if (!el) return [90, 22]; // estimación hasta tener el primer cartel real
+      const cs = getComputedStyle(el), font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      lienzoM.font = font; lienzoM.letterSpacing = cs.letterSpacing;
+      k = calib[tipo] = { font, ls: cs.letterSpacing, extra: el.offsetWidth - lienzoM.measureText(textoDe(i)).width, h: el.offsetHeight || 22 };
+    }
+    lienzoM.font = k.font; lienzoM.letterSpacing = k.ls;
+    m = [Math.ceil(lienzoM.measureText(textoDe(i)).width + k.extra), k.h];
+    medidas.set(i, m); return m;
+  }
+  // cuando termina de cargar la fuente el texto cambia de ancho: volver a calibrar para que no se encimen
+  const remedir = () => {
+    medidas.clear(); for (const t in calib) delete calib[t];
+    for (const [i, c] of carteles) { const m = medida(i, c.el); c.w = m[0]; c.h = m[1]; }
+    recalcular = true;
+  };
   function soltarCartel(i) { const c = carteles.get(i); if (!c) return; c.el.hidden = true; c.el.style.visibility = 'hidden'; libres.push(c.el); carteles.delete(i); }
   const matEtiqueta = new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false, transparent: true });
 
@@ -325,7 +349,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
     const noche = cielo.actualizar(h.fase, dt, centro, tormenta);
     LUZ.emissiveIntensity = 0.8 + noche * 2.2;
 
-    { const ti = performance.now(); ia.actualizar(dt, noche, tormenta); ms.ia += (performance.now() - ti - ms.ia) * 0.05; }
+    { const ti = performance.now(); ia.actualizar(dt, noche, tormenta, camara.position); ms.ia += (performance.now() - ti - ms.ia) * 0.05; }
     // vista del planeta: la colonia sigue viviendo (IA) pero no se dibuja
     if (modo === 'planeta') { vista.render(dt, h.fase, contenedor.clientWidth, contenedor.clientHeight); return; }
 
@@ -384,9 +408,11 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
         if (quedan.size >= MAXC) break;
         if (quedan.has(i)) continue;
         const s = aPx(i); if (!s) continue;
-        const c = cartel(i), x0 = s[0] - c.w / 2 - 6, x1 = s[0] + c.w / 2 + 6, y1 = s[1] + 3, y0 = y1 - c.h - 6;
+        // primero el choque con la medida calculada; el elemento HTML solo se crea si el cartel entra
+        const c0 = carteles.get(i), [w, hc] = c0 ? [c0.w, c0.h] : medida(i, null);
+        const x0 = s[0] - w / 2 - 6, x1 = s[0] + w / 2 + 6, y1 = s[1] + 3, y0 = y1 - hc - 6;
         if (i !== elegido && i !== pasando && puestos.some((b) => x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1])) continue;
-        puestos.push([x0, y0, x1, y1]); quedan.add(i);
+        cartel(i); puestos.push([x0, y0, x1, y1]); quedan.add(i);
       }
       for (const i of [...carteles.keys()]) if (!quedan.has(i)) soltarCartel(i);
       enOrden = [...quedan];
