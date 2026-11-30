@@ -17,7 +17,7 @@ function pintar(geo, col, m) {
 const T = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);
 
 // sombras: false = la multitud no proyecta sombra (el pase de sombras vuelve a dibujar cada instancia: es lo más caro).
-export function crearMultitud(escena, n, { movil = false, skins = [], sombras = true, seg: segPedido } = {}) {
+export function crearMultitud(escena, n, { movil = false, skins = [], sombras = true, seg: segPedido, renderer = null } = {}) {
   const seg = segPedido ?? (movil ? 6 : 10);
   const cuerpoGeo = mergeGeometries([
     pintar(new THREE.CapsuleGeometry(0.24, 0.42, 3, seg), PAL.blanco, T(0, 1.17, 0)),
@@ -136,19 +136,10 @@ export function crearMultitud(escena, n, { movil = false, skins = [], sombras = 
   const esFrijol = (i) => skins[i]?.skin === 'frijol';
   const ocultaVisor = (i) => skins[i]?.skin === 'marciano' || skins[i]?.skin === 'pelo-puntas';
 
-  // ---------- lejos: una figura de ~150 triángulos (cuerpo + casco + cinturón de color) en vez de ~1.900 ----------
-  const lejosGeo = mergeGeometries([
-    pintar(new THREE.CapsuleGeometry(0.24, 0.9, 1, 6), PAL.blanco, T(0, 1.0, 0)),
-    pintar(new THREE.SphereGeometry(0.21, 6, 4), PAL.blanco, T(0, 1.66, 0)),
-    pintar(new THREE.BoxGeometry(0.42, 0.5, 0.22), '#D9D6CF', T(0, 1.2, -0.25)),
-  ]);
-  const lejos = im(lejosGeo, blanco, n, false);
-  const lejosAcento = im(new THREE.CylinderGeometry(0.27, 0.27, 0.16, 6).translate(0, 1.0, 0), color, n, false);
-  todas.push(lejos, lejosAcento);
 
   // ---------- colores por astronauta (las instancias se reordenan cada cuadro: el color va con el slot) ----------
   const colores = Array.from({ length: n }, () => new THREE.Color('#ffffff'));
-  for (const m of [acento, guantes, lejosAcento]) m.setColorAt(0, c.set('#ffffff'));
+  for (const m of [acento, guantes]) m.setColorAt(0, c.set('#ffffff'));
   const pintarAcento = (i, hex) => { colores[i].set(hex); };
 
   const raiz = new THREE.Matrix4(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(),
@@ -158,6 +149,95 @@ export function crearMultitud(escena, n, { movil = false, skins = [], sombras = 
   const L = new THREE.Matrix4();
   const pose = (base, rx, rz) => { e.set(rx, 0, rz); L.makeRotationFromEuler(e); return M.multiplyMatrices(raiz, base).multiply(L); };
 
+  // ---------- impostores: de lejos, una «foto» del astronauta real (2 triángulos) en vez de geometría ----------
+  // Al cargar se fotografía el astronauta completo desde 8 ángulos a un atlas (y una máscara de las piezas de
+  // color). Cada lejano es un rectángulo que mira a la cámara y elige la foto según hacia dónde camina:
+  // se ve el traje, el visor y su color de verdad, a una fracción del costo.
+  const VISTAS = 8, FW = movil ? 96 : 128, FH = Math.round(FW * 1.95), IW = 1.1, IH = IW * 1.95;
+  const atlas = new THREE.WebGLRenderTarget(FW * VISTAS, FH), mascara = atlas.clone();
+  for (const t of [atlas.texture, mascara.texture]) { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; }
+  if (renderer) {
+    const foto = new THREE.Scene(), modelo = new THREE.Group(); foto.add(modelo);
+    const blancoB = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5 });
+    const parte = (geo, mat, base, rx = 0, rz = 0) => {
+      const m = new THREE.Mesh(geo, mat); e.set(rx, 0, rz);
+      m.applyMatrix4(new THREE.Matrix4().multiplyMatrices(base, new THREE.Matrix4().makeRotationFromEuler(e))); modelo.add(m); return m;
+    };
+    const id = new THREE.Matrix4();
+    const coloreadas = [parte(acentoGeo, blancoB, id), parte(guanteGeo, blancoB, HOMBRO[0], 0.05, -0.12), parte(guanteGeo, blancoB, HOMBRO[1], -0.05, 0.12)];
+    parte(cuerpoGeo, blanco, id); parte(visorGeo, visorMat, id);
+    parte(piernaGeo, blanco, HIP[0], 0.12); parte(piernaGeo, blanco, HIP[1], -0.12);
+    parte(brazoGeo, plano, HOMBRO[0], 0.05, -0.12); parte(brazoGeo, plano, HOMBRO[1], -0.05, 0.12);
+    foto.add(new THREE.HemisphereLight('#fff6ea', '#7a4a32', 1.6));
+    const sol = new THREE.DirectionalLight('#ffffff', 2.2); foto.add(sol);
+    const cam = new THREE.OrthographicCamera(-IW / 2, IW / 2, IH / 2, -IH / 2, 0.1, 20);
+    const negro = new THREE.MeshBasicMaterial({ color: '#000000' }), blancoPuro = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+    const antes = { rt: renderer.getRenderTarget(), color: renderer.getClearColor(new THREE.Color()), alfa: renderer.getClearAlpha(), sombras: renderer.shadowMap.enabled };
+    renderer.shadowMap.enabled = false;
+    const sacar = (rt) => {
+      for (let k = 0; k < VISTAS; k++) {
+        const a = k / VISTAS * Math.PI * 2;
+        cam.position.set(Math.sin(a) * 6, IH / 2, Math.cos(a) * 6); cam.lookAt(0, IH / 2, 0);
+        sol.position.set(Math.sin(a + 0.6) * 4, 6, Math.cos(a + 0.6) * 4);
+        rt.viewport.set(k * FW, 0, FW, FH); rt.scissor.set(k * FW, 0, FW, FH); rt.scissorTest = true;
+        renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(foto, cam);
+      }
+    };
+    sacar(atlas);
+    const originales = modelo.children.map((m) => m.material);
+    modelo.children.forEach((m) => { m.material = coloreadas.includes(m) ? blancoPuro : negro; });
+    sacar(mascara);
+    modelo.children.forEach((m, k) => { m.material = originales[k]; });
+    renderer.setRenderTarget(antes.rt); renderer.setClearColor(antes.color, antes.alfa); renderer.shadowMap.enabled = antes.sombras;
+  }
+  const impMat = new THREE.ShaderMaterial({
+    fog: true,
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uAtlas: { value: null }, uMascara: { value: null }, uLuz: { value: 1 } }]),
+    vertexShader: /* glsl */ `
+      #include <common>
+      #include <fog_pars_vertex>
+      varying vec2 vUv; varying vec3 vCol;
+      void main() {
+        vec4 c = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+        vec3 f = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz;
+        vec2 d = cameraPosition.xz - c.xz;
+        float rel = atan(d.x, d.y) - atan(f.x, f.z);
+        float k = mod(floor(rel / (6.2831853 / ${VISTAS}.0) + 0.5), ${VISTAS}.0);
+        vUv = vec2((k + uv.x) / ${VISTAS}.0, uv.y);
+        #ifdef USE_INSTANCING_COLOR
+          vCol = instanceColor;
+        #else
+          vCol = vec3(1.0);
+        #endif
+        vec3 derecha = normalize(vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]));
+        vec4 mvPosition = viewMatrix * vec4(c.xyz + derecha * position.x + vec3(0.0, position.y, 0.0), 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uAtlas;
+      uniform sampler2D uMascara;
+      uniform float uLuz;
+      varying vec2 vUv; varying vec3 vCol;
+      #include <common>
+      #include <fog_pars_fragment>
+      void main() {
+        vec4 t = texture2D(uAtlas, vUv);
+        if (t.a < 0.45) discard;
+        float m = texture2D(uMascara, vUv).r;
+        gl_FragColor = vec4(mix(t.rgb, t.rgb * vCol, m) * uLuz, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }`,
+  });
+  impMat.uniforms.uAtlas.value = atlas.texture; impMat.uniforms.uMascara.value = mascara.texture;
+  const impostor = im(new THREE.PlaneGeometry(IW, IH).translate(0, IH / 2 - 0.02, 0), impMat, n, false);
+  impostor.setColorAt(0, c.set('#ffffff'));
+  todas.push(impostor);
+  // de noche el atlas (hecho con luz de día) se oscurece junto con la escena
+  const luz = (k) => { impMat.uniforms.uLuz.value = k; };
+
   // Compactación: cada cuadro solo se escriben los astronautas visibles, uno tras otro desde el slot 0, y
   // mesh.count = cuántos hay. La GPU no procesa a los que quedan fuera de cámara o adentro (antes se los ponía
   // con escala 0 y sus vértices se calculaban igual: con 1.256 eran ~2,4 M de triángulos por cuadro).
@@ -166,7 +246,7 @@ export function crearMultitud(escena, n, { movil = false, skins = [], sombras = 
   const put = (m, mat) => { m.setMatrixAt(sig(m), mat); };
   const putC = (m, mat, col) => { const k = sig(m); m.setMatrixAt(k, mat); if (col) m.setColorAt(k, col); };
   const frustum = new THREE.Frustum(), esfera = new THREE.Sphere(new THREE.Vector3(), 1.3), PV = new THREE.Matrix4();
-  const LOD = movil ? 24 : 40; // m: más allá, la figura simple
+  const LOD = movil ? 24 : 40; // m: más allá, el impostor (la foto)
   const MEDIO = movil ? 12 : 22; // m: entre MEDIO y LOD, traje completo sin brazos ni piernas (~60 % menos triángulos)
 
   function empezar(camara) {
@@ -181,7 +261,7 @@ export function crearMultitud(escena, n, { movil = false, skins = [], sombras = 
     if (!frustum.intersectsSphere(esfera)) return;
     q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, a.yaw);
     p.set(a.x, a.y, a.z); raiz.compose(p, q, uno);
-    if (dist > LOD) { put(lejos, raiz); putC(lejosAcento, raiz, colores[i]); return; }
+    if (dist > LOD) { putC(impostor, raiz, colores[i]); return; }
     if (a.cargando) put(cajas, raiz);
     const r = ranura.get(i);
     const s = Math.sin(a.paso * Math.PI * 2) * 0.55 * a.andar;
@@ -216,5 +296,5 @@ export function crearMultitud(escena, n, { movil = false, skins = [], sombras = 
     }
   }
 
-  return { mallas: todas, cuerpo, empezar, poner, listo, pintarAcento };
+  return { mallas: todas, cuerpo, empezar, poner, listo, pintarAcento, luz };
 }

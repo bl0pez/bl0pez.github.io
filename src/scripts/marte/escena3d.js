@@ -51,7 +51,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   const camara = new THREE.PerspectiveCamera(50, 1, 0.3, 2600);
 
   // ---------- mundo ----------
-  const { suelo } = terreno(escena, { seg: bajo ? 140 : movil ? 200 : 300, piedras: bajo ? 300 : movil ? 600 : 1100 });
+  const { suelo } = terreno(escena, { seg: bajo ? 100 : movil ? 130 : 300, piedras: bajo ? 300 : movil ? 600 : 1100 });
   const modelos = estado.modelos || {};
   pieza(escena, 'cohete', suelo, { modelos });
   pieza(escena, 'rover', suelo, { modelos });
@@ -79,7 +79,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   const lista = estado.astronautas.slice();
   const extra = Math.min(800, Number(new URLSearchParams(location.search).get('multitud')) || 0); // prueba de carga
   for (let k = 0; k < extra; k++) lista.push({ at: `prueba_${k + 1}`, rol: ['constructor', 'carga', 'tecnico', 'explorador'][k % 4], color: ['#2EC4B6', '#FFD23F', '#8E7DFF', '#4CC9F0', '#FF5D8F', '#9BE564'][k % 6], llegada: estado.dia, prueba: true });
-  const multitud = crearMultitud(escena, lista.length, { movil: movil || bajo, sombras: !bajo && !movil, skins: lista.map((a) => (a.skin || a.accesorios ? { skin: a.skin, color: a.color, accesorios: a.accesorios } : null)) });
+  const multitud = crearMultitud(escena, lista.length, { renderer, movil: movil || bajo, sombras: !bajo && !movil, skins: lista.map((a) => (a.skin || a.accesorios ? { skin: a.skin, color: a.color, accesorios: a.accesorios } : null)) });
   lista.forEach((a, i) => multitud.pintarAcento(i, a.color));
 
   // ---------- el gentío: los habitantes sin ＠ conocido («por identificar», #0253…), con su propia IA barata ----------
@@ -88,7 +88,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   const nAnon = Math.min(sinCartel, bajo ? 350 : movil ? 650 : 1100);
   const gentio = nAnon > 0 ? crearGentio(nAnon, { dia: estado.dia, estacion: est, completadas, cohetes: estado.cohetes || 1, numero0: conCartel + 1 }) : null;
   // el gentío no proyecta sombra (son cientos: duplicaría su costo) y usa la geometría liviana
-  const multitudAnon = gentio ? crearMultitud(escena, nAnon, { movil: true, sombras: false, seg: bajo ? 5 : 6 }) : null;
+  const multitudAnon = gentio ? crearMultitud(escena, nAnon, { renderer, movil: true, sombras: false, seg: bajo ? 5 : 6 }) : null;
   const colorAnon = Array.from({ length: nAnon }, (_, i) => PAL.acentos[Math.floor(rng(i * 13 + 5)() * PAL.acentos.length)]);
   colorAnon.forEach((c, i) => multitudAnon.pintarAcento(i, c));
   const estAnon = { x: 0, y: 0, z: 0, yaw: 0, visible: true, paso: 0, andar: 0, trabajo: 0, saludo: 0, cargando: false };
@@ -349,6 +349,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
     controles.getTarget(centro);
     const noche = cielo.actualizar(h.fase, dt, centro, tormenta);
     LUZ.emissiveIntensity = 0.8 + noche * 2.2;
+    multitud.luz(1 - noche * 0.78); multitudAnon?.luz(1 - noche * 0.78);
 
     { const ti = performance.now(); ia.actualizar(dt, noche, tormenta, camara.position); ms.ia += (performance.now() - ti - ms.ia) * 0.05; }
     // vista del planeta: la colonia sigue viviendo (IA) pero no se dibuja
@@ -447,7 +448,9 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
       nave.userData.brillo.scale.setScalar(Math.max(9, dn / 16));
     } else nave.visible = false;
 
-    if (!renderer.shadowMap.autoUpdate) renderer.shadowMap.needsUpdate = cuadro % 2 === 0;
+    // en celular la multitud no proyecta sombra: solo los edificios (quietos) y el Sol, que se mueve lento.
+    // El mapa de sombras se rehace 1 vez por segundo y no en cada cuadro (era otro dibujo entero de la escena).
+    if (!renderer.shadowMap.autoUpdate) renderer.shadowMap.needsUpdate = cuadro % (sombrasMultitud && !movil ? 2 : 30) === 0;
     if (compositor) compositor.render(dt); else renderer.render(escena, camara);
 
     // calidad adaptable: si va lento, bajar postproceso y resolución
@@ -474,7 +477,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
     agentes: ia.agentes,
     seleccionar, soltar, verBase, verPlaneta, verColonia, modo: () => modo,
     altitudKm: () => (modo === 'planeta' ? Math.round(vista.altitud()) : null),
-    _vista: () => vista, // para revisar desde la consola
+    _vista: () => vista, _escena: () => escena, _renderer: () => renderer, // para revisar desde la consola
     tarea: (i) => { if (esAnon(i)) return gentio.tarea(i - N); const a = ia.agentes[i]; return a.dentro ? `Descansando en ${ia.mundo.dondeDuermen}` : a.tarea || 'En la base'; },
     // los «por identificar»: número de astronauta y color de acento
     anon: (i) => (esAnon(i) ? { numero: gentio.numero(i - N), color: colorAnon[i - N] } : null),
