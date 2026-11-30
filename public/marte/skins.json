@@ -1,7 +1,7 @@
 {
   "$comment": "Skins de Vamos a Marte. catalogo = lo que la escena sabe dibujar; asignadas = quién lleva qué; pendientes = pedidos aprobados que todavía no se dibujan (súmalos al catálogo en otro día). Solo el @ público.",
   "version": 1,
-  "actualizado": "2026-11-29",
+  "actualizado": "2026-11-30",
   "catalogo": {
     "frijol": {
       "nombre": "Tripulante frijol",
@@ -166,6 +166,124 @@
       "accesorios": [
         "bombonas"
       ]
+    },
+    {
+      "at": "@emiliano51835",
+      "skin": "frijol",
+      "color": "#38FEDC",
+      "nombreColor": "cian"
+    },
+    {
+      "at": "@teo_gllss",
+      "skin": "frijol",
+      "color": "#C51111",
+      "nombreColor": "rojo"
+    },
+    {
+      "at": "@gta_ronaldo",
+      "skin": "frijol",
+      "color": "#50EF39",
+      "nombreColor": "lima"
+    },
+    {
+      "at": "@escalonx_",
+      "skin": "frijol",
+      "color": "#3F474E",
+      "nombreColor": "negro"
+    },
+    {
+      "at": "@victorsuarezguedes",
+      "skin": "frijol",
+      "color": "#EE54BB",
+      "nombreColor": "rosa"
+    },
+    {
+      "at": "@ibarra_fzx",
+      "skin": "frijol",
+      "color": "#F07D0D",
+      "nombreColor": "naranja"
+    },
+    {
+      "at": "@estrella-if6lx",
+      "skin": "frijol",
+      "color": "#6B2FBB",
+      "nombreColor": "morado"
+    },
+    {
+      "at": "@itz.exqlzzx",
+      "accesorios": [
+        "llave"
+      ]
+    },
+    {
+      "at": "@j7nth6",
+      "accesorios": [
+        "llave"
+      ]
+    },
+    {
+      "at": "@abelito_eryx",
+      "accesorios": [
+        "llave"
+      ]
+    },
+    {
+      "at": "@david_heredia18",
+      "accesorios": [
+        "llave"
+      ]
+    },
+    {
+      "at": "@gero.mk_13",
+      "accesorios": [
+        "casco"
+      ]
+    },
+    {
+      "at": "@toc_lopez",
+      "accesorios": [
+        "casco"
+      ]
+    },
+    {
+      "at": "@feliprivv76",
+      "accesorios": [
+        "casco"
+      ]
+    },
+    {
+      "at": "@_221754mts",
+      "accesorios": [
+        "casco"
+      ]
+    },
+    {
+      "at": "@m.ochristopher",
+      "skin": "pelo-puntas"
+    },
+    {
+      "at": "@angelmedranoortiz",
+      "skin": "pelo-puntas"
+    },
+    {
+      "at": "@dxvidx777",
+      "skin": "marciano"
+    },
+    {
+      "at": "@annibal_gg",
+      "skin": "marciano"
+    },
+    {
+      "at": "@flor24471",
+      "skin": "marciano"
+    },
+    {
+      "at": "@calebz_zzx",
+      "skin": "marciano"
+    },
+    {
+      "at": "@sleep_m_asp",
+      "skin": "marciano"
     }
   ],
   "pendientes": [
@@ -224,6 +342,178 @@
     {
       "at": "@dibujos_de_anime_0602",
       "pide": "Traje negro"
+    },
+    {
+      "at": "@eric.51813176",
+      "pide": "Pelo de Vegeta"
+    },
+    {
+      "at": "@samuel_.nrx",
+      "pide": "Pelo de Vegeta"
+    },
+    {
+      "at": "@mxx_.alx",
+      "pide": "Pelo de Vegeta"
+    },
+    {
+      "at": "@ubaldo12978",
+      "pide": "Pelo de Vegeta"
+    },
+    {
+      "at": "@alex_101422",
+      "pide": "Pelo de Vegeta"
+    },
+    {
+      "at": "@metal_612",
+      "pide": "Traje arácnido rojo y azul"
+    },
+    {
+      "at": "@djocorpsdecide",
+      "pide": "Traje arácnido rojo y azul"
+    },
+    {
+      "at": "@alxnsx1",
+      "pide": "Traje arácnido rojo y azul"
+    },
+    {
+      "at": "@mdtzssj",
+      "pide": "Traje arácnido rojo y azul"
+    },
+    {
+      "at": "@leon.shishi",
+      "pide": "Traje arácnido rojo y azul"
+    },
+    {
+      "at": "@portgas_d_pansho",
+      "pide": "Traje de murciélago con capa"
+    },
+    {
+      "at": "@35hccc",
+      "pide": "Traje de murciélago con capa"
+    },
+    {
+      "at": "@antonio_ez__",
+      "pide": "Traje de murciélago con capa"
+    },
+    {
+      "at": "@gabo_.gf",
+      "pide": "Traje de murciélago con capa"
+    },
+    {
+      "at": "@uri_80mm",
+      "pide": "Chaleco de tienda"
+    },
+    {
+      "at": "@matias80884",
+      "pide": "Chaleco de tienda"
+    },
+    {
+      "at": "@yerry9634",
+      "pide": "Chaleco de tienda"
+    },
+    {
+      "at": "@vls_cris",
+      "pide": "Chaleco de tienda"
+    },
+    {
+      "at": "@chrism5979",
+      "pide": "Chaleco de tienda"
+    },
+    {
+      "at": "@pty_dante_",
+      "pide": "Chaleco de tienda"
+    },
+    {
+      "at": "@victor108452",
+      "pide": "Chaleco de tienda"
+    },
+    {
+      "at": "@maxim_iliano3174",
+      "pide": "Chaleco de tienda"
+    },
+    {
+      "at": "@amir_riverak",
+      "pide": "Chaleco de tienda"
+    },
+    {
+      "at": "@edrian.tobon",
+      "pide": "Minion"
+    },
+    {
+      "at": "@rxl_oliver",
+      "pide": "Minion"
+    },
+    {
+      "at": "@facu_quirooz",
+      "pide": "Minion"
+    },
+    {
+      "at": "@aeme.638",
+      "pide": "Dinosaurio"
+    },
+    {
+      "at": "@alexander201422",
+      "pide": "Dinosaurio"
+    },
+    {
+      "at": "@diemergg",
+      "pide": "Dinosaurio"
+    },
+    {
+      "at": "@vicentebarrera60",
+      "pide": "Dinosaurio"
+    },
+    {
+      "at": "@whois_ger14",
+      "pide": "Capa azul"
+    },
+    {
+      "at": "@angel_15_10_2013",
+      "pide": "Capa azul"
+    },
+    {
+      "at": "@ict_jerxmy76",
+      "pide": "Camiseta n.º 7"
+    },
+    {
+      "at": "@ofxz.axz",
+      "pide": "Camiseta n.º 7"
+    },
+    {
+      "at": "@guill_ermo2830",
+      "pide": "Camiseta n.º 7"
+    },
+    {
+      "at": "@erick201429",
+      "pide": "Camiseta n.º 10"
+    },
+    {
+      "at": "@_joako.hdz",
+      "pide": "Camiseta n.º 10"
+    },
+    {
+      "at": "@josefilibertocuellarhuereca",
+      "pide": "Sombrero de paja"
+    },
+    {
+      "at": "@marizzag04",
+      "pide": "Mascota: perro"
+    },
+    {
+      "at": "@gabrieel.yzx",
+      "pide": "Mascota: caniche"
+    },
+    {
+      "at": "@wfitoofisial",
+      "pide": "Mascota: perro robot"
+    },
+    {
+      "at": "@eldi.n1689",
+      "pide": "Mascota: gato"
+    },
+    {
+      "at": "@saradarckxx",
+      "pide": "Mascota: gato"
     }
   ]
 }
