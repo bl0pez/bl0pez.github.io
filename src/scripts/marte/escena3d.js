@@ -5,7 +5,8 @@ import CameraControls from 'camera-controls';
 import { gsap } from 'gsap';
 import { Text } from 'troika-three-text'; // solo para el cartel del próximo cohete
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, VignetteEffect, ToneMappingEffect, ToneMappingMode } from 'postprocessing';
-import { terreno, pieza, pila, LUZ, SITIOS, PAL, rng } from './mundo.js';
+import { terreno, pieza, pila, crearBarrio, LUZ, SITIOS, PAL, rng } from './mundo.js';
+import { crearMonumento } from './monumento.js';
 import { crearCielo, dirSol } from './cielo.js';
 import { crearMultitud } from './multitud.js';
 import { crearIA } from './ia.js';
@@ -58,12 +59,20 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   pila(escena, suelo);
   const completadas = (estado.completadas || []).filter((id) => SITIOS[id]);
   const hechas = {};
-  for (const id of completadas) if (id !== estado.estacion.id) hechas[id] = pieza(escena, id, suelo, { modelos, ...(id === 'refugio' ? { piezas: 20, meta: 20 } : {}) });
+  const especialesD4 = new Set(['barrio', 'oxxo', 'monumento']);
+  for (const id of completadas) if (id !== estado.estacion.id && !especialesD4.has(id)) hechas[id] = pieza(escena, id, suelo, { modelos, ...(id === 'refugio' ? { piezas: 20, meta: 20 } : {}) });
   const est = estado.estacion;
   const obra = pieza(escena, est.id, suelo, { modelos, avance: Math.min(1, est.piezas / est.meta), piezas: est.piezas, meta: est.meta });
   // cohetes que llegaron hoy (en la Emergencia fueron 3: el original ya estaba, se suman 2)
   const llegados = Math.max(0, Math.min(2, (estado.cohetes || 1) - 1));
   const cohetesNuevos = ['cohete2', 'cohete3'].slice(0, llegados).map((id) => pieza(escena, id, suelo, { modelos }).grupo);
+  // Día 4: Barrio Domo (InstancedMesh), Oxxo en la esquina y Monumento a los Pioneros en la loma
+  const hayDia4 = (estado.dia ?? 1) >= 4;
+  const barrio = hayDia4 ? crearBarrio(escena, suelo, { habitantes: estado.habitantes ?? estado.astronautas.length, bajo, movil }) : null;
+  const oxxoObj = hayDia4 ? pieza(escena, 'oxxo', suelo, { modelos }).grupo : null;
+  const monumento = hayDia4 ? crearMonumento(escena, suelo, { bajo, movil }) : null;
+  if (oxxoObj) oxxoObj.updateMatrixWorld(true);
+  const oxxoBox = oxxoObj ? new THREE.Box3().setFromObject(oxxoObj).expandByScalar(0.55) : null;
 
   // huerto junto al refugio (lo cuida quien llegó de agricultor): brotes en surcos
   {
@@ -186,9 +195,9 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
 
   // ---------- cámara ----------
   const controles = new CameraControls(camara, renderer.domElement);
-  controles.minDistance = 3; controles.maxDistance = 150; controles.maxPolarAngle = 1.48; controles.minPolarAngle = 0.15;
+  controles.minDistance = 1.4; controles.maxDistance = 150; controles.maxPolarAngle = 1.48; controles.minPolarAngle = 0.15;
   controles.smoothTime = 0.3; controles.draggingSmoothTime = 0.12; controles.dollyToCursor = true;
-  controles.setBoundary(new THREE.Box3(new THREE.Vector3(-90, -10, -110), new THREE.Vector3(90, 40, 70)));
+  controles.setBoundary(new THREE.Box3(new THREE.Vector3(-125, -10, -115), new THREE.Vector3(145, 50, 85)));
   controles.mouseButtons.wheel = CameraControls.ACTION.DOLLY;
   controles.touches.two = CameraControls.ACTION.TOUCH_DOLLY_TRUCK;
   const vertical = () => contenedor.clientHeight > contenedor.clientWidth;
@@ -246,6 +255,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   function seleccionar(i, { volar = true } = {}) {
     if (elegido !== i) llamar(elegido, false);
     if (modo === 'planeta') verColonia();
+    monumento?.limpiarResaltado();
     elegido = i; seguir = true; llamar(i, true); recalcular = true;
     if (!volar) return;
     tween?.kill();
@@ -265,7 +275,31 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
       onComplete: () => { tween = null; },
     });
   }
-  function soltar() { if (modo === 'planeta') return; llamar(elegido, false); elegido = -1; seguir = false; tween?.kill(); tween = null; controles.setFocalOffset(0, 0, 0, !reducido); }
+  function volarA(camFin, objFin, { focalY = 0, dur = 1.7 } = {}) {
+    if (modo === 'planeta') verColonia();
+    llamar(elegido, false); elegido = -1; seguir = false; recalcular = true;
+    tween?.kill();
+    controles.getTarget(desde); controles.getPosition(desdeCam);
+    controles.setFocalOffset(0, focalY, 0, !reducido);
+    const ida = { k: 0 };
+    tween = gsap.to(ida, {
+      k: 1, duration: reducido ? 0 : dur, ease: 'power3.inOut',
+      onUpdate: () => {
+        const t = desde.clone().lerp(objFin, ida.k), c = desdeCam.clone().lerp(camFin, ida.k);
+        controles.setLookAt(c.x, c.y, c.z, t.x, t.y, t.z, false);
+      },
+      onComplete: () => { tween = null; },
+    });
+  }
+  function enfocarMonumento(at) {
+    if (!monumento) return false;
+    monumento.grupo.visible = true;
+    const res = monumento.buscarPosicion(at, { vertical: vertical() });
+    if (!res) return false;
+    volarA(res.cam, res.pos, { focalY: vertical() ? -0.35 : 0, dur: 1.8 });
+    return true;
+  }
+  function soltar() { if (modo === 'planeta') return; llamar(elegido, false); elegido = -1; seguir = false; tween?.kill(); tween = null; monumento?.limpiarResaltado(); controles.setFocalOffset(0, 0, 0, !reducido); }
   function verBase() { if (modo === 'planeta') verColonia(); soltar(); planoGeneral(true); }
 
   // ---------- escalas: la colonia (metros) y el planeta entero (km, escena aparte) ----------
@@ -307,24 +341,47 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
     }
     return mejor;
   }
-  let abajo = null, pasando = -1, ultimoPaso = 0, recalcular = true;
+  let abajo = null, pasando = -1, pasandoSitio = null, ultimoPaso = 0, recalcular = true;
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  function sobreOxxo(cx, cy) {
+    if (!oxxoBox || !oxxoObj?.visible) return false;
+    const r = renderer.domElement.getBoundingClientRect();
+    ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camara);
+    return ray.ray.intersectsBox(oxxoBox);
+  }
   document.fonts?.ready.then(remedir);
-  renderer.domElement.addEventListener('pointerdown', (e) => { abajo = { x: e.clientX, y: e.clientY, t: performance.now() }; if (pasando >= 0) { pasando = -1; alPasar?.(-1); } });
-  renderer.domElement.addEventListener('wheel', () => { if (pasando >= 0) { pasando = -1; recalcular = true; alPasar?.(-1); } }, { passive: true });
+  renderer.domElement.addEventListener('pointerdown', (e) => { abajo = { x: e.clientX, y: e.clientY, t: performance.now() }; if (pasando >= 0 || pasandoSitio) { pasando = -1; pasandoSitio = null; alPasar?.(-1); } });
+  renderer.domElement.addEventListener('wheel', () => { if (pasando >= 0 || pasandoSitio) { pasando = -1; pasandoSitio = null; recalcular = true; alPasar?.(-1); } }, { passive: true });
   renderer.domElement.addEventListener('pointerup', (e) => {
     if (!abajo || Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > 8 || performance.now() - abajo.t > 500) return;
     const mejor = elegirEn(e.clientX, e.clientY, movil || e.pointerType === 'touch' ? 42 : 30);
-    if (mejor >= 0) { seleccionar(mejor); alElegir?.(mejor); }
+    if (mejor >= 0) { seleccionar(mejor); alElegir?.(mejor); return; }
+    if (sobreOxxo(e.clientX, e.clientY)) {
+      const s = SITIOS.oxxo, y0 = suelo(s.x, s.z);
+      volarA(new THREE.Vector3(s.x - 10.5, y0 + 3.8, s.z + 3.2), new THREE.Vector3(s.x, y0 + 1.5, s.z), { dur: 1.5 });
+      alPasar?.({ sitio: 'oxxo' }, e.clientX, e.clientY);
+    }
   });
-  // mouse encima: mini ficha (foto, ＠, skin, oficio) sin mover la cámara
+  // mouse encima: mini ficha (foto, ＠, skin, oficio) o cartel del Oxxo sin mover la cámara
   renderer.domElement.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse' || e.buttons) return;
     const ahora = performance.now(); if (ahora - ultimoPaso < 70) return; ultimoPaso = ahora;
     const i = elegirEn(e.clientX, e.clientY, 22);
-    if (i !== pasando) { pasando = i; renderer.domElement.style.cursor = i >= 0 ? 'pointer' : ''; recalcular = true; }
-    alPasar?.(i, e.clientX, e.clientY);
+    if (i >= 0) {
+      if (i !== pasando || pasandoSitio) { pasando = i; pasandoSitio = null; renderer.domElement.style.cursor = 'pointer'; recalcular = true; }
+      alPasar?.(i, e.clientX, e.clientY);
+      return;
+    }
+    if (sobreOxxo(e.clientX, e.clientY)) {
+      if (pasando >= 0) { pasando = -1; recalcular = true; }
+      if (pasandoSitio !== 'oxxo') { pasandoSitio = 'oxxo'; renderer.domElement.style.cursor = 'pointer'; }
+      alPasar?.({ sitio: 'oxxo' }, e.clientX, e.clientY);
+      return;
+    }
+    if (pasando >= 0 || pasandoSitio) { pasando = -1; pasandoSitio = null; renderer.domElement.style.cursor = ''; recalcular = true; alPasar?.(-1); }
   });
-  renderer.domElement.addEventListener('pointerleave', () => { if (pasando >= 0) { pasando = -1; recalcular = true; alPasar?.(-1); } });
+  renderer.domElement.addEventListener('pointerleave', () => { if (pasando >= 0 || pasandoSitio) { pasando = -1; pasandoSitio = null; recalcular = true; alPasar?.(-1); } });
 
   const visibleEnDia = (i) => (lista[i].llegada ?? 1) <= diaVisible;
 
@@ -358,8 +415,9 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
     if (seguir && elegido >= 0 && !tween) { posDe(elegido, objetivo); controles.moveTo(objetivo.x, objetivo.y, objetivo.z, true); }
     controles.update(dt);
     // que la cámara no se meta bajo el suelo
-    const cp = camara.position, piso = suelo(cp.x, cp.z) + 1.2;
+    const cp = camara.position, piso = suelo(cp.x, cp.z) + 0.65;
     if (cp.y < piso) { controles.getPosition(v); controles.setPosition(v.x, piso + 0.01, v.z, false); }
+    monumento?.actualizar(camara, t);
 
     const t0 = performance.now();
     // astronautas con ＠ (yuka)
@@ -476,6 +534,9 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   return {
     agentes: ia.agentes,
     seleccionar, soltar, verBase, verPlaneta, verColonia, modo: () => modo,
+    cargarMonumento: (datos) => monumento?.cargarDatos(datos),
+    enfocarMonumento,
+    limpiarMonumento: () => monumento?.limpiarResaltado(),
     altitudKm: () => (modo === 'planeta' ? Math.round(vista.altitud()) : null),
     _vista: () => vista, _escena: () => escena, _renderer: () => renderer, // para revisar desde la consola
     tarea: (i) => { if (esAnon(i)) return gentio.tarea(i - N); const a = ia.agentes[i]; return a.dentro ? `Descansando en ${ia.mundo.dondeDuermen}` : a.tarea || 'En la base'; },
@@ -490,6 +551,10 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
       if (!obra.mostrar) obra.grupo.visible = hoy;
       if (hechas.refugio?.mostrar) hechas.refugio.mostrar(hoy || h.piezas == null || (h.estacion && h.estacion !== 'Refugio') ? 20 : h.piezas);
       for (const g of cohetesNuevos) g.visible = hoy;
+      const verD4 = h.dia >= 4;
+      if (barrio) barrio.grupo.visible = verD4;
+      if (oxxoObj) oxxoObj.visible = verD4;
+      if (monumento) monumento.grupo.visible = verD4;
       anonVisibles = hoy; recalcular = true;
     },
     nave(segundos) { naveFaltan = segundos; },

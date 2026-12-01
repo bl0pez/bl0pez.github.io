@@ -61,6 +61,7 @@ function ventana(p, w, h, d, x, y, z) { const m = new THREE.Mesh(new THREE.BoxGe
 
 // ---------- terreno (llanura inspirada en Arcadia Planitia) ----------
 const CRATERES = [[-70, -110, 24], [80, -150, 35], [-140, -70, 18], [55, -55, 10], [-45, 32, 6], [120, -35, 14], [-100, -210, 40]];
+const MON_X = -70, MON_Z = -18;
 export function altura(x, z) {
   let h = fbm(x * 0.008, z * 0.008) * 7 + fbm(x * 0.05, z * 0.05) * 1.1 + fbm(x * 0.4, z * 0.4, 3, 3) * 0.12;
   h *= 0.1 + 0.9 * smooth(35, 100, Math.hypot(x, z * 1.3)); // la base está en un llano
@@ -70,6 +71,12 @@ export function altura(x, z) {
   for (const [cx, cz, R] of CRATERES) {
     const d = Math.hypot(x - cx, z - cz) / R;
     if (d < 1.6) h += (d < 1 ? (d * d - 1) * R * 0.22 : 0) + Math.exp(-(((d - 1) / 0.22) ** 2)) * R * 0.09;
+  }
+  // loma suave al borde oeste de la base para el Monumento a los Pioneros (cima plana de 15,5 m de radio)
+  const dm = Math.hypot(x - MON_X, z - MON_Z);
+  if (dm < 42) {
+    const k = 1 - smooth(15.5, 42, dm);
+    h = h * (1 - k) + 7.4 * k;
   }
   return h - 3.5;
 }
@@ -109,7 +116,12 @@ export function terreno(escena, { tam = 700, seg = 260, piedras = 1100 } = {}) {
   const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3();
   for (let i = 0; i < piedras; i++) {
     const x = (rr() - 0.5) * 200, z = -rr() * 200 + 60, k = 0.08 + rr() ** 3 * 0.9;
-    if (Math.abs(x) < 40 && z > -40 && z < 22 && k > 0.25) { M.makeScale(0, 0, 0); im.setMatrixAt(i, M); continue; }
+    if (
+      (Math.abs(x) < 40 && z > -40 && z < 22 && k > 0.25) ||
+      Math.hypot(x - MON_X, z - MON_Z) < 20 ||
+      Math.hypot(x - 45, z - 4) < 9 ||
+      (x > 42 && x < 140 && z > -24 && z < 60 && k > 0.2)
+    ) { M.makeScale(0, 0, 0); im.setMatrixAt(i, M); continue; }
     e.set(rr() * 3, rr() * 3, rr() * 3); q.setFromEuler(e); s.set(k * (1 + rr()), k * 0.7, k * (1 + rr()));
     p.set(x, suelo(x, z) + k * 0.15, z); M.compose(p, q, s); im.setMatrixAt(i, M);
   }
@@ -275,7 +287,14 @@ export const SITIOS = {
   // Emergencia (entre el Día 2 y el Día 3): los dos cohetes extra que trajeron a los 1.250 (fuera de la zona de trabajo, con la multitud alrededor)
   cohete2: { x: -30, z: -56, r: 4.2, giro: 0.5 },
   cohete3: { x: 26, z: -60, r: 4.2, giro: -0.4 },
+  // Día 4: Barrio Domo al este, Oxxo en la esquina y Monumento a los Pioneros en la loma mirando al atardecer
+  barrio: { x: 76, z: 18, r: 24, giro: 0 },
+  oxxo: { x: 45, z: 4, r: 4.8, giro: -Math.PI / 2 },
+  monumento: { x: MON_X, z: MON_Z, r: 15.5, giro: Math.atan2(-0.922, -0.387) },
 };
+
+// Cuadrícula compartida del Barrio Domo (también la usa gentio.js para caminar por las calles).
+export const BARRIO_GRID = { x0: 56, z0: -16, paso: 9.5 };
 
 // Cohete de la Emergencia con el parche de la fuga de oxígeno (lo taparon Fran y Enzo a mitad del viaje).
 function cohete2(g) {
@@ -285,7 +304,216 @@ function cohete2(g) {
   for (const [y, r] of [[-0.25, 0.12], [0.1, -0.1], [0.4, 0.06]]) box(p, 2, 0.16, 0.05, '#D8DCE0', 0, y, 2.3, { metalness: 0.7, roughness: 0.25 }).rotation.z = r;
 }
 
-const PROCEDURALES = { habitat, cohete, rover, energia, oxigeno, agua, invernadero, comunicaciones, cohete2, cohete3: cohete };
+// El Oxxo de Marte (en la esquina del Barrio Domo): una planta roja con franja amarilla, frente de vidrio con
+// luz blanca, estantes, letrero luminoso amarillo solo «24 H», botellas azules de oxígeno y perro salchicha gordito.
+let tex24H = null;
+function textura24H() {
+  if (tex24H) return tex24H;
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#FFD23F'; ctx.fillRect(0, 0, 256, 96);
+  ctx.strokeStyle = '#C81D25'; ctx.lineWidth = 8; ctx.strokeRect(6, 6, 244, 84);
+  ctx.fillStyle = '#1B1410'; ctx.font = '900 58px system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('24 H', 128, 52);
+  tex24H = new THREE.CanvasTexture(cv);
+  tex24H.colorSpace = THREE.SRGBColorSpace;
+  return tex24H;
+}
+
+function oxxo(g) {
+  const ROJO = '#C81D25', AMARILLO = '#FFD23F', PISO = '#6E6A66';
+  // vereda y base
+  box(g, 7.6, 0.24, 6.2, PISO, 0, 0.12, 0.35, { roughness: 0.9 });
+  // piso interior claro y paredes exteriores rojas
+  box(g, 6.1, 0.08, 4.5, '#E6EAEE', 0, 0.26, -0.05, { roughness: 0.6 });
+  box(g, 6.4, 2.7, 0.24, ROJO, 0, 1.59, -2.3);       // fondo
+  box(g, 0.24, 2.7, 4.8, ROJO, -3.08, 1.59, 0);      // izq
+  box(g, 0.24, 2.7, 4.8, ROJO, 3.08, 1.59, 0);       // der
+  box(g, 6.6, 0.28, 5.0, '#8E949B', 0, 3.38, 0);     // techo
+  // zócalo rojo bajo la vitrina (deja espacio de puerta a la izquierda)
+  box(g, 3.8, 0.72, 0.22, ROJO, 1.08, 0.6, 2.3);
+  box(g, 0.72, 0.72, 0.22, ROJO, -2.6, 0.6, 2.3);
+  // franja amarilla superior + remate rojo
+  box(g, 6.8, 0.54, 5.2, AMARILLO, 0, 3.05, 0.08, { roughness: 0.45 });
+  box(g, 6.86, 0.14, 5.26, ROJO, 0, 3.36, 0.08);
+  // marquesina sobre la entrada
+  box(g, 6.8, 0.12, 0.9, ROJO, 0, 2.76, 2.65);
+
+  // luz blanca interior (techo y fondo iluminado, se ve brillante tras el vidrio)
+  const luzBlanca = mat('#FFFFFF', { emissive: '#F4FAFF', emissiveIntensity: 1.9, roughness: 0.2 });
+  for (const x of [-1.6, 0, 1.6]) {
+    const t = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, 3.4), luzBlanca);
+    t.position.set(x, 2.82, -0.1); g.add(t);
+  }
+  const fondoLuz = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 2.4), mat('#F2F7FC', { emissive: '#E8F4FF', emissiveIntensity: 0.75, roughness: 0.5 }));
+  fondoLuz.position.set(0, 1.55, -2.14); g.add(fondoLuz);
+
+  // estantes interiores con mercadería
+  const coloresProd = ['#FF7A1A', '#2EC4B6', '#FFD23F', '#E63946', '#4CC9F0', '#9BE564'];
+  for (const sx of [-1.8, 0.15, 1.9]) {
+    box(g, 1.25, 1.75, 0.45, '#DCE2E8', sx, 1.15, -1.35);
+    for (let f = 0; f < 3; f++) {
+      for (let c = 0; c < 4; c++) {
+        box(g, 0.22, 0.26, 0.24, coloresProd[(f * 4 + c + Math.abs(Math.round(sx * 3))) % coloresProd.length],
+          sx - 0.42 + c * 0.28, 0.72 + f * 0.46, -1.16);
+      }
+    }
+  }
+  // mostrador y vitrina frontal con botellas azules de oxígeno
+  box(g, 3.6, 0.68, 0.55, '#E4E8EC', 1.05, 0.62, 1.85);
+  for (let i = 0; i < 6; i++) {
+    const bx = -0.35 + i * 0.52;
+    cil(g, 0.11, 0.11, 0.56, '#29B6F6', bx, 1.24, 1.86, 12, { emissive: '#1E88E5', emissiveIntensity: 0.3, roughness: 0.25, metalness: 0.25 });
+    esf(g, 0.11, '#29B6F6', bx, 1.52, 1.86, { emissive: '#1E88E5', emissiveIntensity: 0.3, roughness: 0.25 });
+    cil(g, 0.045, 0.05, 0.1, '#EDEBE6', bx, 1.64, 1.86, 8);
+  }
+
+  // frente de vidrio + perfiles de aluminio + puerta
+  const vidrio = new THREE.Mesh(
+    new THREE.BoxGeometry(5.9, 2.38, 0.06),
+    new THREE.MeshStandardMaterial({ color: '#E8F7FF', transparent: true, opacity: 0.26, roughness: 0.06, metalness: 0.18, depthWrite: false })
+  );
+  vidrio.position.set(0, 1.58, 2.32); g.add(vidrio);
+  for (const mx of [-2.95, -2.2, -0.82, 0.95, 2.95]) box(g, 0.07, 2.42, 0.1, PAL.acero, mx, 1.58, 2.33, { metalness: 0.5 });
+  box(g, 1.42, 0.07, 0.1, PAL.acero, -1.51, 2.42, 2.33, { metalness: 0.5 });
+
+  // letrero luminoso amarillo SIN logo ni marca (solo «24 H»)
+  box(g, 1.92, 0.72, 0.16, '#3A2E20', 0, 3.08, 2.66);
+  const t24 = textura24H();
+  const cartel24 = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.82, 0.64),
+    new THREE.MeshStandardMaterial({ map: t24, emissive: '#FFE066', emissiveMap: t24, emissiveIntensity: 1.35, roughness: 0.3 })
+  );
+  cartel24.position.set(0, 3.08, 2.75); g.add(cartel24);
+
+  // perro salchicha gordito con chaleco rojo en la puerta
+  const perro = grupo(g, -0.35, 0.24, 2.95, 0.45);
+  const CAFE = '#6E3B1E', OREJA = '#4A2511', CHALECO = '#D62828';
+  // cuerpo largo y gordito
+  const torso = cil(perro, 0.17, 0.18, 0.56, CAFE, 0, 0.24, 0, 14, { roughness: 0.8 }); torso.rotation.z = Math.PI / 2;
+  esf(perro, 0.17, CAFE, 0.27, 0.24, 0, { roughness: 0.8 });
+  esf(perro, 0.18, CAFE, -0.27, 0.24, 0, { roughness: 0.8 });
+  // chaleco rojo ceñido al torso gordito + ribete amarillo
+  const chal = cil(perro, 0.19, 0.195, 0.32, CHALECO, 0.02, 0.245, 0, 14, { roughness: 0.65 }); chal.rotation.z = Math.PI / 2;
+  const rib = cil(perro, 0.195, 0.198, 0.04, AMARILLO, 0.02, 0.245, 0, 14); rib.rotation.z = Math.PI / 2;
+  // 4 patitas cortitas
+  for (const [px, pz] of [[0.2, 0.09], [0.2, -0.09], [-0.2, 0.09], [-0.2, -0.09]]) cil(perro, 0.042, 0.036, 0.15, CAFE, px, 0.075, pz, 8);
+  // cabeza, hocico, nariz y orejas caídas
+  esf(perro, 0.13, CAFE, 0.42, 0.34, 0, { roughness: 0.8 });
+  const hoc = cil(perro, 0.05, 0.075, 0.18, CAFE, 0.56, 0.31, 0, 10); hoc.rotation.z = Math.PI / 2;
+  esf(perro, 0.03, '#181414', 0.65, 0.31, 0, { roughness: 0.3 });
+  for (const sz of [-1, 1]) {
+    const o = box(perro, 0.09, 0.18, 0.035, OREJA, 0.39, 0.27, sz * 0.125, { roughness: 0.85 });
+    o.rotation.x = sz * 0.22; o.rotation.z = -0.15;
+  }
+  // colita parada
+  const cola = cil(perro, 0.02, 0.035, 0.2, CAFE, -0.45, 0.34, 0, 8); cola.rotation.z = 0.7;
+}
+
+// Barrio Domo: calles claras en cuadrícula + cientos de casas domo con InstancedMesh que se pierden en la niebla.
+export function crearBarrio(escena, suelo, { habitantes = 1000, bajo = false, movil = false } = {}) {
+  const g = new THREE.Group();
+  const meta = Math.max(48, Math.min(bajo ? 180 : movil ? 320 : 620, Math.round(habitantes / 10)));
+  const { x0, z0, paso } = BARRIO_GRID;
+  const rr = rng(404);
+  const casas = [];
+  const filasSet = new Set();
+  const colsMaxPorFila = new Map();
+
+  // Generar lotes en cuadrícula extendiéndose hacia el este (+x) hasta juntar `meta` casas
+  const filas = 10; // z de -16 a +69.5
+  const colsMax = Math.ceil(meta / filas) + 6;
+  const sitioChoca = (x, z) => {
+    if (Math.hypot(x - SITIOS.oxxo.x, z - SITIOS.oxxo.z) < 10.5) return true;
+    for (const id of ['agua', 'energia', 'habitat', 'cohete3']) {
+      const s = SITIOS[id]; if (s && Math.hypot(x - s.x, z - s.z) < s.r + 5) return true;
+    }
+    for (const [cx, cz, R] of CRATERES) if (Math.hypot(x - cx, z - cz) < R * 1.15 + 3) return true;
+    return false;
+  };
+
+  for (let col = 0; col < colsMax && casas.length < meta; col++) {
+    for (let row = 0; row < filas && casas.length < meta; row++) {
+      // ordenando desde el centro de z hacia afuera en cada columna
+      const rIdx = (row % 2 === 0 ? 3 + (row >> 1) : 2 - (row >> 1));
+      const x = x0 + col * paso, z = z0 + rIdx * paso;
+      if (x > 295 || z < -28 || z > 78 || sitioChoca(x, z)) continue;
+      const gira = (rIdx % 2 === 0 ? 0 : Math.PI) + (rr() - 0.5) * 0.08;
+      const esc = 0.94 + rr() * 0.12;
+      casas.push({ x, z, y: suelo(x, z), gira, esc, col, rIdx });
+      filasSet.add(rIdx);
+      colsMaxPorFila.set(rIdx, Math.max(colsMaxPorFila.get(rIdx) ?? -1, col));
+    }
+  }
+
+  const n = casas.length;
+  const segW = bajo ? 10 : movil ? 12 : 16, segH = bajo ? 6 : 8;
+  const imDomo = new THREE.InstancedMesh(new THREE.SphereGeometry(2.25, segW, segH, 0, Math.PI * 2, 0, Math.PI / 2), mat(PAL.blanco, { roughness: 0.55 }), n);
+  const imFranja = new THREE.InstancedMesh(new THREE.CylinderGeometry(2.29, 2.38, 0.55, segW), mat(PAL.naranja, { roughness: 0.5 }), n);
+  const imPuerta = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 1.32, 0.72), mat('#8C929A', { roughness: 0.5, metalness: 0.25 }), n);
+  const geoVent = new THREE.CylinderGeometry(0.4, 0.4, 0.16, 10); geoVent.rotateX(Math.PI / 2);
+  const imVent = new THREE.InstancedMesh(geoVent, LUZ, n);
+
+  const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    const c = casas[i], sc = c.esc;
+    // cúpula blanca
+    e.set(0, c.gira, 0); q.setFromEuler(e); s.setScalar(sc); p.set(c.x, c.y + 0.36 * sc, c.z);
+    M.compose(p, q, s); imDomo.setMatrixAt(i, M);
+    // franja naranja en la base
+    p.set(c.x, c.y + 0.2 * sc, c.z); M.compose(p, q, s); imFranja.setMatrixAt(i, M);
+    // puerta de esclusa orientada hacia la calle
+    p.set(c.x + Math.sin(c.gira) * 2.2 * sc, c.y + 0.64 * sc, c.z + Math.cos(c.gira) * 2.2 * sc);
+    M.compose(p, q, s); imPuerta.setMatrixAt(i, M);
+    // ventana redonda cálida junto a la esclusa sobre la curva del domo
+    const av = c.gira + 0.6;
+    e.set(-0.36, av, 0, 'YXZ'); q.setFromEuler(e);
+    p.set(c.x + Math.sin(av) * 2.06 * sc, c.y + 1.2 * sc, c.z + Math.cos(av) * 2.06 * sc);
+    M.compose(p, q, s); imVent.setMatrixAt(i, M);
+  }
+  for (const im of [imDomo, imFranja, imPuerta]) { im.castShadow = !bajo && !movil; im.receiveShadow = true; }
+  g.add(imDomo, imFranja, imPuerta, imVent);
+
+  // calles claras en cuadrícula (un solo InstancedMesh de tramos pegados al suelo)
+  const tramos = [];
+  const maxCol = Math.max(0, ...casas.map((c) => c.col));
+  // calles horizontales (este-oeste) entre los frentes de filas pares e impares (-2/-1, 0/1, 2/3, 4/5, 6/7)
+  for (let rIdx = -2; rIdx <= 6; rIdx += 2) {
+    const cMax = Math.max(colsMaxPorFila.get(rIdx) ?? -1, colsMaxPorFila.get(rIdx + 1) ?? -1);
+    if (cMax < 0) continue;
+    const zC = z0 + (rIdx + 0.5) * paso;
+    for (let col = 0; col <= cMax; col++) {
+      const xC = x0 + col * paso;
+      if (Math.hypot(xC - SITIOS.oxxo.x, zC - SITIOS.oxxo.z) < 6) continue;
+      tramos.push([xC, zC, paso, 3.0]);
+    }
+  }
+  // avenidas transversales (norte-sur) cada 2 columnas + acceso frente al Oxxo
+  const zMin = z0 - 2.5 * paso, zMax = z0 + 7.5 * paso;
+  for (let col = 0; col <= maxCol + 1; col += 2) {
+    const xA = x0 + (col - 0.5) * paso;
+    for (let z = zMin + paso * 0.5; z < zMax; z += paso) {
+      if (Math.hypot(xA - SITIOS.oxxo.x, z - SITIOS.oxxo.z) < 6) continue;
+      tramos.push([xA, z, 3.2, paso]);
+    }
+  }
+  if (tramos.length) {
+    const imCalle = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.16, 1), mat('#D6B89A', { roughness: 0.92, metalness: 0 }), tramos.length);
+    q.identity();
+    for (let i = 0; i < tramos.length; i++) {
+      const [tx, tz, w, d] = tramos[i];
+      p.set(tx, suelo(tx, tz) - 0.03, tz); s.set(w, 1, d);
+      M.compose(p, q, s); imCalle.setMatrixAt(i, M);
+    }
+    imCalle.receiveShadow = true;
+    g.add(imCalle);
+  }
+  escena.add(g);
+  return { grupo: g, casas: n };
+}
+
+const PROCEDURALES = { habitat, cohete, rover, energia, oxigeno, agua, invernadero, comunicaciones, cohete2, cohete3: cohete, oxxo };
 
 // Punto de cambio para modelos GLB (Tripo + Blender): `modelos` = { id: '/marte/modelos/id.glb' }.
 // El GLB debe venir a escala real (1 unidad = 1 m) con el origen en la base de la pieza.

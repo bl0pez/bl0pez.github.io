@@ -116,7 +116,10 @@
           "oxigeno",
           "agua",
           "invernadero",
-          "comunicaciones"
+          "comunicaciones",
+          "barrio",
+          "oxxo",
+          "monumento"
         ]
       }
     },
@@ -252,7 +255,7 @@
     },
     "modelos": {
       "type": "object",
-      "description": "Opcional: cambia una pieza procedural por un GLB (Tripo + Blender). Clave = pieza (habitat, cohete, rover, refugio, energia, oxigeno, agua, invernadero, comunicaciones), valor = ruta, p. ej. /marte/modelos/cohete.glb. Escala 1 unidad = 1 m, origen en la base.",
+      "description": "Opcional: cambia una pieza procedural por un GLB (Tripo + Blender). Clave = pieza (habitat, cohete, rover, refugio, energia, oxigeno, agua, invernadero, comunicaciones, barrio, oxxo, monumento), valor = ruta, p. ej. /marte/modelos/cohete.glb. Escala 1 unidad = 1 m, origen en la base.",
       "additionalProperties": {
         "type": "string"
       }

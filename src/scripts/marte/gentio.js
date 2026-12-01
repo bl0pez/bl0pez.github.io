@@ -3,11 +3,11 @@
 // astronauta y una rejilla (counting sort) para separarse de los vecinos. Las estructuras son círculos:
 // se empujan hacia afuera y se rodean por la tangente. Todo sale de una semilla (día + número), así que
 // todos los visitantes ven más o menos lo mismo.
-import { SITIOS, hash, rng } from './mundo.js';
+import { SITIOS, BARRIO_GRID, hash, rng } from './mundo.js';
 
 // actividades del día y su peso (la obra de hoy se lleva la mayor parte)
 const PESOS = [['obra', 34], ['carga', 20], ['charla', 22], ['refugio', 8], ['pasear', 8], ['cohete', 8]];
-const TOTAL = PESOS.reduce((s, p) => s + p[1], 0);
+const PESOS_D4 = [['obra', 28], ['carga', 17], ['charla', 19], ['barrio', 14], ['refugio', 7], ['pasear', 7], ['cohete', 8]];
 
 const SEP = 0.85; // m: distancia mínima entre astronautas
 const CEL = 1.2, X0 = -90, Z0 = -100, NX = 150, NZ = 130; // rejilla para vecinos
@@ -18,8 +18,13 @@ export function crearGentio(n, { dia, estacion, completadas = [], cohetes = 1, n
   const naves = [SITIOS.cohete, ...['cohete2', 'cohete3'].slice(0, Math.max(0, Math.min(2, cohetes - 1))).map((id) => SITIOS[id])];
   const nuevas = naves.length > 1 ? naves.slice(1) : naves; // de donde bajan los de hoy
   const refugio = SITIOS.refugio;
-  const ids = ['cohete', 'rover', 'refugio', 'pila', estacion.id, ...completadas, ...(cohetes > 1 ? ['cohete2'] : []), ...(cohetes > 2 ? ['cohete3'] : [])];
-  const obst = [...new Set(ids)].filter((id) => SITIOS[id]).map((id) => SITIOS[id]);
+  const ids = ['cohete', 'rover', 'refugio', 'pila', estacion.id, ...completadas, ...(cohetes > 1 ? ['cohete2'] : []), ...(cohetes > 2 ? ['cohete3'] : []), ...(dia >= 4 ? ['oxxo', 'monumento'] : [])];
+  const obst = [...new Set(ids)].filter((id) => SITIOS[id] && id !== 'barrio').map((id) => SITIOS[id]);
+  const pesos = dia >= 4 ? PESOS_D4 : PESOS;
+  const totalPesos = pesos.reduce((s, p) => s + p[1], 0);
+  const { x0: bx0, z0: bz0, paso: bPaso } = BARRIO_GRID;
+  const zCalles = [0, 2, 4, 6].map((k) => bz0 + (k + 0.5) * bPaso); // -11.25, 7.75, 26.75, 45.75
+  const xAvenidas = [0, 2, 4].map((k) => bx0 + (k - 0.5) * bPaso); // 51.25, 70.25, 89.25
 
   // ---------- estado en arreglos planos ----------
   const px = new Float32Array(n), pz = new Float32Array(n), vx = new Float32Array(n), vz = new Float32Array(n);
@@ -46,8 +51,8 @@ export function crearGentio(n, { dia, estacion, completadas = [], cohetes = 1, n
   const anillo = (s, i, d0, d1) => { const a = r[i]() * Math.PI * 2, d = s.r + d0 + r[i]() * (d1 - d0); return [s.x + Math.cos(a) * d, s.z + Math.sin(a) * d]; };
 
   function elegir(i) {
-    let k = r[i]() * TOTAL;
-    for (const [act, w] of PESOS) { if ((k -= w) < 0) return act; }
+    let k = r[i]() * totalPesos;
+    for (const [act, w] of pesos) { if ((k -= w) < 0) return act; }
     return 'obra';
   }
 
@@ -78,6 +83,25 @@ export function crearGentio(n, { dia, estacion, completadas = [], cohetes = 1, n
       case 'cohete': {
         const c = naves[Math.floor(r[i]() * naves.length)], a = anillo(c, i, 0.8, 3);
         P.push({ ir: a, tarea: 'Yendo a revisar un cohete' }, { hacer: 6 + r[i]() * 8, anim: 'trabajo', mira: [c.x, c.z], tarea: 'Revisando un cohete' });
+        break;
+      }
+      case 'barrio': {
+        if (r[i]() < 0.25 && SITIOS.oxxo) {
+          const ox = SITIOS.oxxo;
+          P.push(
+            { ir: [ox.x - ox.r - 1.2 - r[i]() * 2, ox.z + (r[i]() - 0.5) * 3.2], tarea: 'Yendo al Oxxo de Marte' },
+            { hacer: 6 + r[i]() * 8, anim: 'charla', mira: [ox.x, ox.z], tarea: 'Pasando al Oxxo de Marte' }
+          );
+        } else {
+          const xa = xAvenidas[Math.floor(r[i]() * xAvenidas.length)];
+          const z1 = zCalles[Math.floor(r[i]() * zCalles.length)];
+          const x2 = Math.min(89.5, xa + (r[i]() < 0.5 ? 1 : -1) * (6 + r[i]() * 12));
+          P.push(
+            { ir: [xa, z1], tarea: 'Caminando por el Barrio Domo' },
+            { ir: [Math.max(49, x2), z1], tarea: 'Recorriendo el Barrio Domo' },
+            { hacer: 5 + r[i]() * 7, anim: 'charla', mira: [x2, z1 + 4], tarea: 'Visitando el Barrio Domo' }
+          );
+        }
         break;
       }
       default: {

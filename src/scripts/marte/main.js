@@ -31,6 +31,8 @@ export async function iniciar() {
 
   const astros = estado.astronautas || [];
   let escena = null, elegido = -1, diaVisto = estado.dia;
+  const monPorAt = new Map(); // norm(at) -> { at, grupo, norm }
+  let monLista = [], elegidoMon = null, enMonumento = false;
 
   // skins.json: quién lleva qué (la escena las dibuja; la ficha las nombra)
   const catalogo = { ...(skins?.catalogo || {}), ...(skins?.accesorios || {}) };
@@ -189,8 +191,45 @@ export async function iniciar() {
   $('p-cerrar').addEventListener('click', () => { abrirPanel(false); bPanel.focus(); });
 
   // ---------- ficha ----------
-  const ficha = $('ficha');
+  const ficha = $('ficha'), bMon = $('f-monumento');
   let timerTarea = 0;
+  function actualizarBotonMonumento(at) {
+    if (!bMon) return;
+    const en = at ? monPorAt.get(norm(at)) : null;
+    bMon.hidden = !en;
+    bMon.dataset.at = en ? en.at : '';
+  }
+  function irAlMonumento(at) {
+    if (!at) return;
+    enMonumento = true;
+    clearInterval(timerTarea);
+    $('f-tarea').textContent = 'En el Monumento a los Pioneros';
+    if (matchMedia('(max-width: 899px)').matches) abrirPanel(false);
+    escena?.enfocarMonumento?.(at);
+    try { const u = new URL(location.href); u.searchParams.delete('a'); u.searchParams.set('nombre', at); history.replaceState(null, '', u); } catch { /* sin URL */ }
+  }
+  function elegirMonumento(entry, { cerrarPanel = false, enfocar = true } = {}) {
+    if (!entry) return;
+    pasar(-1); clearInterval(timerTarea);
+    elegido = -1; elegidoMon = entry; enMonumento = true;
+    if (cerrarPanel) abrirPanel(false);
+    const col = '#FFD23F';
+    ficha.style.setProperty('--c', col); $('f-punto').style.setProperty('--c', col);
+    $('f-at').textContent = entry.at; $('f-rol').textContent = 'Pionero/a de Marte';
+    $('f-llegada').textContent = entry.grupo || 'en el monumento';
+    ponerFoto($('f-foto'), { color: col, foto: fotoDe({ at: entry.at }), inicial: norm(entry.at).charAt(0).toUpperCase() });
+    $('f-skin').hidden = true; $('f-skin').textContent = '';
+    const bq = $('f-bitacora'); bq.textContent = '';
+    const s = document.createElement('small'); s.textContent = 'Monumento a los Pioneros';
+    bq.append(s, `Nombre grabado en los muros de basalto${entry.grupo ? ` (${entry.grupo})` : ''}.`);
+    bq.hidden = false;
+    $('f-compartir').hidden = false;
+    $('f-tarea').textContent = 'En el Monumento a los Pioneros';
+    actualizarBotonMonumento(entry.at);
+    ficha.hidden = false;
+    if (enfocar) escena?.enfocarMonumento?.(entry.at);
+    try { const u = new URL(location.href); u.searchParams.delete('a'); u.searchParams.set('nombre', entry.at); history.replaceState(null, '', u); } catch { /* sin URL */ }
+  }
   // Datos para mostrar de cualquier astronauta de la escena: los que tienen ＠ (astros) y el gentío «por identificar».
   function quien(i) {
     const n = escena?.anon?.(i);
@@ -215,7 +254,7 @@ export async function iniciar() {
   function elegir(i, { volar = true, cerrarPanel = false } = {}) {
     const a = quien(i); if (!a) return;
     pasar(-1);
-    elegido = i;
+    elegido = i; elegidoMon = null; enMonumento = false;
     if (cerrarPanel) abrirPanel(false);
     ficha.style.setProperty('--c', a.color); $('f-punto').style.setProperty('--c', a.color);
     $('f-at').textContent = a.at; $('f-rol').textContent = a.rol;
@@ -225,23 +264,30 @@ export async function iniciar() {
     const bq = $('f-bitacora'); bq.textContent = '';
     if (a.bitacora) { const s = document.createElement('small'); s.textContent = a.anon ? '¿Quién será?' : `Bitácora · ${sinEmoji(etiquetaDe(estado.dia))}`; bq.append(s, a.bitacora); bq.hidden = false; } else bq.hidden = true;
     $('f-compartir').hidden = !!a.anon;
+    actualizarBotonMonumento(a.anon ? null : a.at);
     ficha.hidden = false;
     const tarea = () => { $('f-tarea').textContent = escena ? escena.tarea(i) : 'En la base'; };
     tarea(); clearInterval(timerTarea); timerTarea = setInterval(tarea, 1000);
     escena?.seleccionar(i, { volar });
-    if (!a.anon) try { const u = new URL(location.href); u.searchParams.set('a', norm(a.at)); history.replaceState(null, '', u); } catch { /* sin URL */ }
+    if (!a.anon) try { const u = new URL(location.href); u.searchParams.delete('nombre'); u.searchParams.set('a', norm(a.at)); history.replaceState(null, '', u); } catch { /* sin URL */ }
   }
   function cerrarFicha() {
     if (ficha.hidden) return;
-    ficha.hidden = true; elegido = -1; clearInterval(timerTarea); escena?.soltar();
-    try { const u = new URL(location.href); u.searchParams.delete('a'); history.replaceState(null, '', u); } catch { /* sin URL */ }
+    ficha.hidden = true; elegido = -1; elegidoMon = null; enMonumento = false; clearInterval(timerTarea); escena?.soltar();
+    try { const u = new URL(location.href); u.searchParams.delete('a'); u.searchParams.delete('nombre'); history.replaceState(null, '', u); } catch { /* sin URL */ }
   }
+  bMon?.addEventListener('click', () => { if (bMon.dataset.at) irAlMonumento(bMon.dataset.at); });
   $('f-cerrar').addEventListener('click', cerrarFicha);
   $('f-base').addEventListener('click', () => { cerrarFicha(); escena?.verBase(); });
   $('f-compartir').addEventListener('click', async () => {
-    const a = astros[elegido]; if (!a) return;
-    const url = new URL('/marte', location.origin); url.searchParams.set('a', norm(a.at));
-    const datos = { title: 'Vamos a Marte', text: `Mira a ${a.at} en la base de Marte`, url: url.href };
+    const a = astros[elegido];
+    const atMon = enMonumento ? (elegidoMon?.at || a?.at) : null;
+    if (!a && !atMon) return;
+    const url = new URL('/marte', location.origin);
+    if (atMon) url.searchParams.set('nombre', atMon); else url.searchParams.set('a', norm(a.at));
+    const datos = atMon
+      ? { title: 'Vamos a Marte · Monumento a los Pioneros', text: `Mira el nombre de ${atMon} grabado en el Monumento a los Pioneros de Marte`, url: url.href }
+      : { title: 'Vamos a Marte', text: `Mira a ${a.at} en la base de Marte`, url: url.href };
     try {
       if (navigator.share) await navigator.share(datos);
       else { await navigator.clipboard.writeText(url.href); $('f-compartir').textContent = 'Enlace copiado'; setTimeout(() => { $('f-compartir').textContent = 'Compartir'; }, 1800); }
@@ -254,8 +300,24 @@ export async function iniciar() {
   let marcada = 0, resultados = [];
   function buscar() {
     const t = norm(q.value);
-    resultados = t ? astros.map((a, i) => [a, i]).filter(([a]) => norm(a.at).includes(t) && (a.llegada ?? 1) <= diaVisto)
-      .sort((x, y) => norm(x[0].at).indexOf(t) - norm(y[0].at).indexOf(t)).slice(0, 6) : [];
+    resultados = [];
+    if (t) {
+      const vistos = new Set();
+      const hitsA = astros.map((a, i) => [a, i]).filter(([a]) => norm(a.at).includes(t) && (a.llegada ?? 1) <= diaVisto)
+        .sort((x, y) => norm(x[0].at).indexOf(t) - norm(y[0].at).indexOf(t)).slice(0, 6);
+      for (const [a, i] of hitsA) { vistos.add(norm(a.at)); resultados.push({ tipo: 'astro', a, i }); }
+      if (resultados.length < 6 && monLista.length) {
+        const pref = [], resto = [], faltan = 6 - resultados.length;
+        for (let k = 0; k < monLista.length && pref.length < faltan; k++) {
+          const m = monLista[k];
+          if (vistos.has(m.norm)) continue;
+          const pos = m.norm.indexOf(t);
+          if (pos === 0) pref.push(m);
+          else if (pos > 0 && resto.length < faltan) resto.push(m);
+        }
+        for (const entry of [...pref, ...resto].slice(0, faltan)) resultados.push({ tipo: 'mon', entry });
+      }
+    }
     sug.textContent = ''; marcada = 0;
     if (!t) { sug.hidden = true; q.setAttribute('aria-expanded', 'false'); return; }
     if (!resultados.length) {
@@ -265,18 +327,32 @@ export async function iniciar() {
         : 'Todavía no está en Marte. Sigue la página y llegas en el próximo cohete.';
       sug.append(li);
     }
-    resultados.forEach(([a, i], k) => {
+    resultados.forEach((r, k) => {
       const li = document.createElement('li'), p = document.createElement('span'), s = document.createElement('small');
       li.id = `sug-${k}`; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', String(k === 0));
-      p.className = 'punto'; p.style.setProperty('--c', a.color); s.textContent = a.oficio || ROL[a.rol] || a.rol;
-      li.append(p, a.at, s);
-      li.addEventListener('pointerdown', (e) => { e.preventDefault(); escoger(i); });
+      p.className = 'punto';
+      if (r.tipo === 'astro') {
+        p.style.setProperty('--c', r.a.color);
+        s.textContent = r.a.oficio || ROL[r.a.rol] || r.a.rol;
+        li.append(p, r.a.at, s);
+      } else {
+        p.style.setProperty('--c', '#FFD23F');
+        s.textContent = `🏛️ ${r.entry.grupo || 'Monumento'}`;
+        li.append(p, r.entry.at, s);
+      }
+      li.addEventListener('pointerdown', (e) => { e.preventDefault(); escoger(r); });
       sug.append(li);
     });
     sug.hidden = false; q.setAttribute('aria-expanded', 'true');
     q.setAttribute('aria-activedescendant', resultados.length ? 'sug-0' : '');
   }
-  function escoger(i) { q.value = astros[i].at; sug.hidden = true; q.setAttribute('aria-expanded', 'false'); q.blur(); elegir(i); }
+  function escoger(r) {
+    if (!r) return;
+    q.value = r.tipo === 'astro' ? r.a.at : r.entry.at;
+    sug.hidden = true; q.setAttribute('aria-expanded', 'false'); q.blur();
+    if (r.tipo === 'astro') elegir(r.i);
+    else elegirMonumento(r.entry);
+  }
   q.addEventListener('input', buscar);
   q.addEventListener('focus', () => { if (q.value) buscar(); });
   q.addEventListener('blur', () => setTimeout(() => { sug.hidden = true; q.setAttribute('aria-expanded', 'false'); }, 120));
@@ -288,12 +364,27 @@ export async function iniciar() {
       q.setAttribute('aria-activedescendant', `sug-${marcada}`);
     }
   });
-  $('buscar').addEventListener('submit', (e) => { e.preventDefault(); if (resultados[marcada]) escoger(resultados[marcada][1]); });
+  $('buscar').addEventListener('submit', (e) => { e.preventDefault(); if (resultados[marcada]) escoger(resultados[marcada]); });
 
-  // ---------- mini ficha al pasar el mouse por un astronauta ----------
+  // ---------- mini ficha al pasar el mouse por un astronauta o el Oxxo ----------
   const tip = $('tip');
   let tipDe = -2;
   function pasar(i, x, y) {
+    if (i == null || i === -1) { tip.hidden = true; tipDe = -2; return; }
+    if (typeof i === 'object' && i.sitio === 'oxxo') {
+      if (tipDe !== 'oxxo') {
+        tipDe = 'oxxo';
+        tip.style.setProperty('--c', '#FFD23F');
+        const tf = $('tip-foto'); tf.textContent = '🏪'; tf.style.setProperty('--c', '#C81D25');
+        $('tip-at').textContent = 'Oxxo de Marte · gerente @luisitomtz228 · mascota de @abrahamisrael7416';
+        $('tip-rol').textContent = ''; $('tip-skin').textContent = ''; $('tip-tarea').textContent = '';
+      }
+      tip.hidden = false;
+      const r = raiz.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+      const left = Math.min(r.width - w - 8, x - r.left + 16), top = Math.max(8, Math.min(r.height - h - 8, y - r.top - h - 12));
+      tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+      return;
+    }
     if (i < 0) { tip.hidden = true; tipDe = -2; return; }
     if (i !== tipDe) {
       const d = quien(i); if (!d) { tip.hidden = true; return; }
@@ -311,13 +402,46 @@ export async function iniciar() {
   }
 
   // ---------- escena 3D (carga diferida) ----------
-  const pedido = (() => { try { return norm(new URLSearchParams(location.search).get('a') || ''); } catch { return ''; } })();
+  const params = (() => { try { return new URLSearchParams(location.search); } catch { return new URLSearchParams(); } })();
+  const pedido = norm(params.get('a') || '');
+  const nombrePedido = norm(params.get('nombre') || '');
   const inicial = pedido ? astros.findIndex((a) => norm(a.at) === pedido) : -1;
+
+  // monumento.json se pide aparte después de que la base ya se ve (no bloquea la carga inicial)
+  function cargarMonumentoDiferido() {
+    opcional('/marte/monumento.json').then((datos) => {
+      if (!datos || !Array.isArray(datos.grupos)) return;
+      monPorAt.clear();
+      const lista = [];
+      for (const gr of datos.grupos) {
+        for (const at of gr.nombres || []) {
+          const k = norm(at);
+          if (!k || monPorAt.has(k)) continue;
+          const item = { at, grupo: gr.etiqueta || '', norm: k };
+          monPorAt.set(k, item);
+          lista.push(item);
+        }
+      }
+      monLista = lista;
+      escena?.cargarMonumento?.(datos);
+      if (!ficha.hidden && elegido >= 0 && astros[elegido]) actualizarBotonMonumento(astros[elegido].at);
+      if (nombrePedido) {
+        const en = monPorAt.get(nombrePedido);
+        if (en) {
+          const idx = astros.findIndex((a) => norm(a.at) === nombrePedido);
+          if (idx >= 0) { elegir(idx, { volar: false, cerrarPanel: true }); irAlMonumento(en.at); }
+          else elegirMonumento(en, { cerrarPanel: true, enfocar: true });
+        }
+      }
+      if (document.activeElement === q && q.value) buscar();
+    });
+  }
 
   if (!hayWebGL() || new URLSearchParams(location.search).has('sin3d')) { // ?sin3d: probar el respaldo
     raiz.dataset.estado = 'sin3d'; abrirPanel(true);
     setInterval(() => hora(horaMarte()), 30_000);
     if (inicial >= 0) elegir(inicial);
+    cargarMonumentoDiferido();
     return;
   }
   try {
@@ -329,11 +453,13 @@ export async function iniciar() {
     bPlaneta.addEventListener('click', () => (escena.modo() === 'planeta' ? escena.verColonia() : escena.verPlaneta()));
     raiz.dataset.estado = 'listo';
     window.__marte = escena; // para revisar desde la consola
-    if (matchMedia('(min-width: 900px)').matches && inicial < 0) abrirPanel(true);
+    if (matchMedia('(min-width: 900px)').matches && inicial < 0 && !nombrePedido) abrirPanel(true);
     if (inicial >= 0) elegir(inicial);
+    cargarMonumentoDiferido();
   } catch (e) {
     console.error('[marte] la escena 3D no pudo iniciar; queda la lista.', e);
     raiz.dataset.estado = 'sin3d'; abrirPanel(true);
     if (inicial >= 0) elegir(inicial);
+    cargarMonumentoDiferido();
   }
 }

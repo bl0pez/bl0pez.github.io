@@ -48,6 +48,7 @@ import Base from '../layouts/Base.astro';
       <p class="f-ahora"><span class="vivo" aria-hidden="true"></span> <span id="f-tarea"></span></p>
       <blockquote id="f-bitacora"></blockquote>
       <div class="f-acciones">
+        <button class="pill monumento" id="f-monumento" type="button" hidden>🏛️ Ver mi nombre en el monumento</button>
         <button class="pill clara" id="f-compartir" type="button">Compartir</button>
         <button class="pill" id="f-base" type="button">Ver la base</button>
       </div>
@@ -222,6 +223,7 @@ import Base from '../layouts/Base.astro';
   .pill:active { transform: scale(0.97); }
   .pill.clara { background: #f4f1ec; color: var(--noche); border-color: transparent; }
   .pill.reel { background: var(--naranja); color: var(--noche); border-color: transparent; }
+  .pill.monumento { background: linear-gradient(135deg, #ffd23f, #e5a928); color: var(--noche); border-color: transparent; flex: 1 0 100%; }
   .cerrar {
     position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 999px; border: 0;
     background: rgb(255 255 255 / 0.1); color: var(--texto); font-size: 1.5rem; line-height: 1; cursor: pointer;
@@ -310,8 +312,9 @@ import Base from '../layouts/Base.astro';
   @media (max-width: 899px) {
     .ficha { padding: 14px 14px 12px; border-radius: 20px; }
     .ficha blockquote { font-size: 0.95rem; margin-top: 8px; }
-    .f-acciones { flex-wrap: nowrap; margin-top: 10px; }
+    .f-acciones { flex-wrap: wrap; margin-top: 10px; }
     .f-acciones .pill { min-height: 40px; padding: 0 14px; font-size: 0.9rem; flex: 1; }
+    .f-acciones .pill.monumento { flex: 1 0 100%; }
   }
 
   /* ---------- panel de la base ---------- */

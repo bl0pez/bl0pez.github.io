@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Vamos a Marte · Monumento a los Pioneros",
+  "description": "Lista de seguidores grabados en los muros del Monumento a los Pioneros en blopezdev.com/marte. Solo el @ público, agrupado por día o evento de llegada.",
+  "type": "object",
+  "required": [
+    "total",
+    "grupos"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "total": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Cantidad total de @ grabados en el monumento."
+    },
+    "grupos": {
+      "type": "array",
+      "description": "Grupos ordenados por llegada (p. ej. DÍA 1, DÍA 2, EMERGENCIA, DÍA 3, DÍA 4).",
+      "items": {
+        "type": "object",
+        "required": [
+          "etiqueta",
+          "nombres"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "etiqueta": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Encabezado grabado en el muro para este grupo."
+          },
+          "nombres": {
+            "type": "array",
+            "description": "Lista ordenada de @ públicos de este grupo.",
+            "items": {
+              "type": "string",
+              "pattern": "^@.+",
+              "description": "@ público del seguidor (siempre empieza con @)."
+            }
+          }
+        }
+      }
+    }
+  }
+}
