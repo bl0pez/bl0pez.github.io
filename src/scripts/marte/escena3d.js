@@ -18,7 +18,7 @@ CameraControls.install({ THREE });
 
 const FUENTE = '/marte/geist-800.woff';
 
-export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCambiarHora, alCambiarModo, fotos = new Set() } = {}) {
+export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCambiarHora, alCambiarModo, alCambiarPanel, fotos = new Set() } = {}) {
   const movil = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
   const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -95,23 +95,26 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   const conCartel = estado.astronautas.length;
   const sinCartel = Math.max(0, (estado.habitantes ?? conCartel) - conCartel);
   const nAnon = Math.min(sinCartel, bajo ? 350 : movil ? 650 : 1100);
-  const gentio = nAnon > 0 ? crearGentio(nAnon, { dia: estado.dia, estacion: est, completadas, cohetes: estado.cohetes || 1, numero0: conCartel + 1 }) : null;
+  const maxMonGrupo = bajo || movil ? 3 : 6; // ≤ 6 en celular, ≤ 12 en escritorio entre yuka + gentío
+  const gentio = nAnon > 0 ? crearGentio(nAnon, { dia: estado.dia, estacion: est, completadas, cohetes: estado.cohetes || 1, numero0: conCartel + 1, maxMonumento: maxMonGrupo }) : null;
   // el gentío no proyecta sombra (son cientos: duplicaría su costo) y usa la geometría liviana
   const multitudAnon = gentio ? crearMultitud(escena, nAnon, { renderer, movil: true, sombras: false, seg: bajo ? 5 : 6 }) : null;
   const colorAnon = Array.from({ length: nAnon }, (_, i) => PAL.acentos[Math.floor(rng(i * 13 + 5)() * PAL.acentos.length)]);
   colorAnon.forEach((c, i) => multitudAnon.pintarAcento(i, c));
   const estAnon = { x: 0, y: 0, z: 0, yaw: 0, visible: true, paso: 0, andar: 0, trabajo: 0, saludo: 0, cargando: false };
   let anonVisibles = true;
+  const ocultosAnon = monumento && nAnon > 0 ? new Uint8Array(nAnon) : null;
   const ponerAnon = (i, t, dist) => {
     const g = gentio, x = g.px[i], z = g.pz[i];
     estAnon.x = x; estAnon.z = z; estAnon.y = suelo(x, z) + Math.abs(Math.sin(g.paso[i] * Math.PI * 2)) * 0.06 * g.andar[i];
-    estAnon.yaw = g.yaw[i]; estAnon.visible = anonVisibles && !g.dentro[i];
+    estAnon.yaw = g.yaw[i]; estAnon.visible = anonVisibles && !g.dentro[i] && !(modo === 'monumento' && ocultosAnon?.[i]);
     estAnon.paso = g.paso[i]; estAnon.andar = g.andar[i]; estAnon.trabajo = g.trabajo[i]; estAnon.saludo = g.gesto(i, t); estAnon.cargando = !!g.cargando[i];
     multitudAnon.poner(i, estAnon, t, dist);
   };
   // celular / equipo modesto: menos astronautas lejanos por cuadro (se nota menos que el lag)
-  const ia = crearIA(lista, { dia: estado.dia, estacion: est, completadas, cohetes: estado.cohetes || 1, porCuadro: bajo ? 60 : movil ? 90 : 160 });
+  const ia = crearIA(lista, { dia: estado.dia, estacion: est, completadas, cohetes: estado.cohetes || 1, porCuadro: bajo ? 60 : movil ? 90 : 160, maxMonumento: maxMonGrupo });
   const N = lista.length; // índice único: 0..N-1 con ＠ (yuka), N..N+nAnon-1 por identificar (gentío)
+  const ocultosIA = monumento ? new Uint8Array(N) : null;
   const esAnon = (i) => i >= N;
   const tormenta = estado.evento?.tipo === 'tormenta' || new URLSearchParams(location.search).has('tormenta'); // ?tormenta: solo para revisar
   let diaVisible = estado.dia; // la línea de tiempo puede mostrar días anteriores
@@ -195,9 +198,17 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
 
   // ---------- cámara ----------
   const controles = new CameraControls(camara, renderer.domElement);
+  const LIMITE_BASE = new THREE.Box3(new THREE.Vector3(-125, -10, -115), new THREE.Vector3(145, 50, 85));
+  const LIMITE_MON = monumento
+    ? (() => {
+        const sm = SITIOS.monumento, ym = suelo(sm.x, sm.z);
+        return new THREE.Box3(new THREE.Vector3(sm.x - 24, ym - 5, sm.z - 24), new THREE.Vector3(sm.x + 24, ym + 24, sm.z + 24));
+      })()
+    : null;
+  const LIMITE_AMBOS = LIMITE_MON ? LIMITE_BASE.clone().union(LIMITE_MON) : LIMITE_BASE;
   controles.minDistance = 1.4; controles.maxDistance = 150; controles.maxPolarAngle = 1.48; controles.minPolarAngle = 0.15;
   controles.smoothTime = 0.3; controles.draggingSmoothTime = 0.12; controles.dollyToCursor = true;
-  controles.setBoundary(new THREE.Box3(new THREE.Vector3(-125, -10, -115), new THREE.Vector3(145, 50, 85)));
+  controles.setBoundary(LIMITE_BASE);
   controles.mouseButtons.wheel = CameraControls.ACTION.DOLLY;
   controles.touches.two = CameraControls.ACTION.TOUCH_DOLLY_TRUCK;
   const vertical = () => contenedor.clientHeight > contenedor.clientWidth;
@@ -255,6 +266,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   function seleccionar(i, { volar = true } = {}) {
     if (elegido !== i) llamar(elegido, false);
     if (modo === 'planeta') verColonia();
+    else if (modo === 'monumento') salirMonumento({ notificar: true });
     monumento?.limpiarResaltado();
     elegido = i; seguir = true; llamar(i, true); recalcular = true;
     if (!volar) return;
@@ -275,8 +287,9 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
       onComplete: () => { tween = null; },
     });
   }
-  function volarA(camFin, objFin, { focalY = 0, dur = 1.7 } = {}) {
+  function volarA(camFin, objFin, { focalY = 0, dur = 1.7, onComplete = null, mantenerMonumento = false } = {}) {
     if (modo === 'planeta') verColonia();
+    else if (modo === 'monumento' && !mantenerMonumento) salirMonumento({ notificar: true });
     llamar(elegido, false); elegido = -1; seguir = false; recalcular = true;
     tween?.kill();
     controles.getTarget(desde); controles.getPosition(desdeCam);
@@ -288,39 +301,219 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
         const t = desde.clone().lerp(objFin, ida.k), c = desdeCam.clone().lerp(camFin, ida.k);
         controles.setLookAt(c.x, c.y, c.z, t.x, t.y, t.z, false);
       },
-      onComplete: () => { tween = null; },
+      onComplete: () => { tween = null; onComplete?.(); },
     });
   }
+
+  // ---------- modo monumento: órbita curva centrada en la plaza (obelisco) + acercamiento hasta ~1,5 m ----------
+  const MON_MIN_DIST = 1.45, MON_MAX_DIST = 4.6;
+  const monWorldPos = new THREE.Vector3(), monWorldObj = new THREE.Vector3();
+  const monCam = {
+    panelIdx: 0, tier: 0, arco: Math.PI * 0.94,
+    r: 7.154, tR: 7.154, phi: 0, tPhi: 0, y: 1.5, tY: 1.5, dist: 2.8, tDist: 2.8,
+    yMin: 0.67, yMax: 2.42, prevTop: 0,
+  };
+  const monPtrs = new Map();
+  let pinchDist0 = 0, pinchCamDist0 = 2.8, monOcultarDirty = false;
+
+  // Distancia inicial por panel para que el muro ocupe casi todo el cuadro y los @ se lean sin acercarse más:
+  // en Tier 1/2 queda dentro del pasillo (~2,3 m), de frente y sin que el muro inferior tape la lista.
+  function distPanelMon(info) {
+    if (info.prevTop > 0) return vertical() ? 2.3 : 2.34;
+    return vertical() ? 2.75 : 2.8;
+  }
+
+  // Oculta astronautas a < 3,1 m de la cámara o dentro del cono cámara -> panel enfocado (solo cerca de la plaza).
+  function actualizarOcultosMon(cp, obj) {
+    if (!monumento) return;
+    const sm = SITIOS.monumento, sx = sm.x, sz = sm.z;
+    const segX = obj.x - cp.x, segZ = obj.z - cp.z;
+    const segL = Math.hypot(segX, segZ);
+    const invL = segL > 0.05 ? 1 / segL : 0;
+    const dirX = segX * invL, dirZ = segZ * invL;
+    const oc = (px, pz) => {
+      const mx = px - sx, mz = pz - sz;
+      if (mx * mx + mz * mz > 484) return 0; // > 22 m del centro de la plaza: ignorar
+      const dx = px - cp.x, dz = pz - cp.z;
+      if (dx * dx + dz * dz < 9.61) return 1; // < 3,1 m de la cámara
+      if (!invL) return 0;
+      const proj = dx * dirX + dz * dirZ;
+      if (proj < -0.35 || proj > segL + 0.55) return 0;
+      const perp = Math.abs(dx * dirZ - dz * dirX);
+      const radio = Math.min(3.4, 0.95 + Math.max(0, proj) * 0.68);
+      return perp < radio ? 1 : 0;
+    };
+    if (ocultosIA) {
+      for (let i = 0; i < N; i++) {
+        const a = ia.agentes[i];
+        ocultosIA[i] = a.dentro ? 0 : oc(a.position.x, a.position.z);
+      }
+    }
+    if (ocultosAnon && gentio) {
+      const gx = gentio.px, gz = gentio.pz, gd = gentio.dentro;
+      for (let i = 0; i < nAnon; i++) {
+        ocultosAnon[i] = gd[i] ? 0 : oc(gx[i], gz[i]);
+      }
+    }
+  }
+
+  function calcularCamMonumento(r, phi, y, dist, prevTop, salto, outCam, outObj) {
+    const sinP = Math.sin(phi), cosP = Math.cos(phi);
+    outObj.set(r * sinP, y, -r * cosP);
+    const rCam = Math.max(2.6, r - dist);
+    let yCam = y;
+    if (prevTop > 0 && dist > 2.42) {
+      const k = THREE.MathUtils.smoothstep(dist, 2.42, 3.05);
+      const minOver = prevTop + 0.85 + Math.max(0, dist - 3.05) * 0.35;
+      yCam = THREE.MathUtils.lerp(y, Math.max(y + 1.5, minOver), k);
+    }
+    if (salto > 0.01) yCam += salto * 1.8;
+    outCam.set(rCam * sinP, yCam, -rCam * cosP);
+    monumento.grupo.updateMatrixWorld(true);
+    monumento.grupo.localToWorld(outObj);
+    monumento.grupo.localToWorld(outCam);
+    const piso = suelo(outCam.x, outCam.z) + 0.65;
+    if (outCam.y < piso) outCam.y = piso;
+  }
+
+  function salirMonumento({ notificar = false } = {}) {
+    if (modo !== 'monumento') return;
+    tween?.kill(); tween = null;
+    monPtrs.clear();
+    ocultosIA?.fill(0);
+    ocultosAnon?.fill(0);
+    monOcultarDirty = false;
+    monumento?.establecerFoco(-1);
+    controles.setBoundary(LIMITE_BASE);
+    controles.enabled = true;
+    capa.hidden = false;
+    recalcular = true;
+    renderer.domElement.style.cursor = '';
+    modo = 'colonia';
+    if (notificar) alCambiarModo?.(modo);
+  }
+
+  function verMonumento({ panelIdx = 0, anim = true, dist = null, phi = null, y = null, mantenerResaltado = false } = {}) {
+    if (!monumento) return false;
+    const desdeFuera = modo !== 'monumento';
+    if (modo === 'planeta') { vista?.salir(); }
+    monumento.grupo.visible = true;
+    if (!mantenerResaltado) monumento.limpiarResaltado();
+    llamar(elegido, false); elegido = -1; seguir = false;
+    if (pasando >= 0 || pasandoSitio) { pasando = -1; pasandoSitio = null; alPasar?.(-1); }
+
+    const info = monumento.infoPanel(panelIdx);
+    const dIdeal = distPanelMon(info);
+    const distDef = desdeFuera ? dIdeal : (info.tier !== monCam.tier ? Math.min(monCam.tDist, dIdeal) : monCam.tDist);
+    const dFin = THREE.MathUtils.clamp(dist ?? distDef, MON_MIN_DIST, MON_MAX_DIST);
+    const phiFin = THREE.MathUtils.clamp(phi ?? info.phi, -info.arco / 2, info.arco / 2);
+    const yDef = info.yMid - (vertical() ? 0.14 : 0.08);
+    const yFin = THREE.MathUtils.clamp(y ?? yDef, info.yMin, info.yMax);
+
+    monCam.panelIdx = info.idx;
+    monCam.tier = info.tier;
+    monCam.arco = info.arco;
+    monCam.yMin = info.yMin;
+    monCam.yMax = info.yMax;
+    monCam.prevTop = info.prevTop;
+    monCam.tR = info.rCara;
+    monCam.tPhi = phiFin;
+    monCam.tY = yFin;
+    monCam.tDist = dFin;
+
+    modo = 'monumento';
+    monOcultarDirty = true;
+    empujes = 0;
+    controles.enabled = false;
+    capa.hidden = true;
+    renderer.domElement.style.cursor = 'grab';
+    monumento.establecerFoco(info.idx);
+    if (desdeFuera) alCambiarModo?.(modo);
+    alCambiarPanel?.(info);
+
+    if (!anim || reducido || desdeFuera) {
+      monCam.r = monCam.tR; monCam.phi = monCam.tPhi; monCam.y = monCam.tY; monCam.dist = monCam.tDist;
+      calcularCamMonumento(monCam.r, monCam.phi, monCam.y, monCam.dist, monCam.prevTop, 0, monWorldPos, monWorldObj);
+      if (!anim || reducido) {
+        tween?.kill(); tween = null;
+        controles.setBoundary(LIMITE_MON);
+        controles.setFocalOffset(0, 0, 0, false);
+        controles.setLookAt(monWorldPos.x, monWorldPos.y, monWorldPos.z, monWorldObj.x, monWorldObj.y, monWorldObj.z, false);
+        controles.update(0);
+      } else {
+        controles.setBoundary(LIMITE_AMBOS);
+        volarA(monWorldPos.clone(), monWorldObj.clone(), {
+          focalY: 0, dur: 1.55, mantenerMonumento: true,
+          onComplete: () => { if (modo === 'monumento') controles.setBoundary(LIMITE_MON); },
+        });
+      }
+    } else {
+      // ya dentro del monumento: cancelar vuelo inicial si seguía activo y deslizar por el arco
+      tween?.kill(); tween = null;
+      controles.setBoundary(LIMITE_MON);
+    }
+    return true;
+  }
+
+  function moverPanelMonumento(delta) {
+    if (!monumento) return false;
+    const totalP = monumento.totalConNombres();
+    if (!totalP) return false;
+    const actual = modo === 'monumento' ? monCam.panelIdx : 0;
+    const siguiente = (actual + delta + totalP) % totalP;
+    return verMonumento({ panelIdx: siguiente, anim: true });
+  }
+
   function enfocarMonumento(at) {
     if (!monumento) return false;
     monumento.grupo.visible = true;
     const res = monumento.buscarPosicion(at, { vertical: vertical() });
     if (!res) return false;
-    volarA(res.cam, res.pos, { focalY: vertical() ? -0.35 : 0, dur: 1.8 });
-    return true;
+    return verMonumento({
+      panelIdx: res.panelIdx,
+      phi: res.phi,
+      y: res.localY - (vertical() ? 0.25 : 0),
+      dist: res.dist,
+      anim: true,
+      mantenerResaltado: true,
+    });
   }
-  function soltar() { if (modo === 'planeta') return; llamar(elegido, false); elegido = -1; seguir = false; tween?.kill(); tween = null; monumento?.limpiarResaltado(); controles.setFocalOffset(0, 0, 0, !reducido); }
-  function verBase() { if (modo === 'planeta') verColonia(); soltar(); planoGeneral(true); }
+  function soltar() { if (modo === 'planeta') return; llamar(elegido, false); elegido = -1; seguir = false; if (modo !== 'monumento') { tween?.kill(); tween = null; } monumento?.limpiarResaltado(); controles.setFocalOffset(0, 0, 0, !reducido); }
+  function verBase() {
+    if (modo === 'planeta') verColonia();
+    else if (modo === 'monumento') salirMonumento({ notificar: true });
+    soltar();
+    planoGeneral(true);
+  }
 
-  // ---------- escalas: la colonia (metros) y el planeta entero (km, escena aparte) ----------
+  // ---------- escalas: la colonia (metros), el monumento y el planeta entero (km, escena aparte) ----------
   let modo = 'colonia', vista = null, empujes = 0;
   function verPlaneta() {
     if (modo === 'planeta') return;
+    if (modo === 'monumento') salirMonumento({ notificar: false });
     soltar(); vista ??= crearVistaPlaneta(renderer, { bajo });
     modo = 'planeta'; controles.enabled = false; capa.hidden = true; vista.entrar(horaMarte().fase); alCambiarModo?.(modo);
   }
   function verColonia() {
     if (modo === 'colonia') return;
+    if (modo === 'monumento') { salirMonumento({ notificar: true }); planoGeneral(true); return; }
     modo = 'colonia'; vista?.salir(); controles.enabled = true; capa.hidden = false; recalcular = true;
     // baja desde lo alto hasta el plano general
     controles.setLookAt(60, 120, 90, 0, 2, -3, false); planoGeneral(true); alCambiarModo?.(modo);
   }
-  // rueda: al tope de alejarse (2 empujones más) se ve el planeta; acercándose al planeta se vuelve a la base
+  // rueda: en monumento acerca/aleja hasta ~1,5 m; en colonia al tope (3 empujones) ve el planeta
   renderer.domElement.addEventListener('wheel', (e) => {
+    if (modo === 'monumento') {
+      if (!tween) {
+        const factor = Math.exp(Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 140) * 0.0018);
+        monCam.tDist = THREE.MathUtils.clamp(monCam.tDist * factor, MON_MIN_DIST, MON_MAX_DIST);
+      }
+      return;
+    }
     if (modo === 'colonia') {
       empujes = e.deltaY > 0 && controles.distance >= controles.maxDistance - 1 ? empujes + 1 : 0;
       if (empujes >= 3) { empujes = 0; verPlaneta(); }
-    } else {
+    } else if (modo === 'planeta') {
       empujes = e.deltaY < 0 && vista.cerca() ? empujes + 1 : 0;
       if (empujes >= 3) { empujes = 0; verColonia(); }
     }
@@ -343,34 +536,104 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   }
   let abajo = null, pasando = -1, pasandoSitio = null, ultimoPaso = 0, recalcular = true;
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-  function sobreOxxo(cx, cy) {
-    if (!oxxoBox || !oxxoObj?.visible) return false;
+  function rayoEn(cx, cy) {
     const r = renderer.domElement.getBoundingClientRect();
     ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camara);
-    return ray.ray.intersectsBox(oxxoBox);
+    return ray;
+  }
+  function sobreOxxo(cx, cy) {
+    if (!oxxoBox || !oxxoObj?.visible) return false;
+    return rayoEn(cx, cy).ray.intersectsBox(oxxoBox);
+  }
+  function sobreMonumento(cx, cy) {
+    if (!monumento || !monumento.grupo.visible) return null;
+    return monumento.detectar(rayoEn(cx, cy));
+  }
+  function soltarPunteroMon(id) {
+    if (!monPtrs.delete(id)) return;
+    if (modo === 'monumento' && monPtrs.size === 0) renderer.domElement.style.cursor = 'grab';
   }
   document.fonts?.ready.then(remedir);
-  renderer.domElement.addEventListener('pointerdown', (e) => { abajo = { x: e.clientX, y: e.clientY, t: performance.now() }; if (pasando >= 0 || pasandoSitio) { pasando = -1; pasandoSitio = null; alPasar?.(-1); } });
+  renderer.domElement.addEventListener('pointerdown', (e) => {
+    if (modo === 'monumento') {
+      monPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (monPtrs.size === 1) {
+        abajo = { x: e.clientX, y: e.clientY, t: performance.now() };
+        if (e.pointerType === 'mouse') renderer.domElement.style.cursor = 'grabbing';
+      } else if (monPtrs.size === 2) {
+        abajo = null;
+        const [a, b] = [...monPtrs.values()];
+        pinchDist0 = Math.max(10, Math.hypot(a.x - b.x, a.y - b.y));
+        pinchCamDist0 = monCam.tDist;
+      }
+      return;
+    }
+    abajo = { x: e.clientX, y: e.clientY, t: performance.now() };
+    if (pasando >= 0 || pasandoSitio) { pasando = -1; pasandoSitio = null; alPasar?.(-1); }
+  });
+  addEventListener('pointermove', (e) => {
+    if (modo !== 'monumento' || !monPtrs.has(e.pointerId)) return;
+    const prev = monPtrs.get(e.pointerId);
+    const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+    prev.x = e.clientX; prev.y = e.clientY;
+    if (tween) return;
+    if (monPtrs.size === 1) {
+      const sensPhi = (0.0026 * (monCam.tDist / 4.2)) / (monCam.tR / 7.154);
+      const sensY = 0.0028 * (monCam.tDist / 4.2);
+      monCam.tPhi = THREE.MathUtils.clamp(monCam.tPhi - dx * sensPhi, -monCam.arco / 2, monCam.arco / 2);
+      monCam.tY = THREE.MathUtils.clamp(monCam.tY + dy * sensY, monCam.yMin, monCam.yMax);
+      const nuevo = monumento.panelCercano(monCam.tier, monCam.tPhi);
+      if (nuevo !== monCam.panelIdx) {
+        monCam.panelIdx = nuevo;
+        monumento.establecerFoco(nuevo);
+        alCambiarPanel?.(monumento.infoPanel(nuevo));
+      }
+    } else if (monPtrs.size === 2) {
+      const [a, b] = [...monPtrs.values()];
+      const d = Math.max(10, Math.hypot(a.x - b.x, a.y - b.y));
+      monCam.tDist = THREE.MathUtils.clamp(pinchCamDist0 * (pinchDist0 / d), MON_MIN_DIST, MON_MAX_DIST);
+    }
+  });
+  addEventListener('pointerup', (e) => soltarPunteroMon(e.pointerId));
+  addEventListener('pointercancel', (e) => soltarPunteroMon(e.pointerId));
+  addEventListener('blur', () => { monPtrs.clear(); });
   renderer.domElement.addEventListener('wheel', () => { if (pasando >= 0 || pasandoSitio) { pasando = -1; pasandoSitio = null; recalcular = true; alPasar?.(-1); } }, { passive: true });
   renderer.domElement.addEventListener('pointerup', (e) => {
     if (!abajo || Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > 8 || performance.now() - abajo.t > 500) return;
+    if (modo === 'monumento') {
+      const hitMon = sobreMonumento(e.clientX, e.clientY);
+      if (hitMon && hitMon.panelIdx >= 0) verMonumento({ panelIdx: hitMon.panelIdx, anim: true });
+      return;
+    }
+    if (modo !== 'colonia') return;
     const mejor = elegirEn(e.clientX, e.clientY, movil || e.pointerType === 'touch' ? 42 : 30);
     if (mejor >= 0) { seleccionar(mejor); alElegir?.(mejor); return; }
+    const hitMon = sobreMonumento(e.clientX, e.clientY);
+    if (hitMon) {
+      verMonumento({ panelIdx: hitMon.panelIdx >= 0 ? hitMon.panelIdx : 0, anim: true });
+      return;
+    }
     if (sobreOxxo(e.clientX, e.clientY)) {
       const s = SITIOS.oxxo, y0 = suelo(s.x, s.z);
       volarA(new THREE.Vector3(s.x - 10.5, y0 + 3.8, s.z + 3.2), new THREE.Vector3(s.x, y0 + 1.5, s.z), { dur: 1.5 });
       alPasar?.({ sitio: 'oxxo' }, e.clientX, e.clientY);
     }
   });
-  // mouse encima: mini ficha (foto, ＠, skin, oficio) o cartel del Oxxo sin mover la cámara
+  // mouse encima: mini ficha (foto, ＠, skin, oficio) o cartel del monumento / Oxxo sin mover la cámara
   renderer.domElement.addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse' || e.buttons) return;
+    if (e.pointerType !== 'mouse' || e.buttons || modo !== 'colonia') return;
     const ahora = performance.now(); if (ahora - ultimoPaso < 70) return; ultimoPaso = ahora;
     const i = elegirEn(e.clientX, e.clientY, 22);
     if (i >= 0) {
       if (i !== pasando || pasandoSitio) { pasando = i; pasandoSitio = null; renderer.domElement.style.cursor = 'pointer'; recalcular = true; }
       alPasar?.(i, e.clientX, e.clientY);
+      return;
+    }
+    if (sobreMonumento(e.clientX, e.clientY)) {
+      if (pasando >= 0) { pasando = -1; recalcular = true; }
+      if (pasandoSitio !== 'monumento') { pasandoSitio = 'monumento'; renderer.domElement.style.cursor = 'pointer'; }
+      alPasar?.({ sitio: 'monumento' }, e.clientX, e.clientY);
       return;
     }
     if (sobreOxxo(e.clientX, e.clientY)) {
@@ -412,11 +675,32 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
     // vista del planeta: la colonia sigue viviendo (IA) pero no se dibuja
     if (modo === 'planeta') { vista.render(dt, h.fase, contenedor.clientWidth, contenedor.clientHeight); return; }
 
-    if (seguir && elegido >= 0 && !tween) { posDe(elegido, objetivo); controles.moveTo(objetivo.x, objetivo.y, objetivo.z, true); }
-    controles.update(dt);
-    // que la cámara no se meta bajo el suelo
-    const cp = camara.position, piso = suelo(cp.x, cp.z) + 0.65;
-    if (cp.y < piso) { controles.getPosition(v); controles.setPosition(v.x, piso + 0.01, v.z, false); }
+    if (modo === 'monumento') {
+      if (!tween) {
+        const alpha = reducido ? 1 : 1 - Math.exp(-10 * dt);
+        monCam.r += (monCam.tR - monCam.r) * alpha;
+        monCam.phi += (monCam.tPhi - monCam.phi) * alpha;
+        monCam.y += (monCam.tY - monCam.y) * alpha;
+        monCam.dist += (monCam.tDist - monCam.dist) * alpha;
+        const salto = Math.min(1, Math.abs(monCam.r - monCam.tR) / 2.2);
+        calcularCamMonumento(monCam.r, monCam.phi, monCam.y, monCam.dist, monCam.prevTop, salto, monWorldPos, monWorldObj);
+        controles.setLookAt(monWorldPos.x, monWorldPos.y, monWorldPos.z, monWorldObj.x, monWorldObj.y, monWorldObj.z, false);
+        controles.update(0);
+      } else {
+        controles.update(dt);
+      }
+    } else {
+      if (seguir && elegido >= 0 && !tween) { posDe(elegido, objetivo); controles.moveTo(objetivo.x, objetivo.y, objetivo.z, true); }
+      controles.update(dt);
+      // que la cámara no se meta bajo el suelo
+      const cp0 = camara.position, piso = suelo(cp0.x, cp0.z) + 0.65;
+      if (cp0.y < piso) { controles.getPosition(v); controles.setPosition(v.x, piso + 0.01, v.z, false); }
+    }
+    const cp = camara.position;
+    if (modo === 'monumento' && (monOcultarDirty || cuadro % 3 === 0)) {
+      monOcultarDirty = false;
+      actualizarOcultosMon(cp, monWorldObj);
+    }
     monumento?.actualizar(camara, t);
 
     const t0 = performance.now();
@@ -426,7 +710,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
       const a = ia.agentes[i], p = a.position;
       const dist = cp.distanceTo(v.set(p.x, 0, p.z));
       estadoA.x = p.x; estadoA.z = p.z; estadoA.y = suelo(p.x, p.z) + Math.abs(Math.sin(a.anim.paso * Math.PI * 2)) * 0.06 * a.anim.andar;
-      estadoA.yaw = a.yaw; estadoA.visible = !a.dentro && visibleEnDia(i);
+      estadoA.yaw = a.yaw; estadoA.visible = !a.dentro && visibleEnDia(i) && !(modo === 'monumento' && ocultosIA?.[i]);
       estadoA.paso = a.anim.paso; estadoA.andar = a.anim.andar; estadoA.trabajo = a.anim.trabajo; estadoA.saludo = a.anim.saludo; estadoA.cargando = a.cargando;
       multitud.poner(i, estadoA, t, dist);
     }
@@ -444,7 +728,8 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
       multitudAnon.listo();
     }
 
-    // carteles: cada 3 cuadros se decide quiénes (cercanía, sin pisarse); cada cuadro se mueven
+    // carteles: cada 3 cuadros se decide quiénes (cercanía, sin pisarse); cada cuadro se mueven (ocultos en modo monumento)
+    if (modo === 'colonia') {
     const W = contenedor.clientWidth, H = contenedor.clientHeight;
     const pxM = H / (2 * Math.tan(THREE.MathUtils.degToRad(camara.fov) / 2)); // px que mide 1 m a 1 m de distancia
     const grande = (d) => 1.8 * pxM / Math.max(d, 0.1) >= MIN_PX; // ¿el astronauta (1,8 m) se ve lo bastante grande?
@@ -492,6 +777,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
       c.el.classList.toggle('elegido', i === elegido);
       c.el.classList.toggle('pasando', i === pasando);
     }
+    }
 
     ms.cuadro += (performance.now() - t0 - ms.cuadro) * 0.05;
 
@@ -533,8 +819,17 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
 
   return {
     agentes: ia.agentes,
-    seleccionar, soltar, verBase, verPlaneta, verColonia, modo: () => modo,
-    cargarMonumento: (datos) => monumento?.cargarDatos(datos),
+    seleccionar, soltar, verBase, verPlaneta, verColonia, verMonumento, moverPanelMonumento,
+    tieneMonumento: () => !!monumento,
+    modo: () => modo,
+    cargarMonumento: (datos) => {
+      monumento?.cargarDatos(datos);
+      if (modo === 'monumento' && monumento) {
+        const info = monumento.infoPanel(monCam.panelIdx);
+        monCam.panelIdx = info.idx;
+        alCambiarPanel?.(info);
+      }
+    },
     enfocarMonumento,
     limpiarMonumento: () => monumento?.limpiarResaltado(),
     altitudKm: () => (modo === 'planeta' ? Math.round(vista.altitud()) : null),
@@ -555,6 +850,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
       if (barrio) barrio.grupo.visible = verD4;
       if (oxxoObj) oxxoObj.visible = verD4;
       if (monumento) monumento.grupo.visible = verD4;
+      if (!verD4 && modo === 'monumento') verBase();
       anonVisibles = hoy; recalcular = true;
     },
     nave(segundos) { naveFaltan = segundos; },

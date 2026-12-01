@@ -194,11 +194,15 @@ export function crearMonumento(escena, suelo, { bajo = false, movil = false } = 
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(panelW, panelH), matLejos);
       mesh.position.set(rCara * sinP, T.y0 + T.h / 2, -rCara * cosP);
       mesh.rotation.y = -phi;
+      mesh.userData.panelIdx = idx;
       g.add(mesh);
 
       paneles.push({
         idx, tier: ti, w: panelW, h: panelH, mesh,
-        cols: 4, rows: 45, items: [],
+        phi, rCara, arco: T.arco,
+        yMid: T.y0 + T.h / 2, yMin: T.y0 + 0.35, yMax: T.y0 + T.h - 0.25,
+        prevTop: ti > 0 ? TIERS[ti - 1].y0 + TIERS[ti - 1].h + 0.1 : 0,
+        cols: 4, rows: 45, items: [], grupoLabel: '',
         tex: null, matDetalle: null, focoRes: false, resaltadoEnCanvas: null,
         centroMundo: new THREE.Vector3(),
       });
@@ -206,10 +210,16 @@ export function crearMonumento(escena, suelo, { bajo = false, movil = false } = 
   }
   imMuro.castShadow = !bajo; imMuro.receiveShadow = true;
   imGrada.receiveShadow = true;
+  imMuro.computeBoundingSphere(); imGrada.computeBoundingSphere(); imRemate.computeBoundingSphere();
   g.add(imMuro, imGrada, imRemate);
 
   g.updateMatrixWorld(true);
   for (const pan of paneles) pan.mesh.getWorldPosition(pan.centroMundo);
+  const boxMundo = new THREE.Box3().setFromCenterAndSize(
+    new THREE.Vector3(s.x, baseY + 7.5, s.z),
+    new THREE.Vector3(34, 16, 34),
+  );
+  const clickables = [...paneles.map((pan) => pan.mesh), imMuro, imGrada, imRemate, fuste, ped1, ped2, punta, atr, placa, plaza, borde];
 
   // ---------- marco + resplandor dorado animado para el nombre buscado ----------
   const marcoGrupo = new THREE.Group(); marcoGrupo.visible = false;
@@ -235,6 +245,7 @@ export function crearMonumento(escena, suelo, { bajo = false, movil = false } = 
   // ---------- reparto de nombres en los 34 paneles (solo aritmética, sin canvas todavía) ----------
   const indice = new Map(); // norm(at) -> { at, grupo, panelIdx, u, v, uw, vh }
   let datosCargados = false;
+  let panelesActivos = []; // índices de paneles que realmente tienen nombres
 
   function repartir(flujo, ch) {
     const targetColW = ch * 12.2;
@@ -242,6 +253,7 @@ export function crearMonumento(escena, suelo, { bajo = false, movil = false } = 
       pan.cols = Math.max(2, Math.round((pan.w * (1 - 2 * PAD_X)) / targetColW));
       pan.rows = Math.max(12, Math.floor((pan.h * (1 - 2 * PAD_Y)) / ch));
       pan.items = [];
+      pan.grupoLabel = '';
     }
     let pi = 0, col = 0, row = 0;
     const avanzarCol = () => {
@@ -290,7 +302,19 @@ export function crearMonumento(escena, suelo, { bajo = false, movil = false } = 
     }
     if (!ok) repartir(flujo, 0.014);
 
+    panelesActivos = [];
     for (const pan of paneles) {
+      if (pan.items.length) {
+        panelesActivos.push(pan.idx);
+        const cuenta = new Map();
+        for (const it of pan.items) {
+          if (!it.grupo) continue;
+          cuenta.set(it.grupo, (cuenta.get(it.grupo) || 0) + (it.tipo === 'nombre' ? 1 : 0));
+        }
+        let dom = '', maxC = -1;
+        for (const [gr, c] of cuenta) { if (c > maxC) { maxC = c; dom = gr; } }
+        pan.grupoLabel = (dom || pan.items[0].grupo || '').toUpperCase();
+      }
       for (const it of pan.items) {
         if (it.tipo !== 'nombre') continue;
         const k = norm(it.texto);
@@ -300,15 +324,73 @@ export function crearMonumento(escena, suelo, { bajo = false, movil = false } = 
       }
     }
     datosCargados = true;
+    if (focoPanel >= 0) {
+      focoPanel = limitarPanel(focoPanel);
+      asegurarFoco(focoPanel);
+    }
   }
 
   // ---------- generación perezosa de texturas canvas + caché LRU ----------
-  const MAX_TEX = bajo ? 4 : movil ? 6 : 12;
-  const RES_BASE = bajo ? 512 : movil ? 768 : 1024;
-  const RES_FOCO = bajo ? 768 : 1024;
+  const MAX_TEX = bajo ? 5 : movil ? 7 : 12;
+  const RES_BASE = bajo ? 768 : movil ? 1024 : 1024;
+  const RES_FOCO = bajo ? 1024 : movil ? 1280 : 1536;
   const cargados = new Map(); // panelIdx -> true (orden de inserción = LRU)
 
   let resaltadoPanel = -1, resaltadoNorm = null, resaltadoInicio = -999, resaltadoActivo = false, ultimoT = 0;
+  let focoPanel = -1, modoVisita = false;
+  const protegidos = new Set();
+  let colaFoco = [];
+
+  function limitarPanel(pi) {
+    if (!datosCargados || !panelesActivos.length) return Math.max(0, Math.min(paneles.length - 1, pi | 0));
+    if (paneles[pi]?.items.length) return pi;
+    return panelesActivos[Math.min(panelesActivos.length - 1, Math.max(0, pi | 0))];
+  }
+
+  function calcularVecinos(pi) {
+    const pan = paneles[pi];
+    if (!pan || (datosCargados && !pan.items.length)) return [];
+    const lista = [pi];
+    const sumar = (idx) => {
+      if (idx < 0 || idx >= paneles.length || lista.includes(idx)) return;
+      if (datosCargados && !paneles[idx].items.length) return;
+      lista.push(idx);
+    };
+    // vecinos inmediatos en el mismo muro
+    if (pi > 0 && paneles[pi - 1].tier === pan.tier) sumar(pi - 1);
+    if (pi + 1 < paneles.length && paneles[pi + 1].tier === pan.tier) sumar(pi + 1);
+    // panel más alineado en el muro de atrás y el de adelante (visibles al estar en la plaza)
+    for (const dt of [1, -1]) {
+      const tDest = pan.tier + dt;
+      if (tDest < 0 || tDest >= TIERS.length) continue;
+      let mejor = -1, md = Infinity;
+      for (const otro of paneles) {
+        if (otro.tier !== tDest || (datosCargados && !otro.items.length)) continue;
+        const d = Math.abs(otro.phi - pan.phi);
+        if (d < md) { md = d; mejor = otro.idx; }
+      }
+      if (mejor >= 0) sumar(mejor);
+    }
+    // segundos vecinos en el mismo muro si cabe en el caché
+    if (pi > 1 && paneles[pi - 2].tier === pan.tier) sumar(pi - 2);
+    if (pi + 2 < paneles.length && paneles[pi + 2].tier === pan.tier) sumar(pi + 2);
+    return lista.slice(0, MAX_TEX);
+  }
+
+  function asegurarFoco(pi) {
+    protegidos.clear();
+    colaFoco = [];
+    if (pi < 0 || !datosCargados) return;
+    const orden = calcularVecinos(pi);
+    for (const k of orden) protegidos.add(k);
+    colaFoco = orden;
+    // el panel que se mira (a resolución de foco) y sus vecinos inmediatos nunca quedan en blanco
+    generarPanel(pi, { foco: true });
+    for (let j = 1; j < Math.min(3, orden.length); j++) {
+      const nb = orden[j];
+      if (!paneles[nb]?.tex) generarPanel(nb, { foco: false });
+    }
+  }
 
   function soltarPanel(pi) {
     const pan = paneles[pi];
@@ -322,7 +404,7 @@ export function crearMonumento(escena, suelo, { bajo = false, movil = false } = 
     for (const pi of [...cargados.keys()]) soltarPanel(pi);
   }
 
-  function generarPanel(pi, { foco = false, resaltar = null } = {}) {
+  function generarPanel(pi, { foco = false, resaltar = (pi === resaltadoPanel ? resaltadoNorm : null) } = {}) {
     const pan = paneles[pi];
     if (!pan || !pan.items.length) return;
     const res = foco ? RES_FOCO : RES_BASE;
@@ -353,8 +435,9 @@ export function crearMonumento(escena, suelo, { bajo = false, movil = false } = 
 
     const rowPx = ((1 - 2 * PAD_Y) * H) / pan.rows;
     const colPx = ((1 - 2 * PAD_X) * W) / pan.cols;
-    const fuenteNom = `700 ${Math.max(8, Math.floor(rowPx * 0.68))}px system-ui, -apple-system, "Segoe UI", sans-serif`;
-    const fuenteGrp = `900 ${Math.max(10, Math.floor(rowPx * 1.05))}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+    const padTxt = Math.round(W * 0.01);
+    const fuenteNom = `700 ${Math.max(9, Math.floor(rowPx * 0.76))}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+    const fuenteGrp = `900 ${Math.max(10, Math.floor(rowPx * 1.08))}px system-ui, -apple-system, "Segoe UI", sans-serif`;
 
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const it of pan.items) {
@@ -364,7 +447,7 @@ export function crearMonumento(escena, suelo, { bajo = false, movil = false } = 
         ctx.fillRect(x - colPx * 0.45, y - rowPx * 0.72, colPx * 0.9, rowPx * 1.44);
         ctx.fillStyle = '#FFE48E';
         ctx.font = fuenteGrp;
-        ctx.fillText(it.texto, x, y, colPx - 10);
+        ctx.fillText(it.texto, x, y, colPx - padTxt);
       } else {
         const esRes = resaltar && norm(it.texto) === resaltar;
         if (esRes) {
@@ -376,21 +459,21 @@ export function crearMonumento(escena, suelo, { bajo = false, movil = false } = 
           ctx.shadowColor = '#FFD23F'; ctx.shadowBlur = 12;
           ctx.fillStyle = '#FFFFFF';
           ctx.font = fuenteNom;
-          ctx.fillText(it.texto, x, y, colPx - 10);
+          ctx.fillText(it.texto, x, y, colPx - padTxt);
           ctx.restore();
         } else {
-          ctx.fillStyle = '#E8C268';
+          ctx.fillStyle = '#F2D27E';
           ctx.font = fuenteNom;
-          ctx.fillText(it.texto, x, y, colPx - 10);
+          ctx.fillText(it.texto, x, y, colPx - padTxt);
         }
       }
     }
 
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = bajo ? 1 : 4;
+    tex.anisotropy = bajo ? 2 : 4;
     const matD = new THREE.MeshStandardMaterial({
-      map: tex, emissive: '#FFD25A', emissiveMap: tex, emissiveIntensity: 0.86, roughness: 0.44, metalness: 0.2,
+      map: tex, emissive: '#FFD25A', emissiveMap: tex, emissiveIntensity: 0.92, roughness: 0.44, metalness: 0.2,
     });
     pan.tex = tex; pan.matDetalle = matD; pan.focoRes = foco; pan.resaltadoEnCanvas = resaltar;
     pan.mesh.material = matD;
@@ -398,7 +481,10 @@ export function crearMonumento(escena, suelo, { bajo = false, movil = false } = 
 
     while (cargados.size > MAX_TEX) {
       let evict = -1;
-      for (const k of cargados.keys()) { if (k !== resaltadoPanel && k !== pi) { evict = k; break; } }
+      for (const k of cargados.keys()) { if (k !== resaltadoPanel && k !== pi && !protegidos.has(k)) { evict = k; break; } }
+      if (evict < 0) {
+        for (const k of cargados.keys()) { if (k !== resaltadoPanel && k !== pi && k !== focoPanel) { evict = k; break; } }
+      }
       if (evict < 0) break;
       soltarPanel(evict);
     }
@@ -409,7 +495,7 @@ export function crearMonumento(escena, suelo, { bajo = false, movil = false } = 
     resaltadoPanel = -1; resaltadoNorm = null; resaltadoActivo = false;
     marcoGrupo.visible = false;
     if (marcoGrupo.parent) marcoGrupo.parent.remove(marcoGrupo);
-    if (prev >= 0 && paneles[prev]?.tex) generarPanel(prev, { foco: false, resaltar: null });
+    if (prev >= 0 && paneles[prev]?.tex) generarPanel(prev, { foco: prev === focoPanel, resaltar: null });
   }
 
   function buscarPosicion(at, { vertical = false } = {}) {
@@ -418,7 +504,7 @@ export function crearMonumento(escena, suelo, { bajo = false, movil = false } = 
     if (!entry) return null;
 
     if (resaltadoPanel >= 0 && resaltadoPanel !== entry.panelIdx && paneles[resaltadoPanel]?.tex) {
-      generarPanel(resaltadoPanel, { foco: false, resaltar: null });
+      generarPanel(resaltadoPanel, { foco: resaltadoPanel === focoPanel, resaltar: null });
     }
     resaltadoPanel = entry.panelIdx;
     resaltadoNorm = key;
@@ -445,10 +531,74 @@ export function crearMonumento(escena, suelo, { bajo = false, movil = false } = 
     const cam = pos.clone().addScaledVector(normal, dist);
     cam.y = Math.max(cam.y + 0.03, suelo(cam.x, cam.z) + 0.65);
 
-    return { pos, cam, entry };
+    const phi = THREE.MathUtils.clamp(pan.phi + Math.atan2(lx, pan.rCara), -pan.arco / 2, pan.arco / 2);
+    const localY = THREE.MathUtils.clamp(pan.yMid + ly, pan.yMin, pan.yMax);
+
+    return { pos, cam, entry, panelIdx: entry.panelIdx, phi, localY, dist };
   }
 
-  // ---------- actualización por cuadro (pulso + carga perezosa 1 panel cada 4 cuadros) ----------
+  function infoPanel(pi) {
+    const idx = limitarPanel(pi);
+    const pan = paneles[idx];
+    const total = datosCargados && panelesActivos.length ? panelesActivos.length : paneles.length;
+    const posEnLista = datosCargados && panelesActivos.length ? panelesActivos.indexOf(idx) : idx;
+    return {
+      idx,
+      numero: (posEnLista >= 0 ? posEnLista : idx) + 1,
+      total,
+      grupo: pan.grupoLabel || '',
+      tier: pan.tier,
+      rCara: pan.rCara,
+      phi: pan.phi,
+      arco: pan.arco,
+      yMid: pan.yMid,
+      yMin: pan.yMin,
+      yMax: pan.yMax,
+      prevTop: pan.prevTop,
+    };
+  }
+
+  function panelCercano(tier, phi) {
+    let mejor = -1, md = Infinity;
+    for (const pan of paneles) {
+      if (pan.tier !== tier) continue;
+      if (datosCargados && !pan.items.length) continue;
+      const d = Math.abs(pan.phi - phi);
+      if (d < md) { md = d; mejor = pan.idx; }
+    }
+    return mejor >= 0 ? mejor : limitarPanel(0);
+  }
+
+  function establecerFoco(pi) {
+    if (pi == null || pi < 0) {
+      modoVisita = false; focoPanel = -1; protegidos.clear(); colaFoco = [];
+      return;
+    }
+    modoVisita = true;
+    focoPanel = limitarPanel(pi);
+    if (datosCargados) asegurarFoco(focoPanel);
+  }
+
+  function detectar(raycaster) {
+    if (!g.visible || !raycaster.ray.intersectsBox(boxMundo)) return null;
+    const hits = raycaster.intersectObjects(clickables, false);
+    if (!hits.length) return null;
+    const hit = hits[0];
+    let pi = -1;
+    if (hit.object.userData.panelIdx != null) pi = hit.object.userData.panelIdx;
+    else if (hit.instanceId != null) pi = hit.instanceId;
+    if (pi >= 0 && datosCargados && !paneles[pi]?.items.length) {
+      let mejor = panelesActivos[0] ?? 0, md = Infinity;
+      for (const k of panelesActivos) {
+        const d = hit.point.distanceToSquared(paneles[k].centroMundo);
+        if (d < md) { md = d; mejor = k; }
+      }
+      pi = mejor;
+    }
+    return { panelIdx: pi };
+  }
+
+  // ---------- actualización por cuadro (pulso + carga perezosa) ----------
   let tick = 0;
   function actualizar(camara, t) {
     ultimoT = t;
@@ -472,20 +622,35 @@ export function crearMonumento(escena, suelo, { bajo = false, movil = false } = 
 
     if (!datosCargados) return;
     tick++;
-    if (tick % 4 !== 0) return;
+    if (tick % (modoVisita ? 2 : 4) !== 0) return;
 
     const cp = camara.position;
     const dCentro = cp.distanceTo(centroMundo);
-    if (dCentro > 54 && !resaltadoActivo) {
-      if (cargados.size) liberarTodas();
-      return;
+    if (!modoVisita) {
+      if (dCentro > 54 && !resaltadoActivo) {
+        if (cargados.size) liberarTodas();
+        return;
+      }
+      if (dCentro > 44 && !resaltadoActivo) return;
     }
-    if (dCentro > 44 && !resaltadoActivo) return;
 
-    // liberar paneles que quedaron lejos
+    // liberar paneles que quedaron lejos (nunca los protegidos en modo monumento)
     for (const pi of [...cargados.keys()]) {
-      if (pi === resaltadoPanel) continue;
+      if (pi === resaltadoPanel || protegidos.has(pi)) continue;
       if (cp.distanceTo(paneles[pi].centroMundo) > 30) soltarPanel(pi);
+    }
+
+    // en modo monumento: completar primero el panel en foco y sus vecinos sin dejar huecos
+    if (modoVisita && colaFoco.length) {
+      for (const k of colaFoco) {
+        const pan = paneles[k];
+        if (!pan || !pan.items.length) continue;
+        const esFoco = k === focoPanel;
+        if (!pan.tex || (esFoco && !pan.focoRes)) {
+          generarPanel(k, { foco: esFoco });
+          return;
+        }
+      }
     }
 
     // generar como máximo 1 panel cercano por ciclo (sin tirones)
@@ -504,6 +669,11 @@ export function crearMonumento(escena, suelo, { bajo = false, movil = false } = 
     actualizar,
     buscarPosicion,
     limpiarResaltado,
+    infoPanel,
+    totalConNombres: () => (datosCargados && panelesActivos.length ? panelesActivos.length : paneles.length),
+    panelCercano,
+    establecerFoco,
+    detectar,
     estaCargado: () => datosCargados,
     tiene: (at) => indice.has(norm(at)),
   };

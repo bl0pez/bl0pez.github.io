@@ -54,6 +54,12 @@ import Base from '../layouts/Base.astro';
       </div>
     </section>
 
+    <nav class="mon-nav" id="mon-nav" hidden aria-label="Recorrer paneles del monumento">
+      <button class="mon-flecha" id="m-ant" type="button" aria-label="Panel anterior">◀</button>
+      <span class="mon-rotulo" id="m-rotulo" aria-live="polite">Monumento a los Pioneros</span>
+      <button class="mon-flecha" id="m-sig" type="button" aria-label="Panel siguiente">▶</button>
+    </nav>
+
     <div class="abajo">
       <form class="buscar" id="buscar" role="search" autocomplete="off">
         <label class="sr" for="q">Encuentra tu astronauta</label>
@@ -61,6 +67,7 @@ import Base from '../layouts/Base.astro';
           role="combobox" aria-expanded="false" aria-controls="sugerencias" aria-autocomplete="list" />
         <ul id="sugerencias" role="listbox" hidden></ul>
       </form>
+      <button class="pill" id="b-monumento" type="button" hidden aria-pressed="false" title="Acercarse al Monumento a los Pioneros">🏛️ Monumento</button>
       <button class="pill" id="b-planeta" type="button" hidden title="Ver Marte entero, a escala real">🪐 Planeta</button>
       <button class="pill" id="b-panel" type="button" aria-expanded="false" aria-controls="panel">La base</button>
     </div>
@@ -224,15 +231,50 @@ import Base from '../layouts/Base.astro';
   .pill.clara { background: #f4f1ec; color: var(--noche); border-color: transparent; }
   .pill.reel { background: var(--naranja); color: var(--noche); border-color: transparent; }
   .pill.monumento { background: linear-gradient(135deg, #ffd23f, #e5a928); color: var(--noche); border-color: transparent; flex: 1 0 100%; }
+  #b-monumento[aria-pressed='true'] { background: linear-gradient(135deg, #ffd23f, #e5a928); color: var(--noche); border-color: transparent; }
   .cerrar {
     position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 999px; border: 0;
     background: rgb(255 255 255 / 0.1); color: var(--texto); font-size: 1.5rem; line-height: 1; cursor: pointer;
+  }
+
+  /* ---------- barra de navegación en modo monumento ---------- */
+  .mon-nav {
+    position: absolute; z-index: 5; left: 50%; translate: -50% 0;
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 62px);
+    display: inline-flex; align-items: center; gap: 6px; max-width: calc(100vw - 24px);
+    padding: 4px; border-radius: 999px;
+    background: rgb(12 10 22 / 0.9); border: 2px solid var(--amarillo);
+    box-shadow: 0 10px 28px rgb(0 0 0 / 0.48);
+  }
+  .mon-flecha {
+    flex: none; width: 40px; height: 40px; border-radius: 999px; border: 0;
+    background: rgb(255 210 63 / 0.16); color: var(--amarillo);
+    font: inherit; font-size: 1rem; font-weight: 900; line-height: 1; cursor: pointer;
+    display: grid; place-items: center; transition: transform 140ms var(--ease-out), background-color 180ms ease;
+  }
+  .mon-flecha:active { transform: scale(0.93); }
+  .mon-rotulo {
+    padding: 0 10px; font-weight: 800; font-size: 0.92rem; letter-spacing: -0.01em;
+    color: var(--texto); white-space: nowrap; font-variant-numeric: tabular-nums;
+    overflow: hidden; text-overflow: ellipsis;
   }
 
   /* ---------- barra de abajo: buscador ---------- */
   .abajo {
     position: absolute; inset: auto 0 0 0; z-index: 4; display: flex; gap: 8px;
     padding: 0 16px max(14px, env(safe-area-inset-bottom));
+  }
+  @media (max-width: 680px) {
+    .abajo { flex-wrap: wrap; gap: 6px; padding: 0 12px max(12px, env(safe-area-inset-bottom)); }
+    .abajo .buscar { flex: 1 0 100%; }
+    .abajo .buscar input { height: 44px; font-size: 0.95rem; }
+    .abajo .pill { flex: 1 1 0; min-height: 40px; padding: 0 10px; font-size: 0.85rem; gap: 5px; }
+    .mon-nav { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 98px); }
+    .mon-rotulo { font-size: 0.84rem; padding: 0 6px; }
+    .mon-flecha { width: 36px; height: 36px; font-size: 0.9rem; }
+  }
+  @media (max-width: 899px) {
+    .marte:has(.ficha:not([hidden])) .mon-nav { bottom: auto; top: calc(max(12px, env(safe-area-inset-top)) + 84px); }
   }
   .buscar { position: relative; flex: 1; min-width: 0; }
   .buscar input {
@@ -316,6 +358,9 @@ import Base from '../layouts/Base.astro';
     .f-acciones .pill { min-height: 40px; padding: 0 14px; font-size: 0.9rem; flex: 1; }
     .f-acciones .pill.monumento { flex: 1 0 100%; }
   }
+  @media (max-width: 680px) {
+    .ficha { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 98px); }
+  }
 
   /* ---------- panel de la base ---------- */
   .panel {
@@ -363,8 +408,10 @@ import Base from '../layouts/Base.astro';
   @media (min-width: 900px) {
     .chip { height: 42px; font-size: 1.1rem; padding: 0 14px; }
     .barra { width: 110px; }
-    .abajo { right: auto; width: min(560px, 50vw); }
+    .abajo { right: auto; width: min(680px, calc(100vw - 32px)); }
+    .abajo .pill { padding: 0 14px; font-size: 0.94rem; }
     .ficha { left: 16px; right: auto; width: 400px; }
+    .marte:has(.ficha:not([hidden])) .mon-nav { left: auto; right: 16px; translate: none; bottom: 14px; }
     .panel { inset: 76px 16px auto auto; width: 360px; max-height: calc(100svh - 160px); border-radius: 24px; border: 1.5px solid var(--borde); padding-bottom: 20px; }
     .marte[data-estado='sin3d'] .panel { inset: 76px 16px auto auto; max-height: calc(100svh - 160px); }
   }
@@ -374,14 +421,15 @@ import Base from '../layouts/Base.astro';
     .ficha { left: auto; right: 12px; top: 62px; bottom: auto; width: min(340px, 44vw); max-height: calc(100svh - 136px); overflow: auto; padding: 12px 14px; }
     .ficha h2 { font-size: 1.3rem; }
     .ficha blockquote { font-size: 0.88rem; }
-    .abajo { right: auto; width: min(520px, 56vw); }
+    .abajo { right: auto; width: min(560px, 64vw); }
     .panel { inset: 60px 12px 12px auto; width: min(360px, 48vw); max-height: none; border-radius: 24px; border: 1.5px solid var(--borde); }
     .chip { height: 34px; font-size: 0.9rem; }
   }
 
   @media (hover: hover) and (pointer: fine) {
     .pill:hover { background: rgb(255 255 255 / 0.14); }
-    .pill.clara:hover, .pill.reel:hover { filter: brightness(1.06); }
+    .pill.clara:hover, .pill.reel:hover, #b-monumento[aria-pressed='true']:hover { filter: brightness(1.06); }
+    .mon-flecha:hover { background: rgb(255 210 63 / 0.28); }
   }
 
   @media (prefers-reduced-motion: reduce) {

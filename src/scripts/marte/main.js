@@ -110,12 +110,36 @@ export async function iniciar() {
   // evento del día
   // La emergencia ya la dice el chip «EMERGENCIA» del HUD: su texto va como título del chip y no como cartel
   // flotante (tapaba la escena, sobre todo en el celular)
+  let plegarAviso = () => {};
   if (estado.evento?.titulo && estado.evento.tipo === 'emergencia') {
     $('h-dia').parentElement.title = [estado.evento.titulo, estado.evento.texto].filter(Boolean).join(' · ');
   } else if (estado.evento?.titulo) {
     const av = $('aviso'); av.hidden = false; av.dataset.tipo = estado.evento.tipo || 'otro';
-    av.textContent = estado.evento.titulo;
-    if (estado.evento.texto) { const s = document.createElement('small'); s.textContent = estado.evento.texto; av.append(s); }
+    av.textContent = ''; av.style.pointerEvents = 'auto';
+    const btn = document.createElement('button'); btn.type = 'button';
+    btn.style.cssText = 'display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:0;margin:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;';
+    const tit = document.createElement('span'); tit.textContent = estado.evento.titulo;
+    const ico = document.createElement('span'); ico.setAttribute('aria-hidden', 'true'); ico.style.flex = 'none'; ico.hidden = true;
+    btn.append(tit, ico); av.append(btn);
+    let avSmall = null;
+    if (estado.evento.texto) { avSmall = document.createElement('small'); avSmall.textContent = estado.evento.texto; av.append(avSmall); }
+    let plegado = false, enVistaMon = false;
+    const aplicarAviso = () => {
+      if (avSmall) avSmall.hidden = plegado;
+      btn.setAttribute('aria-expanded', String(!plegado));
+      ico.hidden = !enVistaMon && !plegado;
+      ico.textContent = plegado ? '▾' : '▴';
+      av.style.padding = plegado ? '5px 12px' : '';
+      av.style.fontSize = plegado ? '0.84rem' : '';
+      av.style.borderRadius = plegado ? '999px' : '';
+      av.style.maxWidth = plegado ? 'min(100%, 280px)' : '';
+      tit.style.overflow = plegado ? 'hidden' : '';
+      tit.style.textOverflow = plegado ? 'ellipsis' : '';
+      tit.style.whiteSpace = plegado ? 'nowrap' : '';
+    };
+    btn.addEventListener('click', () => { if (!enVistaMon && !avSmall) return; plegado = !plegado; aplicarAviso(); });
+    plegarAviso = (enMon) => { enVistaMon = enMon; plegado = enMon; aplicarAviso(); };
+    aplicarAviso();
   }
 
   // ---------- panel ----------
@@ -185,9 +209,24 @@ export async function iniciar() {
   }
   pintarLista();
 
+  const ponerUrlMonumento = () => {
+    try {
+      const u = new URL(location.href);
+      u.searchParams.delete('a'); u.searchParams.delete('nombre'); u.searchParams.delete('monumento');
+      const qs = u.searchParams.toString();
+      history.replaceState(null, '', `${u.pathname}?${qs ? `${qs}&` : ''}monumento${u.hash}`);
+    } catch { /* sin URL */ }
+  };
+  const limpiarUrlMonumento = () => {
+    try { const u = new URL(location.href); if (u.searchParams.has('monumento')) { u.searchParams.delete('monumento'); history.replaceState(null, '', u); } } catch { /* sin URL */ }
+  };
+
   const panel = $('panel'), bPanel = $('b-panel');
   const abrirPanel = (si) => { panel.hidden = !si; bPanel.setAttribute('aria-expanded', String(si)); if (si && matchMedia('(max-width: 899px)').matches) cerrarFicha(); };
-  bPanel.addEventListener('click', () => abrirPanel(panel.hidden));
+  bPanel.addEventListener('click', () => {
+    if (escena?.modo() === 'monumento') { cerrarFicha(); escena.verBase(); limpiarUrlMonumento(); return; }
+    abrirPanel(panel.hidden);
+  });
   $('p-cerrar').addEventListener('click', () => { abrirPanel(false); bPanel.focus(); });
 
   // ---------- ficha ----------
@@ -206,7 +245,7 @@ export async function iniciar() {
     $('f-tarea').textContent = 'En el Monumento a los Pioneros';
     if (matchMedia('(max-width: 899px)').matches) abrirPanel(false);
     escena?.enfocarMonumento?.(at);
-    try { const u = new URL(location.href); u.searchParams.delete('a'); u.searchParams.set('nombre', at); history.replaceState(null, '', u); } catch { /* sin URL */ }
+    try { const u = new URL(location.href); u.searchParams.delete('a'); u.searchParams.delete('monumento'); u.searchParams.set('nombre', at); history.replaceState(null, '', u); } catch { /* sin URL */ }
   }
   function elegirMonumento(entry, { cerrarPanel = false, enfocar = true } = {}) {
     if (!entry) return;
@@ -228,7 +267,7 @@ export async function iniciar() {
     actualizarBotonMonumento(entry.at);
     ficha.hidden = false;
     if (enfocar) escena?.enfocarMonumento?.(entry.at);
-    try { const u = new URL(location.href); u.searchParams.delete('a'); u.searchParams.set('nombre', entry.at); history.replaceState(null, '', u); } catch { /* sin URL */ }
+    try { const u = new URL(location.href); u.searchParams.delete('a'); u.searchParams.delete('monumento'); u.searchParams.set('nombre', entry.at); history.replaceState(null, '', u); } catch { /* sin URL */ }
   }
   // Datos para mostrar de cualquier astronauta de la escena: los que tienen ＠ (astros) y el gentío «por identificar».
   function quien(i) {
@@ -269,7 +308,7 @@ export async function iniciar() {
     const tarea = () => { $('f-tarea').textContent = escena ? escena.tarea(i) : 'En la base'; };
     tarea(); clearInterval(timerTarea); timerTarea = setInterval(tarea, 1000);
     escena?.seleccionar(i, { volar });
-    if (!a.anon) try { const u = new URL(location.href); u.searchParams.delete('nombre'); u.searchParams.set('a', norm(a.at)); history.replaceState(null, '', u); } catch { /* sin URL */ }
+    if (!a.anon) try { const u = new URL(location.href); u.searchParams.delete('nombre'); u.searchParams.delete('monumento'); u.searchParams.set('a', norm(a.at)); history.replaceState(null, '', u); } catch { /* sin URL */ }
   }
   function cerrarFicha() {
     if (ficha.hidden) return;
@@ -278,7 +317,7 @@ export async function iniciar() {
   }
   bMon?.addEventListener('click', () => { if (bMon.dataset.at) irAlMonumento(bMon.dataset.at); });
   $('f-cerrar').addEventListener('click', cerrarFicha);
-  $('f-base').addEventListener('click', () => { cerrarFicha(); escena?.verBase(); });
+  $('f-base').addEventListener('click', () => { cerrarFicha(); escena?.verBase(); limpiarUrlMonumento(); });
   $('f-compartir').addEventListener('click', async () => {
     const a = astros[elegido];
     const atMon = enMonumento ? (elegidoMon?.at || a?.at) : null;
@@ -293,7 +332,20 @@ export async function iniciar() {
       else { await navigator.clipboard.writeText(url.href); $('f-compartir').textContent = 'Enlace copiado'; setTimeout(() => { $('f-compartir').textContent = 'Compartir'; }, 1800); }
     } catch { /* el usuario canceló */ }
   });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!panel.hidden && matchMedia('(max-width: 899px)').matches) abrirPanel(false); else cerrarFicha(); } });
+  addEventListener('keydown', (e) => {
+    const tag = e.target?.tagName;
+    const editando = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable;
+    if (!editando && escena?.modo() === 'monumento' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      e.preventDefault();
+      escena.moverPanelMonumento(e.key === 'ArrowLeft' ? -1 : 1);
+      return;
+    }
+    if (e.key === 'Escape') {
+      if (!ficha.hidden) cerrarFicha();
+      else if (!panel.hidden && matchMedia('(max-width: 899px)').matches) abrirPanel(false);
+      else if (escena?.modo() === 'monumento') { escena.verBase(); limpiarUrlMonumento(); }
+    }
+  });
 
   // ---------- buscador ----------
   const q = $('q'), sug = $('sugerencias');
@@ -371,6 +423,22 @@ export async function iniciar() {
   let tipDe = -2;
   function pasar(i, x, y) {
     if (i == null || i === -1) { tip.hidden = true; tipDe = -2; return; }
+    if (typeof i === 'object' && i.sitio === 'monumento') {
+      const nNom = monLista.length || 6039;
+      const keyTip = `monumento:${nNom}`;
+      if (tipDe !== keyTip) {
+        tipDe = keyTip;
+        tip.style.setProperty('--c', '#FFD23F');
+        const tf = $('tip-foto'); tf.textContent = '🏛️'; tf.style.setProperty('--c', '#E8B84B');
+        $('tip-at').textContent = `🏛️ Monumento a los Pioneros · ${num(nNom)} nombres · clic para ver`;
+        $('tip-rol').textContent = ''; $('tip-skin').textContent = ''; $('tip-tarea').textContent = '';
+      }
+      tip.hidden = false;
+      const r = raiz.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+      const left = Math.min(r.width - w - 8, x - r.left + 16), top = Math.max(8, Math.min(r.height - h - 8, y - r.top - h - 12));
+      tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+      return;
+    }
     if (typeof i === 'object' && i.sitio === 'oxxo') {
       if (tipDe !== 'oxxo') {
         tipDe = 'oxxo';
@@ -405,6 +473,7 @@ export async function iniciar() {
   const params = (() => { try { return new URLSearchParams(location.search); } catch { return new URLSearchParams(); } })();
   const pedido = norm(params.get('a') || '');
   const nombrePedido = norm(params.get('nombre') || '');
+  const monPedido = params.has('monumento');
   const inicial = pedido ? astros.findIndex((a) => norm(a.at) === pedido) : -1;
 
   // monumento.json se pide aparte después de que la base ya se ve (no bloquea la carga inicial)
@@ -446,15 +515,42 @@ export async function iniciar() {
   }
   try {
     const { crearEscena } = await import('./escena3d.js');
-    const bPlaneta = $('b-planeta');
-    const alCambiarModo = (m) => { bPlaneta.textContent = m === 'planeta' ? '🏠 La colonia' : '🪐 Planeta'; bPlaneta.title = m === 'planeta' ? 'Volver a la base' : 'Ver Marte entero, a escala real'; raiz.dataset.vista = m; if (m === 'planeta') cerrarFicha(); };
-    escena = await crearEscena($('lienzo'), estado, { alElegir: (i) => elegir(i, { volar: false }), alPasar: pasar, alCambiarHora: hora, alCambiarModo, fotos });
+    const bPlaneta = $('b-planeta'), bMonBarra = $('b-monumento'), monNav = $('mon-nav'), monRotulo = $('m-rotulo');
+    const alCambiarPanel = (info) => {
+      if (!info || !monRotulo) return;
+      monRotulo.textContent = info.grupo
+        ? `${info.grupo} · panel ${info.numero} de ${info.total}`
+        : `Monumento · panel ${info.numero} de ${info.total}`;
+    };
+    const alCambiarModo = (m) => {
+      bPlaneta.textContent = m === 'planeta' ? '🏠 La colonia' : '🪐 Planeta';
+      bPlaneta.title = m === 'planeta' ? 'Volver a la base' : 'Ver Marte entero, a escala real';
+      raiz.dataset.vista = m;
+      if (bMonBarra) bMonBarra.setAttribute('aria-pressed', String(m === 'monumento'));
+      if (monNav) monNav.hidden = m !== 'monumento';
+      plegarAviso(m === 'monumento');
+      if (m === 'planeta') cerrarFicha();
+      if (m === 'monumento') {
+        abrirPanel(false);
+        if (!enMonumento) { cerrarFicha(); ponerUrlMonumento(); }
+      } else {
+        limpiarUrlMonumento();
+      }
+    };
+    escena = await crearEscena($('lienzo'), estado, { alElegir: (i) => elegir(i, { volar: false }), alPasar: pasar, alCambiarHora: hora, alCambiarModo, alCambiarPanel, fotos });
     bPlaneta.hidden = false;
     bPlaneta.addEventListener('click', () => (escena.modo() === 'planeta' ? escena.verColonia() : escena.verPlaneta()));
+    if (bMonBarra && escena.tieneMonumento?.()) {
+      bMonBarra.hidden = false;
+      bMonBarra.addEventListener('click', () => { cerrarFicha(); abrirPanel(false); escena.verMonumento({ anim: true }); });
+    }
+    $('m-ant')?.addEventListener('click', () => escena?.moverPanelMonumento(-1));
+    $('m-sig')?.addEventListener('click', () => escena?.moverPanelMonumento(1));
     raiz.dataset.estado = 'listo';
     window.__marte = escena; // para revisar desde la consola
-    if (matchMedia('(min-width: 900px)').matches && inicial < 0 && !nombrePedido) abrirPanel(true);
+    if (matchMedia('(min-width: 900px)').matches && inicial < 0 && !nombrePedido && !monPedido) abrirPanel(true);
     if (inicial >= 0) elegir(inicial);
+    else if (monPedido && !nombrePedido) escena.verMonumento({ anim: false });
     cargarMonumentoDiferido();
   } catch (e) {
     console.error('[marte] la escena 3D no pudo iniciar; queda la lista.', e);
