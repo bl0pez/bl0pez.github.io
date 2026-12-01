@@ -204,10 +204,9 @@ import Base from '../layouts/Base.astro';
     .chip.cuenta { font-size: 0.8rem; }
     .barra { width: 36px; height: 8px; }
   }
-  /* celular: con la ficha abierta, el aviso del día se esconde para que se vea el astronauta */
+  /* celular: el aviso del día se esconde para no tapar la escena */
   @media (max-width: 899px) {
-    .marte:has(.ficha:not([hidden])) .aviso { display: none; }
-    .aviso { font-size: 0.92rem; }
+    .aviso { display: none; }
   }
 
   .col { display: grid; gap: 8px; min-width: 0; }
