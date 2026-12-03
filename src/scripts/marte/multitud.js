@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PAL } from './mundo.js';
+import { registrarSkinsDia5, CUERPO_DIA5, SIN_VISOR_DIA5, trajesDia5 } from './skins-dia5.js';
 
 function pintar(geo, col, m) {
   geo.applyMatrix4(m ?? new THREE.Matrix4());
@@ -257,7 +258,7 @@ export function crearMultitud(escena, n, { movil = false, skins = [], sombras = 
     pintar(new THREE.BoxGeometry(0.52, 0.66, 0.035), '#1E60D5', R(0, 1.17, -0.43, 0.11, 0, 0)),
   ]));
   // camisetas de fútbol con números 7 segmentos (pecho y espalda sobre la mochila)
-  const SEG7 = { '0': 'abcdef', '1': 'bc', '7': 'abc' };
+  const SEG7 = { '0': 'abcdef', '1': 'bc', '7': 'abc', '9': 'abcdfg' };
   const digito = (d, cx, cy, z, col, w, h, dir = 1, dep = 0.022) => {
     const t = Math.min(w, h) * 0.22, hh = h * 0.5, hw = w * 0.5, qh = h * 0.25;
     const def = {
@@ -440,9 +441,10 @@ export function crearMultitud(escena, n, { movil = false, skins = [], sombras = 
       pintar(new THREE.CylinderGeometry(0.018, 0.014, 0.28, 5), '#B58246', R(ox, 0.56, -0.38, 0.18, 0, 0)),
     ]);
   }, vc, 'mascota');
+  registrarSkinsDia5({ THREE, mergeGeometries, pintar, T, R, seg, pieza, extra, digito, vc, tinte, skins });
 
-  const esFrijol = (i) => skins[i]?.skin === 'frijol' || skins[i]?.skin === 'minion';
-  const SIN_VISOR = new Set(['marciano', 'pelo-puntas', 'vegeta', 'gojo', 'aracnido', 'murcielago', 'dino']);
+  const esFrijol = (i) => skins[i]?.skin === 'frijol' || skins[i]?.skin === 'minion' || CUERPO_DIA5.has(skins[i]?.skin);
+  const SIN_VISOR = new Set(['marciano', 'pelo-puntas', 'vegeta', 'gojo', 'aracnido', 'murcielago', 'dino', ...SIN_VISOR_DIA5]);
   const ocultaVisor = (i) => SIN_VISOR.has(skins[i]?.skin);
   const colBase = new THREE.Color('#ffffff');
   const mkT = (cH, pH, bH, gH = null, sinAcento = false) => ({
@@ -455,6 +457,7 @@ export function crearMultitud(escena, n, { movil = false, skins = [], sombras = 
     aracnido: mkT('#D62828', '#1D4ED8', '#D62828', '#D62828', true),
     murcielago: mkT('#363A42', '#2B2E36', '#2B2E36', '#14161B', true),
     dino: mkT('#3FA846', '#3FA846', '#3FA846', '#3FA846', true),
+    ...trajesDia5(mkT),
   };
 
 

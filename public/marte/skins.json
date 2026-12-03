@@ -1,7 +1,7 @@
 {
   "$comment": "Skins de Vamos a Marte. catalogo = lo que la escena sabe dibujar; asignadas = quién lleva qué; pendientes = pedidos aprobados que todavía no se dibujan (súmalos al catálogo en otro día). Solo el @ público.",
   "version": 1,
-  "actualizado": "2026-11-30",
+  "actualizado": "2026-12-03",
   "catalogo": {
     "frijol": {
       "nombre": "Tripulante frijol",
@@ -57,6 +57,176 @@
       "nombre": "Traje negro",
       "texto": "Astronauta de traje negro.",
       "dia": 3
+    },
+    "plomero": {
+      "nombre": "Plomero de gorra roja",
+      "texto": "Plomero de gorra roja.",
+      "dia": 5
+    },
+    "erizo": {
+      "nombre": "Erizo azul",
+      "texto": "Erizo azul.",
+      "dia": 5
+    },
+    "velocista": {
+      "nombre": "Velocista rojo",
+      "texto": "Velocista rojo.",
+      "dia": 5
+    },
+    "armadura": {
+      "nombre": "Armadura roja y dorada",
+      "texto": "Armadura roja y dorada.",
+      "dia": 5
+    },
+    "ranger": {
+      "nombre": "Guerrero de casco rojo",
+      "texto": "Guerrero de casco rojo.",
+      "dia": 5
+    },
+    "tirano-blanco": {
+      "nombre": "Tirano blanco y morado",
+      "texto": "Tirano blanco y morado.",
+      "dia": 5
+    },
+    "mago": {
+      "nombre": "Mago de sombrero estrellado",
+      "texto": "Mago de sombrero estrellado.",
+      "dia": 5
+    },
+    "tortilla": {
+      "nombre": "Tortilla",
+      "texto": "Tortilla.",
+      "dia": 5
+    },
+    "robot-cubo": {
+      "nombre": "Robot compactador",
+      "texto": "Robot compactador.",
+      "dia": 5
+    },
+    "robot-huevo": {
+      "nombre": "Robot blanco flotante",
+      "texto": "Robot blanco flotante.",
+      "dia": 5
+    },
+    "gatuno": {
+      "nombre": "Gato astronauta",
+      "texto": "Gato astronauta.",
+      "dia": 5
+    },
+    "calvo-capa": {
+      "nombre": "Héroe calvo de capa blanca",
+      "texto": "Héroe calvo de capa blanca.",
+      "dia": 5
+    },
+    "loro": {
+      "nombre": "Loro",
+      "texto": "Loro.",
+      "dia": 5
+    },
+    "coco": {
+      "nombre": "Coco",
+      "texto": "Coco.",
+      "dia": 5
+    },
+    "bombero": {
+      "nombre": "Bombero",
+      "texto": "Bombero.",
+      "dia": 5
+    },
+    "policia": {
+      "nombre": "Policía",
+      "texto": "Policía.",
+      "dia": 5
+    },
+    "auto-carreras": {
+      "nombre": "Auto de carreras",
+      "texto": "Auto de carreras.",
+      "dia": 5
+    },
+    "dino-gris": {
+      "nombre": "Dinosaurio gris",
+      "texto": "Dinosaurio gris.",
+      "dia": 5
+    },
+    "chango": {
+      "nombre": "Chango",
+      "texto": "Chango.",
+      "dia": 5
+    },
+    "bruja-escarlata": {
+      "nombre": "Bruja escarlata",
+      "texto": "Bruja escarlata.",
+      "dia": 5
+    },
+    "arcangel": {
+      "nombre": "Arcángel",
+      "texto": "Arcángel.",
+      "dia": 5
+    },
+    "guerrero-naranja": {
+      "nombre": "Guerrero de traje naranja",
+      "texto": "Guerrero de traje naranja.",
+      "dia": 5
+    },
+    "capa-nubes": {
+      "nombre": "Capa negra de nubes rojas",
+      "texto": "Capa negra de nubes rojas.",
+      "dia": 5
+    },
+    "pelo-rosa": {
+      "nombre": "Pelo rosa",
+      "texto": "Pelo rosa.",
+      "dia": 5
+    },
+    "mascara-metal": {
+      "nombre": "Máscara de metal",
+      "texto": "Máscara de metal.",
+      "dia": 5
+    },
+    "bola-cafe": {
+      "nombre": "Bola café",
+      "texto": "Bola café.",
+      "dia": 5
+    },
+    "filosofo": {
+      "nombre": "Filósofo de túnica",
+      "texto": "Filósofo de túnica.",
+      "dia": 5
+    },
+    "destapador": {
+      "nombre": "Destapador de cañerías",
+      "texto": "Destapador de cañerías.",
+      "dia": 5
+    },
+    "cartero": {
+      "nombre": "Cartero",
+      "texto": "Cartero.",
+      "dia": 5
+    },
+    "heladero": {
+      "nombre": "Heladero",
+      "texto": "Heladero.",
+      "dia": 5
+    },
+    "militar": {
+      "nombre": "Militar",
+      "texto": "Militar.",
+      "dia": 5
+    },
+    "marino": {
+      "nombre": "Marino",
+      "texto": "Marino.",
+      "dia": 5
+    },
+    "taquero": {
+      "nombre": "Taquero",
+      "texto": "Taquero.",
+      "dia": 5
+    },
+    "taquero-dino": {
+      "nombre": "Taquero dinosaurio",
+      "texto": "Taquero dinosaurio.",
+      "dia": 5
     }
   },
   "accesorios": {
@@ -139,6 +309,38 @@
     "camello": {
       "nombre": "Camello",
       "dia": 3
+    },
+    "bufanda-dorada": {
+      "nombre": "Bufanda dorada",
+      "dia": 5
+    },
+    "guitarra": {
+      "nombre": "Guitarra",
+      "dia": 5
+    },
+    "bicicleta": {
+      "nombre": "Bicicleta",
+      "dia": 5
+    },
+    "medico": {
+      "nombre": "Maletín y cruz verde de médico",
+      "dia": 5
+    },
+    "camiseta-1": {
+      "nombre": "Camiseta n.º 1",
+      "dia": 5
+    },
+    "camiseta-9": {
+      "nombre": "Camiseta n.º 9",
+      "dia": 5
+    },
+    "camiseta-11": {
+      "nombre": "Camiseta n.º 11",
+      "dia": 5
+    },
+    "camiseta-19": {
+      "nombre": "Camiseta n.º 19",
+      "dia": 5
     }
   },
   "asignadas": [
@@ -206,7 +408,10 @@
       "at": "@daniel_1nunez1",
       "skin": "frijol",
       "color": "#38E0E0",
-      "nombreColor": "cian"
+      "nombreColor": "cian",
+      "accesorios": [
+        "bufanda-dorada"
+      ]
     },
     {
       "at": "@damianyeshua",
@@ -674,7 +879,313 @@
       "at": "@saradarckxx",
       "accesorios": [
         "gato"
+      ],
+      "skin": "gatuno",
+      "color": "#F2EEE6"
+    },
+    {
+      "at": "@el_santico_13",
+      "skin": "plomero"
+    },
+    {
+      "at": "@jes_g12",
+      "skin": "erizo"
+    },
+    {
+      "at": "@vz___x___x",
+      "skin": "velocista"
+    },
+    {
+      "at": "@mnxdza",
+      "skin": "armadura"
+    },
+    {
+      "at": "@jorge_alarcon_22",
+      "skin": "ranger"
+    },
+    {
+      "at": "@benja.senger07",
+      "skin": "tirano-blanco"
+    },
+    {
+      "at": "@zachielpaz",
+      "skin": "mago",
+      "color": "#3B4CC0"
+    },
+    {
+      "at": "@morales.maricarmenmartinez",
+      "skin": "mago",
+      "color": "#7B3FA0"
+    },
+    {
+      "at": "@janneryadiel",
+      "skin": "tortilla"
+    },
+    {
+      "at": "@eliasperez410",
+      "skin": "robot-cubo"
+    },
+    {
+      "at": "@rapha_ldm",
+      "skin": "robot-huevo"
+    },
+    {
+      "at": "@susana897556",
+      "skin": "gatuno",
+      "color": "#E8913A"
+    },
+    {
+      "at": "@jesus_12u",
+      "skin": "gatuno",
+      "color": "#5A5A62"
+    },
+    {
+      "at": "@oliver.28909",
+      "skin": "calvo-capa"
+    },
+    {
+      "at": "@el.cuazito_13",
+      "skin": "loro"
+    },
+    {
+      "at": "@uknownn1203",
+      "skin": "coco"
+    },
+    {
+      "at": "@oscaralejandro8751",
+      "skin": "bombero"
+    },
+    {
+      "at": "@zalde_2012",
+      "skin": "policia"
+    },
+    {
+      "at": "@its_diazz2012",
+      "skin": "policia"
+    },
+    {
+      "at": "@saul_grc777",
+      "skin": "auto-carreras"
+    },
+    {
+      "at": "@crisx.7z_",
+      "skin": "dino-gris"
+    },
+    {
+      "at": "@el_quiroz2219",
+      "skin": "chango"
+    },
+    {
+      "at": "@iguana.88805910",
+      "skin": "bruja-escarlata"
+    },
+    {
+      "at": "@joji_1139",
+      "skin": "arcangel"
+    },
+    {
+      "at": "@pvp_antonys",
+      "skin": "guerrero-naranja"
+    },
+    {
+      "at": "@jesus582256",
+      "skin": "guerrero-naranja"
+    },
+    {
+      "at": "@mathias26670",
+      "skin": "frijol",
+      "color": "#C51111",
+      "nombreColor": "rojo"
+    },
+    {
+      "at": "@drago_505_ff",
+      "skin": "frijol",
+      "color": "#132ED1",
+      "nombreColor": "azul"
+    },
+    {
+      "at": "@lgang00priv",
+      "skin": "murcielago"
+    },
+    {
+      "at": "@yerixc_kz",
+      "skin": "capa-nubes"
+    },
+    {
+      "at": "@terry554678",
+      "skin": "pelo-rosa"
+    },
+    {
+      "at": "@arturomendoza2903",
+      "skin": "mascara-metal"
+    },
+    {
+      "at": "@amaury.donovan",
+      "skin": "bola-cafe"
+    },
+    {
+      "at": "@z_josue20.09",
+      "skin": "filosofo"
+    },
+    {
+      "at": "@fer_reteria3260",
+      "accesorios": [
+        "guitarra"
       ]
+    },
+    {
+      "at": "@maldonadomateo_",
+      "accesorios": [
+        "guitarra"
+      ]
+    },
+    {
+      "at": "@dange_507",
+      "accesorios": [
+        "medico"
+      ]
+    },
+    {
+      "at": "@xle_jan_dro.16.19",
+      "accesorios": [
+        "llave"
+      ]
+    },
+    {
+      "at": "@192_angel_192",
+      "accesorios": [
+        "casco"
+      ]
+    },
+    {
+      "at": "@__ferxz_n",
+      "accesorios": [
+        "casco"
+      ]
+    },
+    {
+      "at": "@federicosoberanesmendez",
+      "accesorios": [
+        "casco"
+      ]
+    },
+    {
+      "at": "@erikocegueraortega",
+      "skin": "destapador"
+    },
+    {
+      "at": "@maikelgg05",
+      "skin": "cartero"
+    },
+    {
+      "at": "@santiagogermanpinedamareco",
+      "skin": "heladero"
+    },
+    {
+      "at": "@jan_angxl_",
+      "accesorios": [
+        "bicicleta"
+      ]
+    },
+    {
+      "at": "@_romann._23",
+      "skin": "militar"
+    },
+    {
+      "at": "@isaac_bm001",
+      "skin": "militar"
+    },
+    {
+      "at": "@draks_king777",
+      "skin": "militar"
+    },
+    {
+      "at": "@mauriciocejaarreola",
+      "skin": "marino"
+    },
+    {
+      "at": "@ventura__andy_02032026",
+      "skin": "marino"
+    },
+    {
+      "at": "@carlos_ivan_vera_hernanadez",
+      "skin": "marino"
+    },
+    {
+      "at": "@santi_kuaker",
+      "accesorios": [
+        "camiseta-19"
+      ]
+    },
+    {
+      "at": "@albertodiaz6796",
+      "accesorios": [
+        "camiseta-7"
+      ]
+    },
+    {
+      "at": "@aaronx_050214",
+      "accesorios": [
+        "camiseta-7"
+      ]
+    },
+    {
+      "at": "@te_amo_negro_hermoso",
+      "accesorios": [
+        "camiseta-10"
+      ]
+    },
+    {
+      "at": "@lautaro.9_12_18",
+      "accesorios": [
+        "camiseta-9"
+      ]
+    },
+    {
+      "at": "@lucasramirez4564",
+      "accesorios": [
+        "camiseta-11"
+      ]
+    },
+    {
+      "at": "@victor._19_02_10",
+      "accesorios": [
+        "camiseta-1"
+      ]
+    },
+    {
+      "at": "@nenx_glok13",
+      "accesorios": [
+        "chaleco"
+      ]
+    },
+    {
+      "at": "@eli456931",
+      "skin": "taquero"
+    },
+    {
+      "at": "@vicky_toro30",
+      "skin": "taquero"
+    },
+    {
+      "at": "@josshua180",
+      "skin": "taquero"
+    },
+    {
+      "at": "@franciscoefren808",
+      "skin": "taquero"
+    },
+    {
+      "at": "@ben.ja5273",
+      "skin": "taquero"
+    },
+    {
+      "at": "@_itsjoss._",
+      "skin": "taquero"
+    },
+    {
+      "at": "@ayme_my_04052011",
+      "skin": "taquero-dino"
     }
   ],
   "pendientes": []
