@@ -1,0 +1,37 @@
+---
+// Catálogo de juegos HTML5. Cada juego es estático en public/juegos/<slug>/ (lo copia `npm run deploy:web` desde D:\juego).
+import Base from '../layouts/Base.astro';
+
+const juegos = [
+  {
+    slug: 'lluvia-de-estrellas',
+    nombre: 'Lluvia de Estrellas',
+    resumen: 'Recoge estrellas, esquiva meteoros y supera tu récord. Se juega en el celular y en el PC.',
+  },
+];
+---
+
+<Base title="Juegos · Bryan López" description="Juegos HTML5 gratis para jugar en el navegador, en el celular o en el PC.">
+  <main id="contenido" class="juegos">
+    <h1>Juegos</h1>
+    <ul>
+      {juegos.map((j) => (
+        <li>
+          <a href={`/juegos/${j.slug}/`}>
+            <h2>{j.nombre}</h2>
+            <p>{j.resumen}</p>
+            <span class="jugar">Jugar ▶</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </main>
+</Base>
+
+<style>
+  .juegos { max-width: 60rem; margin: 0 auto; padding: 2rem 1rem; }
+  ul { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
+  a { display: block; padding: 1.25rem; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 0.75rem; text-decoration: none; color: inherit; }
+  a:hover { border-color: currentColor; }
+  .jugar { font-weight: 700; }
+</style>
