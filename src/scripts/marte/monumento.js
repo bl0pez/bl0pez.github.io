@@ -2,7 +2,7 @@
 // y luz cálida en la punta, y 3 muros curvos concéntricos tipo anfiteatro con todos los @ de monumento.json
 // grabados en letras doradas. Las texturas de nombres se generan solo al acercar la cámara (LRU acotado).
 import * as THREE from 'three';
-import { SITIOS, PAL, mat } from './mundo.js';
+import { SITIOS, PAL, mat, fundirEstatico } from './mundo.js';
 
 const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^[@＠]+/, '').trim();
 
@@ -164,6 +164,7 @@ export function crearMonumento(escena, suelo, { bajo = false, movil = false } = 
   });
 
   const paneles = [];
+  const imLejos = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), matLejos, totalPaneles);
   const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), p = new THREE.Vector3();
   let idx = 0;
   for (let ti = 0; ti < TIERS.length; ti++) {
@@ -195,7 +196,11 @@ export function crearMonumento(escena, suelo, { bajo = false, movil = false } = 
       mesh.position.set(rCara * sinP, T.y0 + T.h / 2, -rCara * cosP);
       mesh.rotation.y = -phi;
       mesh.userData.panelIdx = idx;
+      // de lejos se dibuja con la malla instanciada de abajo (1 draw call para los 34); esta queda oculta, pero
+      // sigue sirviendo para el clic (el raycaster no mira `visible`) y se muestra cuando el panel tiene sus nombres
+      mesh.visible = false; mesh.updateMatrix();
       g.add(mesh);
+      imLejos.setMatrixAt(idx, M.compose(mesh.position, mesh.quaternion, sc.set(panelW, panelH, 1)));
 
       paneles.push({
         idx, tier: ti, w: panelW, h: panelH, mesh,
@@ -211,7 +216,16 @@ export function crearMonumento(escena, suelo, { bajo = false, movil = false } = 
   imMuro.castShadow = !bajo; imMuro.receiveShadow = true;
   imGrada.receiveShadow = true;
   imMuro.computeBoundingSphere(); imGrada.computeBoundingSphere(); imRemate.computeBoundingSphere();
-  g.add(imMuro, imGrada, imRemate);
+  imLejos.computeBoundingSphere();
+  g.add(imMuro, imGrada, imRemate, imLejos);
+  const CERO = new THREE.Matrix4().makeScale(0, 0, 0), mLejos = paneles.map((pan) => imLejos.instanceMatrix.array.slice(pan.idx * 16, pan.idx * 16 + 16));
+  // panel con nombres → su malla propia; sin nombres → vuelve a la instancia de lejos
+  function verDetalle(pi, si) {
+    const pan = paneles[pi];
+    pan.mesh.visible = si;
+    if (si) imLejos.setMatrixAt(pi, CERO); else imLejos.instanceMatrix.array.set(mLejos[pi], pi * 16);
+    imLejos.instanceMatrix.needsUpdate = true;
+  }
 
   g.updateMatrixWorld(true);
   for (const pan of paneles) pan.mesh.getWorldPosition(pan.centroMundo);
@@ -219,6 +233,9 @@ export function crearMonumento(escena, suelo, { bajo = false, movil = false } = 
     new THREE.Vector3(s.x, baseY + 7.5, s.z),
     new THREE.Vector3(34, 16, 34),
   );
+  // lo quieto (pedestales, fuste, placa de atrás…) en pocas mallas; los paneles y lo que late no se tocan.
+  // Las piezas fundidas siguen en `clickables`: el raycaster usa su última matriz aunque ya no estén en la escena.
+  fundirEstatico(g, { excluir: [...paneles.map((pan) => pan.mesh), haloPunta, imLejos, imMuro, imGrada, imRemate], congelar: false });
   const clickables = [...paneles.map((pan) => pan.mesh), imMuro, imGrada, imRemate, fuste, ped1, ped2, punta, atr, placa, plaza, borde];
 
   // ---------- marco + resplandor dorado animado para el nombre buscado ----------
@@ -395,7 +412,7 @@ export function crearMonumento(escena, suelo, { bajo = false, movil = false } = 
   function soltarPanel(pi) {
     const pan = paneles[pi];
     if (!pan || !pan.tex) return;
-    pan.mesh.material = matLejos;
+    pan.mesh.material = matLejos; verDetalle(pi, false);
     pan.tex.dispose(); pan.matDetalle.dispose();
     pan.tex = null; pan.matDetalle = null; pan.focoRes = false; pan.resaltadoEnCanvas = null;
     cargados.delete(pi);
@@ -476,7 +493,7 @@ export function crearMonumento(escena, suelo, { bajo = false, movil = false } = 
       map: tex, emissive: '#FFD25A', emissiveMap: tex, emissiveIntensity: 0.92, roughness: 0.44, metalness: 0.2,
     });
     pan.tex = tex; pan.matDetalle = matD; pan.focoRes = foco; pan.resaltadoEnCanvas = resaltar;
-    pan.mesh.material = matD;
+    pan.mesh.material = matD; verDetalle(pi, true);
     cargados.set(pi, true);
 
     while (cargados.size > MAX_TEX) {

@@ -5,14 +5,17 @@ import CameraControls from 'camera-controls';
 import { gsap } from 'gsap';
 import { Text } from 'troika-three-text'; // solo para el cartel del próximo cohete
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, VignetteEffect, ToneMappingEffect, ToneMappingMode } from 'postprocessing';
-import { terreno, pieza, pila, crearBarrio, LUZ, SITIOS, PAL, rng } from './mundo.js';
+import { terreno, pieza, pila, crearBarrio, LUZ, SITIOS, PAL, rng, fundirEstatico } from './mundo.js';
 import { crearMonumento } from './monumento.js';
 import { crearCielo, dirSol } from './cielo.js';
 import { crearMultitud } from './multitud.js';
 import { crearIA } from './ia.js';
 import { crearGentio } from './gentio.js';
 import { horaMarte, alturaSol } from './reloj.js';
-import { crearVistaPlaneta } from './planeta.js';
+import { crearPlaneta, crearVuelo } from './planeta.js';
+import { crearLunas } from './lunas.js';
+import { crearOrbita } from './orbita.js';
+import { COLONIA, RADIO } from './relieve.js';
 
 CameraControls.install({ THREE });
 
@@ -52,27 +55,39 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   const camara = new THREE.PerspectiveCamera(50, 1, 0.3, 2600);
 
   // ---------- mundo ----------
-  const { suelo } = terreno(escena, { seg: bajo ? 100 : movil ? 130 : 300, piedras: bajo ? 300 : movil ? 600 : 1100 });
+  // Todo lo de la colonia cuelga de `colonia` (terreno y piedras) y de `obras` (edificios, gente, monumento),
+  // así se apagan de una vez al subir: la gente a 2 km, las obras a 8 km, el terreno local a 150 km.
+  const colonia = new THREE.Group(), obras = new THREE.Group(), gente = new THREE.Group();
+  colonia.name = 'colonia'; obras.name = 'obras'; gente.name = 'gente';
+  escena.add(colonia); colonia.add(obras); obras.add(gente);
+  const { suelo } = terreno(colonia, { seg: bajo ? 100 : movil ? 130 : 300, piedras: bajo ? 300 : movil ? 600 : 1100 });
   const modelos = estado.modelos || {};
-  pieza(escena, 'cohete', suelo, { modelos });
-  pieza(escena, 'rover', suelo, { modelos });
-  pila(escena, suelo);
+  pieza(obras, 'cohete', suelo, { modelos });
+  pieza(obras, 'rover', suelo, { modelos });
+  pila(obras, suelo);
   const completadas = (estado.completadas || []).filter((id) => SITIOS[id]);
   const hechas = {};
   const especialesD4 = new Set(['barrio', 'oxxo', 'monumento']);
-  for (const id of completadas) if (id !== estado.estacion.id && !especialesD4.has(id)) hechas[id] = pieza(escena, id, suelo, { modelos, ...(id === 'refugio' ? { piezas: 20, meta: 20 } : {}) });
+  for (const id of completadas) if (id !== estado.estacion.id && !especialesD4.has(id)) hechas[id] = pieza(obras, id, suelo, { modelos, ...(id === 'refugio' ? { piezas: 20, meta: 20 } : {}) });
   const est = estado.estacion;
-  const obra = pieza(escena, est.id, suelo, { modelos, avance: Math.min(1, est.piezas / est.meta), piezas: est.piezas, meta: est.meta });
+  const obra = pieza(obras, est.id, suelo, { modelos, avance: Math.min(1, est.piezas / est.meta), piezas: est.piezas, meta: est.meta });
   // cohetes que llegaron hoy (en la Emergencia fueron 3: el original ya estaba, se suman 2)
   const llegados = Math.max(0, Math.min(2, (estado.cohetes || 1) - 1));
-  const cohetesNuevos = ['cohete2', 'cohete3'].slice(0, llegados).map((id) => pieza(escena, id, suelo, { modelos }).grupo);
+  const cohetesNuevos = ['cohete2', 'cohete3'].slice(0, llegados).map((id) => pieza(obras, id, suelo, { modelos }).grupo);
   // Día 4: Barrio Domo (InstancedMesh), Oxxo en la esquina y Monumento a los Pioneros en la loma
   const hayDia4 = (estado.dia ?? 1) >= 4;
-  const barrio = hayDia4 ? crearBarrio(escena, suelo, { habitantes: estado.habitantes ?? estado.astronautas.length, bajo, movil }) : null;
-  const oxxoObj = hayDia4 ? pieza(escena, 'oxxo', suelo, { modelos }).grupo : null;
-  const monumento = hayDia4 ? crearMonumento(escena, suelo, { bajo, movil }) : null;
+  const barrio = hayDia4 ? crearBarrio(obras, suelo, { habitantes: estado.habitantes ?? estado.astronautas.length, bajo, movil }) : null;
+  const oxxoObj = hayDia4 ? pieza(obras, 'oxxo', suelo, { modelos }).grupo : null;
+  const monumento = hayDia4 ? crearMonumento(obras, suelo, { bajo, movil }) : null;
   if (oxxoObj) oxxoObj.updateMatrixWorld(true);
   const oxxoBox = oxxoObj ? new THREE.Box3().setFromObject(oxxoObj).expandByScalar(0.55) : null;
+  // piezas quietas: una malla por material (de ~250 draw calls de edificios a unas pocas decenas)
+  {
+    const quietas = [...obras.children].filter((g) => g.isGroup && !(obra.mostrar && g === obra.grupo) && g !== monumento?.grupo && g.name !== 'gente' && !(hechas.refugio && g === hechas.refugio.grupo));
+    let a = 0, d = 0;
+    for (const g of quietas) { const r = fundirEstatico(g); a += r.antes; d += r.despues; }
+    if (new URLSearchParams(location.search).has('debug')) console.info(`[marte] piezas fundidas: ${a} → ${d} mallas`);
+  }
 
   // huerto junto al refugio (lo cuida quien llegó de agricultor): brotes en surcos
   {
@@ -80,15 +95,22 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
     const brotes = new THREE.InstancedMesh(new THREE.ConeGeometry(0.09, 0.28, 5).translate(0, 0.14, 0), new THREE.MeshStandardMaterial({ color: PAL.planta, roughness: 0.8 }), k);
     const M = new THREE.Matrix4();
     for (let j = 0; j < k; j++) { const x = hx - 1.6 + (j % 9) * 0.4, z = hz - 1.2 + Math.floor(j / 9) * 0.8 + rr() * 0.1; M.makeScale(1, 0.6 + rr() * 0.8, 1).setPosition(x, suelo(x, z), z); brotes.setMatrixAt(j, M); }
-    escena.add(brotes);
+    brotes.matrixAutoUpdate = false; obras.add(brotes);
   }
   const cielo = crearCielo(escena, { movil: movil || bajo });
+
+  // ---------- el planeta entero, en la misma escena (la base cae en el cráter Jezero) ----------
+  const planeta = crearPlaneta(escena, { bajo, movil });
+  const lunas = crearLunas(escena, planeta, { movil });
+  const orbita = crearOrbita({ movil });
+  // dentro del cuadro de 700 m manda la malla de la colonia (exacta); afuera, el relieve del planeta
+  const alturaLocal = (x, z) => (x > COLONIA.x0 && x < COLONIA.x1 && z > COLONIA.z0 && z < COLONIA.z1 ? suelo(x, z) : null);
 
   // ---------- astronautas ----------
   const lista = estado.astronautas.slice();
   const extra = Math.min(800, Number(new URLSearchParams(location.search).get('multitud')) || 0); // prueba de carga
   for (let k = 0; k < extra; k++) lista.push({ at: `prueba_${k + 1}`, rol: ['constructor', 'carga', 'tecnico', 'explorador'][k % 4], color: ['#2EC4B6', '#FFD23F', '#8E7DFF', '#4CC9F0', '#FF5D8F', '#9BE564'][k % 6], llegada: estado.dia, prueba: true });
-  const multitud = crearMultitud(escena, lista.length, { renderer, movil: movil || bajo, sombras: !bajo && !movil, skins: lista.map((a) => (a.skin || a.accesorios ? { skin: a.skin, color: a.color, accesorios: a.accesorios } : null)) });
+  const multitud = crearMultitud(gente, lista.length, { renderer, movil: movil || bajo, sombras: !bajo && !movil, skins: lista.map((a) => (a.skin || a.accesorios ? { skin: a.skin, color: a.color, accesorios: a.accesorios } : null)) });
   lista.forEach((a, i) => multitud.pintarAcento(i, a.color));
 
   // ---------- el gentío: los habitantes sin ＠ conocido («por identificar», #0253…), con su propia IA barata ----------
@@ -98,7 +120,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   const maxMonGrupo = bajo || movil ? 3 : 6; // ≤ 6 en celular, ≤ 12 en escritorio entre yuka + gentío
   const gentio = nAnon > 0 ? crearGentio(nAnon, { dia: estado.dia, estacion: est, completadas, cohetes: estado.cohetes || 1, numero0: conCartel + 1, maxMonumento: maxMonGrupo }) : null;
   // el gentío no proyecta sombra (son cientos: duplicaría su costo) y usa la geometría liviana
-  const multitudAnon = gentio ? crearMultitud(escena, nAnon, { renderer, movil: true, sombras: false, seg: bajo ? 5 : 6 }) : null;
+  const multitudAnon = gentio ? crearMultitud(gente, nAnon, { renderer, movil: true, sombras: false, seg: bajo ? 5 : 6 }) : null;
   const colorAnon = Array.from({ length: nAnon }, (_, i) => PAL.acentos[Math.floor(rng(i * 13 + 5)() * PAL.acentos.length)]);
   colorAnon.forEach((c, i) => multitudAnon.pintarAcento(i, c));
   const estAnon = { x: 0, y: 0, z: 0, yaw: 0, visible: true, paso: 0, andar: 0, trabajo: 0, saludo: 0, cargando: false };
@@ -211,6 +233,8 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   controles.setBoundary(LIMITE_BASE);
   controles.mouseButtons.wheel = CameraControls.ACTION.DOLLY;
   controles.touches.two = CameraControls.ACTION.TOUCH_DOLLY_TRUCK;
+  // la cámara sobre el planeta (cuando se sube más allá del tope de la colonia)
+  const vuelo = crearVuelo(planeta, camara, renderer.domElement, { reducido, alturaLocal });
   const vertical = () => contenedor.clientHeight > contenedor.clientWidth;
   // Plano general. Cerca del amanecer o del atardecer la cámara mira hacia el Sol, para ver el halo azul.
   const planoGeneral = (anim) => {
@@ -265,7 +289,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   }
   function seleccionar(i, { volar = true } = {}) {
     if (elegido !== i) llamar(elegido, false);
-    if (modo === 'planeta') verColonia();
+    if (modo === 'planeta') verColonia({ anim: false });
     else if (modo === 'monumento') salirMonumento({ notificar: true });
     monumento?.limpiarResaltado();
     elegido = i; seguir = true; llamar(i, true); recalcular = true;
@@ -288,7 +312,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
     });
   }
   function volarA(camFin, objFin, { focalY = 0, dur = 1.7, onComplete = null, mantenerMonumento = false } = {}) {
-    if (modo === 'planeta') verColonia();
+    if (modo === 'planeta') verColonia({ anim: false });
     else if (modo === 'monumento' && !mantenerMonumento) salirMonumento({ notificar: true });
     llamar(elegido, false); elegido = -1; seguir = false; recalcular = true;
     tween?.kill();
@@ -396,7 +420,8 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   function verMonumento({ panelIdx = 0, anim = true, dist = null, phi = null, y = null, mantenerResaltado = false } = {}) {
     if (!monumento) return false;
     const desdeFuera = modo !== 'monumento';
-    if (modo === 'planeta') { vista?.salir(); }
+    // desde el planeta: primero a la colonia (cámara arriba de la base), después el viaje corto al monumento
+    if (modo === 'planeta') { bajarAColonia(); controles.setLookAt(60, 120, 90, 0, 2, -3, false); }
     monumento.grupo.visible = true;
     if (!mantenerResaltado) monumento.limpiarResaltado();
     llamar(elegido, false); elegido = -1; seguir = false;
@@ -423,7 +448,6 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
 
     modo = 'monumento';
     monOcultarDirty = true;
-    empujes = 0;
     controles.enabled = false;
     capa.hidden = true;
     renderer.domElement.style.cursor = 'grab';
@@ -480,28 +504,53 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   }
   function soltar() { if (modo === 'planeta') return; llamar(elegido, false); elegido = -1; seguir = false; if (modo !== 'monumento') { tween?.kill(); tween = null; } monumento?.limpiarResaltado(); controles.setFocalOffset(0, 0, 0, !reducido); }
   function verBase() {
-    if (modo === 'planeta') verColonia();
+    if (modo === 'planeta') { verColonia(); return; }
     else if (modo === 'monumento') salirMonumento({ notificar: true });
     soltar();
     planoGeneral(true);
   }
 
-  // ---------- escalas: la colonia (metros), el monumento y el planeta entero (km, escena aparte) ----------
-  let modo = 'colonia', vista = null, empujes = 0;
-  function verPlaneta() {
+  // ---------- escalas: un solo mundo. La colonia (CameraControls, metros) y, al subir, el vuelo sobre el planeta ----------
+  // Alejar con la rueda/pellizco al tope de la colonia pasa al vuelo sin corte; bajar cerca de la base devuelve la
+  // cámara a la colonia. El botón 🪐 es un vuelo animado (subir a órbita / bajar a la base).
+  let modo = 'colonia', altitud = 0;
+  const objPl = new THREE.Vector3(), solDir = new THREE.Vector3();
+  function entrarPlaneta() {
     if (modo === 'planeta') return;
     if (modo === 'monumento') salirMonumento({ notificar: false });
-    soltar(); vista ??= crearVistaPlaneta(renderer, { bajo });
-    modo = 'planeta'; controles.enabled = false; capa.hidden = true; vista.entrar(horaMarte().fase); alCambiarModo?.(modo);
+    soltar(); tween?.kill(); tween = null;
+    if (pasando >= 0 || pasandoSitio) { pasando = -1; pasandoSitio = null; alPasar?.(-1); }
+    controles.getTarget(objetivo);
+    vuelo.desdeCamara(objetivo);
+    modo = 'planeta'; controles.enabled = false; vuelo.st.activo = true; capa.hidden = true;
+    renderer.domElement.style.cursor = '';
+    alCambiarModo?.(modo);
   }
-  function verColonia() {
+  // del vuelo a la colonia, en la pose actual (la cámara no salta)
+  function bajarAColonia() {
+    vuelo.st.activo = false; vuelo.cancelar();
+    camara.up.set(0, 1, 0); controles.updateCameraUp();
+    vuelo.objetivoColonia(objetivo);
+    const c = camara.position;
+    controles.setLookAt(c.x, c.y, c.z, objetivo.x, objetivo.y, objetivo.z, false);
+    controles.enabled = true; modo = 'colonia'; capa.hidden = false; recalcular = true;
+    alCambiarModo?.(modo);
+  }
+  function verPlaneta() {
+    if (modo !== 'planeta') entrarPlaneta();
+    // arriba de la base, corrido hacia el Sol para que (aunque en la base sea de noche) se vea la parte de día
+    planeta.dirAPlaneta(dirSol(horaMarte().fase, solDir), objPl);
+    const arriba = planeta.sitio, lado = arriba.clone().addScaledVector(objPl, Math.max(0, 0.9 - arriba.dot(objPl))).normalize();
+    vuelo.volar(lado, RADIO * (vertical() ? 4.3 : 3.3), { k: 0, dur: 3.2 });
+  }
+  function verColonia({ anim = true } = {}) {
     if (modo === 'colonia') return;
     if (modo === 'monumento') { salirMonumento({ notificar: true }); planoGeneral(true); return; }
-    modo = 'colonia'; vista?.salir(); controles.enabled = true; capa.hidden = false; recalcular = true;
-    // baja desde lo alto hasta el plano general
-    controles.setLookAt(60, 120, 90, 0, 2, -3, false); planoGeneral(true); alCambiarModo?.(modo);
+    if (!anim) { bajarAColonia(); controles.setLookAt(60, 120, 90, 0, 2, -3, false); planoGeneral(true); return; }
+    vuelo.volar(planeta.sitio, 140, { k: 0.8, dur: 3.4, alTerminar: () => { bajarAColonia(); planoGeneral(true); } });
   }
-  // rueda: en monumento acerca/aleja hasta ~1,5 m; en colonia al tope (3 empujones) ve el planeta
+  // rueda: en monumento acerca/aleja hasta ~1,5 m; en la colonia, al tope, sigue subiendo (pasa al vuelo)
+  const alTope = () => controles.distance >= controles.maxDistance * 0.97;
   renderer.domElement.addEventListener('wheel', (e) => {
     if (modo === 'monumento') {
       if (!tween) {
@@ -510,14 +559,19 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
       }
       return;
     }
-    if (modo === 'colonia') {
-      empujes = e.deltaY > 0 && controles.distance >= controles.maxDistance - 1 ? empujes + 1 : 0;
-      if (empujes >= 3) { empujes = 0; verPlaneta(); }
-    } else if (modo === 'planeta') {
-      empujes = e.deltaY < 0 && vista.cerca() ? empujes + 1 : 0;
-      if (empujes >= 3) { empujes = 0; verColonia(); }
+    if (modo === 'colonia' && e.deltaY > 0 && alTope() && !tween) {
+      entrarPlaneta();
+      vuelo.zoom(Math.exp(Math.min(e.deltaY, 160) * 0.0022));
     }
   }, { passive: true });
+  // pellizco en la colonia: si se abre... no, si se CIERRA (alejar) estando al tope, pasa al vuelo
+  let pellizcoCol = 0;
+  addEventListener('pointermove', () => {
+    if (modo !== 'colonia' || vuelo.punteros.size !== 2) { pellizcoCol = 0; return; }
+    const [a, b] = [...vuelo.punteros.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (pellizcoCol && d < pellizcoCol * 0.97 && alTope()) { entrarPlaneta(); pellizcoCol = 0; return; }
+    if (!pellizcoCol || d > pellizcoCol) pellizcoCol = d;
+  });
 
   // toque/clic: el astronauta más cercano en pantalla (los de 1,8 m se ven chicos en un celular).
   // Los que tienen ＠ ganan un poco de ventaja frente al gentío.
@@ -654,28 +708,30 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   const centro = new THREE.Vector3(), estadoA = { x: 0, y: 0, z: 0, yaw: 0, visible: true, paso: 0, andar: 0, trabajo: 0, saludo: 0, cargando: false };
   const orden = [], puestos = [];
   let enOrden = [];
-  const ms = { cuadro: 0, gentio: 0, ia: 0 }; // costo medio (ms) de cada parte, para revisar desde la consola
+  const ms = { cuadro: 0, gentio: 0, ia: 0, planeta: 0 }; // costo medio (ms) de cada parte, para revisar desde la consola
+  const solCol = new THREE.Color(), amb = new THREE.Color(), SOL_ESPACIO = new THREE.Color(1.05, 0.98, 0.9), posPl = new THREE.Vector3(), cenit = new THREE.Vector3();
+  const orbCam = new THREE.Vector3(), orbV = new THREE.Vector3(), orbMira = new THREE.Vector3(), orbUp = new THREE.Vector3(), orbSol = new THREE.Vector3();
+  let fuerzaOrbita = 0; // 0..1: cuánto se ve la vista de órbita (orbita.js)
 
   function bucle() {
     if (!corriendo) return;
     raf = requestAnimationFrame(bucle);
     // equipo 'bajo': máximo ~30 cuadros por segundo (la mitad de trabajo y el celular no se calienta)
     if (bajo) { const ahora = performance.now(); if (ahora - ultimoCuadro < 31) return; ultimoCuadro = ahora; }
+    paso();
+  }
+  function paso() {
     reloj.update(); const dt = Math.min(0.1, reloj.getDelta()), t = reloj.getElapsed();
     cuadro++;
 
     const h = horaMarte();
     if (h.texto !== horaTexto) { horaTexto = h.texto; alCambiarHora?.(h); }
-    controles.getTarget(centro);
-    const noche = cielo.actualizar(h.fase, dt, centro, tormenta);
-    LUZ.emissiveIntensity = 0.8 + noche * 2.2;
-    multitud.luz(1 - noche * 0.78); multitudAnon?.luz(1 - noche * 0.78);
-
-    { const ti = performance.now(); ia.actualizar(dt, noche, tormenta, camara.position); ms.ia += (performance.now() - ti - ms.ia) * 0.05; }
-    // vista del planeta: la colonia sigue viviendo (IA) pero no se dibuja
-    if (modo === 'planeta') { vista.render(dt, h.fase, contenedor.clientWidth, contenedor.clientHeight); return; }
-
-    if (modo === 'monumento') {
+    // 1) la cámara: monumento, colonia (CameraControls) o vuelo sobre el planeta
+    if (modo === 'planeta') {
+      vuelo.poner(dt);
+      // bajando cerca de la base: la cámara vuelve a la colonia sin corte
+      if (!vuelo.st.anim && vuelo.distancia() < 150) { vuelo.objetivoColonia(v); if (Math.hypot(v.x, v.z) < 1500) bajarAColonia(); }
+    } else if (modo === 'monumento') {
       if (!tween) {
         const alpha = reducido ? 1 : 1 - Math.exp(-10 * dt);
         monCam.r += (monCam.tR - monCam.r) * alpha;
@@ -696,6 +752,68 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
       const cp0 = camara.position, piso = suelo(cp0.x, cp0.z) + 0.65;
       if (cp0.y < piso) { controles.getPosition(v); controles.setPosition(v.x, piso + 0.01, v.z, false); }
     }
+
+    // 2) UNA variable manda: la altitud de la cámara sobre el suelo (m)
+    if (modo === 'planeta') {
+      planeta.aPlaneta(camara.position, objPl);
+      const lc = objPl.length(); objPl.divideScalar(lc);
+      altitud = lc - RADIO - planeta.superficie(objPl, 8);
+      vuelo.objetivoColonia(centro);
+    } else {
+      altitud = camara.position.y - suelo(camara.position.x, camara.position.z);
+      controles.getTarget(centro);
+    }
+    const espacio = THREE.MathUtils.smoothstep(altitud, 4e3, 60e3);
+    // lejos de la base el cielo se orienta con la vertical del lugar (el punto bajo la cámara) y el día o la
+    // noche salen de la altura del Sol ahí; en la base, todo igual que siempre
+    const lejos = THREE.MathUtils.smoothstep(camara.position.length(), 3e3, 40e3);
+    if (lejos > 0) { planeta.aPlaneta(camara.position, posPl); planeta.dirAColonia(posPl.normalize(), cenit); }
+    const noche = cielo.actualizar(h.fase, dt, centro, tormenta, { camPos: camara.position, espacio, cenit: lejos > 0 ? cenit : null, lejos, sinSol: fuerzaOrbita });
+    // niebla de polvo: igual en la colonia; al subir se adelgaza (se ve el suelo a la distancia de la altura) y se apaga
+    escena.fog.density *= Math.min(1, 150 / Math.max(150, altitud)) * (1 - THREE.MathUtils.smoothstep(altitud, 20e3, 80e3));
+    // la gente solo existe cerca: < 2 km de alto y < 4 km de la base
+    const verGente = altitud < 2000 && camara.position.lengthSq() < 16e6;
+    gente.visible = verGente; obras.visible = altitud < 4000; colonia.visible = altitud < 150e3; // a más de 4 km un edificio de 10 m es un punto
+    cielo.polvo.visible = altitud < 500;
+    if (altitud > 2000) cielo.sol.castShadow = false; // desde arriba no hay sombras
+    LUZ.emissiveIntensity = 0.8 + noche * 2.2;
+    multitud.luz(1 - noche * 0.78); multitudAnon?.luz(1 - noche * 0.78);
+
+    { const ti = performance.now(); ia.actualizar(dt, noche, tormenta, camara.position); ms.ia += (performance.now() - ti - ms.ia) * 0.05; }
+
+    // 3) near/far según la altitud (sin logarithmicDepthBuffer: mata el early-Z en celulares)
+    {
+      const dc = RADIO + Math.max(0, altitud) + 2000, piso = RADIO - 9000;
+      let far = Math.sqrt(Math.max(0, dc * dc - piso * piso)) + RADIO * 0.24; // horizonte + atmósfera
+      const fd = escena.fog.density;
+      if (fd > 0) far = Math.min(far, 2.6 / fd + 2000);
+      if (modo === 'planeta') { camara.near = THREE.MathUtils.clamp(altitud * 0.25, 0.3, far / 3000); camara.far = Math.max(2600, far); }
+      else { camara.near = 0.3; camara.far = Math.max(2600, Math.min(far, 6000)); }
+      camara.updateProjectionMatrix();
+    }
+    // 4) el planeta: quadtree (con la luz del Sol de la colonia)
+    {
+      const tp = performance.now(), sol = cielo.sol, hemi = cielo.hemi;
+      dirSol(h.fase, solDir);
+      solCol.copy(sol.color).multiplyScalar(sol.intensity / Math.PI);
+      // desde el espacio el Sol siempre alumbra (de noche en la base, su luz es 0 pero el lado de día sigue iluminado)
+      // (lejos de la base tampoco vale la luz de la colonia: allá puede ser de día)
+      solCol.lerp(SOL_ESPACIO, Math.max(espacio, THREE.MathUtils.smoothstep(camara.position.length(), 3e3, 40e3)));
+      amb.copy(hemi.color).lerp(hemi.groundColor, 0.35).multiplyScalar((hemi.intensity / Math.PI) * (1 - THREE.MathUtils.smoothstep(altitud, 3e3, 80e3)) + 0.004);
+      planeta.actualizar(camara, { sol: solDir, solCol, amb, niebla: escena.fog.density, colonia: modo !== 'planeta' });
+      ms.planeta += (performance.now() - tp - ms.planeta) * 0.05;
+      // Fobos y Deimos (desde el suelo, de día apenas se adivinan)
+      lunas.actualizar(camara, { solDir, visible: Math.max(espacio, 0.15 + 0.85 * noche), altoPx: renderer.domElement.clientHeight || 800 });
+    }
+    // 5) más allá de ~1 millón de km: el sistema solar encima (Sol, órbitas, Tierra, distancia de hoy)
+    planeta.aPlaneta(camara.position, orbCam);
+    fuerzaOrbita = THREE.MathUtils.smoothstep(Math.log(orbCam.length()), Math.log(3e8), Math.log(2e9));
+    if (fuerzaOrbita > 0.001) {
+      camara.getWorldDirection(orbV); planeta.dirAPlaneta(orbV, orbMira); orbMira.multiplyScalar(orbCam.length()).add(orbCam);
+      orbita.actualizar({ fuerza: fuerzaOrbita, camPl: orbCam, upPl: planeta.dirAPlaneta(camara.up, orbUp), miraPl: orbMira,
+        solPl: planeta.dirAPlaneta(solDir, orbSol), aspecto: camara.aspect, fov: camara.fov, az: vuelo.st.az });
+    }
+    planeta.grupo.visible = fuerzaOrbita < 0.6; // más lejos Marte es un punto: lo dibuja su marca en orbita.js
     const cp = camara.position;
     if (modo === 'monumento' && (monOcultarDirty || cuadro % 3 === 0)) {
       monOcultarDirty = false;
@@ -705,6 +823,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
 
     const t0 = performance.now();
     // astronautas con ＠ (yuka)
+    if (verGente) {
     multitud.empezar(camara);
     for (let i = 0; i < ia.agentes.length; i++) {
       const a = ia.agentes[i], p = a.position;
@@ -726,6 +845,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
         ponerAnon(i, t, dist);
       }
       multitudAnon.listo();
+    }
     }
 
     // carteles: cada 3 cuadros se decide quiénes (cercanía, sin pisarse); cada cuadro se mueven (ocultos en modo monumento)
@@ -781,7 +901,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
 
     ms.cuadro += (performance.now() - t0 - ms.cuadro) * 0.05;
 
-    if (naveFaltan !== null && naveFaltan > 0) {
+    if (naveFaltan !== null && naveFaltan > 0 && modo !== 'planeta') {
       const k = THREE.MathUtils.smoothstep(1 - naveFaltan / 86400, 0, 1); // se acerca durante las últimas 24 h
       nave.visible = true;
       nave.position.lerpVectors(naveDesde, naveHasta, k);
@@ -794,8 +914,9 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
 
     // en celular la multitud no proyecta sombra: solo los edificios (quietos) y el Sol, que se mueve lento.
     // El mapa de sombras se rehace 1 vez por segundo y no en cada cuadro (era otro dibujo entero de la escena).
-    if (!renderer.shadowMap.autoUpdate) renderer.shadowMap.needsUpdate = cuadro % (sombrasMultitud && !movil ? 2 : 30) === 0;
+    if (!renderer.shadowMap.autoUpdate) renderer.shadowMap.needsUpdate = altitud < 2000 && cuadro % (sombrasMultitud && !movil ? 2 : 30) === 0;
     if (compositor) compositor.render(dt); else renderer.render(escena, camara);
+    if (fuerzaOrbita > 0.001) orbita.render(renderer);
 
     // calidad adaptable: si va lento, bajar postproceso y resolución
     if (cuadro > 40) {
@@ -832,8 +953,9 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
     },
     enfocarMonumento,
     limpiarMonumento: () => monumento?.limpiarResaltado(),
-    altitudKm: () => (modo === 'planeta' ? Math.round(vista.altitud()) : null),
-    _vista: () => vista, _escena: () => escena, _renderer: () => renderer, // para revisar desde la consola
+    altitudKm: () => (modo === 'planeta' ? Math.round(altitud / 1000) : null),
+    altitud: () => altitud,
+    _planeta: () => planeta, _orbita: () => orbita, _lunas: () => lunas, _THREE: () => THREE, _vuelo: () => vuelo, _escena: () => escena, _renderer: () => renderer, _camara: () => camara, // para revisar desde la consola
     tarea: (i) => { if (esAnon(i)) return gentio.tarea(i - N); const a = ia.agentes[i]; return a.dentro ? `Descansando en ${ia.mundo.dondeDuermen}` : a.tarea || 'En la base'; },
     // los «por identificar»: número de astronauta y color de acento
     anon: (i) => (esAnon(i) ? { numero: gentio.numero(i - N), color: colorAnon[i - N] } : null),
@@ -860,6 +982,21 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
       posDe(i, v).project(camara);
       return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
     },
-    estadoRender: () => ({ nivel, calidad, dpr, triangulos: renderer.info.render.triangles, astronautas: lista.length, multitud: nAnon, carteles: carteles.size, ms: Object.fromEntries(Object.entries(ms).map(([k, x]) => [k, +x.toFixed(2)])), llamadas: renderer.info.render.calls }),
+    // medición sin depender de requestAnimationFrame (con el panel oculto el navegador lo frena a 1 por segundo):
+    // n cuadros seguidos, esperando a la GPU en cada uno → ms por cuadro (CPU + GPU), llamadas y triángulos
+    medir(n = 30) {
+      const info = renderer.info, gl = renderer.getContext(), px = new Uint8Array(4);
+      info.autoReset = false; let llamadas = 0, tri = 0, peor = 0;
+      const t0 = performance.now();
+      for (let k = 0; k < n; k++) {
+        info.reset(); const a = performance.now();
+        paso(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        peor = Math.max(peor, performance.now() - a); llamadas += info.render.calls; tri += info.render.triangles;
+      }
+      const msC = (performance.now() - t0) / n; info.autoReset = true;
+      return { msCuadro: +msC.toFixed(2), fpsEquiv: +(1000 / msC).toFixed(1), peorMs: +peor.toFixed(1), llamadas: Math.round(llamadas / n), triangulos: Math.round(tri / n), modo, altitud: Math.round(altitud), planeta: planeta.stats(), memoria: { ...info.memory } };
+    },
+    _paso: () => paso(),
+    estadoRender: () => ({ nivel, calidad, dpr, triangulos: renderer.info.render.triangles, astronautas: lista.length, multitud: nAnon, carteles: carteles.size, ms: Object.fromEntries(Object.entries(ms).map(([k, x]) => [k, +x.toFixed(2)])), llamadas: renderer.info.render.calls, altitud: Math.round(altitud), planeta: planeta.stats(), memoria: { ...renderer.info.memory } }),
   };
 }

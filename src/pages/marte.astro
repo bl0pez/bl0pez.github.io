@@ -3,13 +3,18 @@
 // Todo lo pesado (three.js, yuka, troika, postprocessing) se carga con import() desde el script de abajo,
 // solo en esta página. Los datos del día salen de /marte/estado.json (se actualiza a mano cada día).
 import Base from '../layouts/Base.astro';
+import { existsSync, statSync } from 'node:fs';
+// Relieve real opcional (MOLA MEGDR de la NASA, ver docs/marte-escala-real.md): si el archivo está en
+// public/marte/, la página lo anuncia y planeta.js lo baja; si no está, no se pide nada (sin 404 en la consola).
+const molaArchivo = 'public/marte/mola_alturas.img';
+const molaBytes = existsSync(molaArchivo) ? statSync(molaArchivo).size : 0;
 ---
 
 <Base
   title="Vamos a Marte · La base en vivo"
   description="La base en Marte que construyen los seguidores de la serie Vamos a Marte. Busca tu astronauta por su @ y mira qué está haciendo ahora."
 >
-  <main id="contenido" class="marte" data-estado="cargando">
+  <main id="contenido" class="marte" data-estado="cargando" data-mola={molaBytes || undefined}>
     <div class="lienzo" id="lienzo"></div>
     <div class="tip" id="tip" hidden aria-hidden="true">
       <span class="tip-foto" id="tip-foto"></span>

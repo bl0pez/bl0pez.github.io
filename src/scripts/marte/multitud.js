@@ -572,9 +572,13 @@ export function crearMultitud(escena, n, { movil = false, skins = [], sombras = 
   const frustum = new THREE.Frustum(), esfera = new THREE.Sphere(new THREE.Vector3(), 1.3), PV = new THREE.Matrix4();
   const LOD = movil ? 24 : 40; // m: más allá, el impostor (la foto)
   const MEDIO = movil ? 12 : 22; // m: entre MEDIO y LOD, traje completo sin brazos ni piernas (~60 % menos triángulos)
+  // presupuesto de astronautas en 3D por cuadro: si hay más (gentío apretado frente a la cámara) la distancia del
+  // impostor se acerca sola, hasta un mínimo; si sobran, vuelve a alejarse. De cerca no cambia nada.
+  const PRESUPUESTO = movil ? 70 : 150, LOD_MIN = movil ? 11 : 15;
+  let lod = LOD, medio = MEDIO, en3d = 0;
 
   function empezar(camara) {
-    usados.clear();
+    usados.clear(); en3d = 0;
     frustum.setFromProjectionMatrix(PV.multiplyMatrices(camara.projectionMatrix, camara.matrixWorldInverse));
   }
 
@@ -585,7 +589,8 @@ export function crearMultitud(escena, n, { movil = false, skins = [], sombras = 
     if (!frustum.intersectsSphere(esfera)) return;
     q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, a.yaw);
     p.set(a.x, a.y, a.z); raiz.compose(p, q, uno);
-    if (dist > LOD) { putC(impostor, raiz, colores[i]); return; }
+    if (dist > lod) { putC(impostor, raiz, colores[i]); return; }
+    en3d++;
     if (a.cargando) put(cajas, raiz);
     const r = ranura.get(i);
     const s = Math.sin(a.paso * Math.PI * 2) * 0.55 * a.andar;
@@ -605,7 +610,7 @@ export function crearMultitud(escena, n, { movil = false, skins = [], sombras = 
     putC(cuerpo, raiz, tr ? tr.c : colBase);
     if (!ocultaVisor(i)) put(visor, raiz);
     if (!tr?.sinAcento) putC(acento, raiz, colores[i]);
-    if (dist > MEDIO) return;
+    if (dist > medio) return;
     const colP = tr ? tr.p : colBase, colB = tr ? tr.b : colBase, colG = tr?.g ?? colores[i];
     putC(piernas, pose(HIP[0], s, 0), colP); putC(piernas, pose(HIP[1], -s, 0), colP);
     let ix = -s * 0.8, iz = -0.12, dx = s * 0.8 * (1 - a.saludo), dz = 0.12 + a.saludo * (2.45 + Math.sin(t * 9) * 0.35);
@@ -621,9 +626,14 @@ export function crearMultitud(escena, n, { movil = false, skins = [], sombras = 
 
   // sube a la GPU solo el tramo usado de cada buffer
   function listo() {
+    // ajuste suave de la distancia del impostor según cuántos se dibujaron en 3D este cuadro
+    if (en3d > PRESUPUESTO) lod = Math.max(LOD_MIN, lod * 0.93);
+    else if (en3d < PRESUPUESTO * 0.75) lod = Math.min(LOD, lod * 1.03);
+    medio = Math.min(MEDIO, lod * 0.55);
     for (const m of todas) {
       const k = usados.get(m) || 0;
       m.count = k;
+      m.visible = k > 0; // vacía: fuera de la lista de dibujo (ni estados ni pase de sombras)
       if (!k) continue;
       m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, k * 16); m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) { m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, k * 3); m.instanceColor.needsUpdate = true; }

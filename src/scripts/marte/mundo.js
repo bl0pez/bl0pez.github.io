@@ -3,6 +3,7 @@
 // para que la web se vea igual que el reel. Cada pieza pasa por `pieza(id, ...)`: si estado.json trae un GLB
 // para ese id (`modelos`), se carga el GLB y la pieza procedural queda de respaldo.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export const PAL = {
   polvo: '#C98A5E', oxido: '#B5643A', oscuro: '#7A3B22', roca: '#4E2A1C',
@@ -23,23 +24,9 @@ export function hash(...n) {
   for (const v of n) { h = Math.imul(h ^ (v | 0), 16777619); h ^= h >>> 13; }
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
-function h3(x, y, z) {
-  let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1440662683);
-  h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-const sm = (t) => t * t * (3 - 2 * t);
-export function ruido(x, y, z = 0) {
-  const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), fx = sm(x - X), fy = sm(y - Y), fz = sm(z - Z);
-  const l = (a, b, t) => a + (b - a) * t;
-  return l(l(l(h3(X, Y, Z), h3(X + 1, Y, Z), fx), l(h3(X, Y + 1, Z), h3(X + 1, Y + 1, Z), fx), fy),
-    l(l(h3(X, Y, Z + 1), h3(X + 1, Y, Z + 1), fx), l(h3(X, Y + 1, Z + 1), h3(X + 1, Y + 1, Z + 1), fx), fy), fz);
-}
-export function fbm(x, y, z = 0, oct = 5) {
-  let s = 0, a = 0.5, f = 1;
-  for (let i = 0; i < oct; i++) { s += a * ruido(x * f, y * f, z * f); f *= 2.03; a *= 0.5; }
-  return s / (1 - Math.pow(0.5, oct));
-}
-export const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return sm(t); };
+// ruido, fbm, smooth y la altura del terreno viven en relieve.js (sin three: también los usa el worker del planeta)
+export { ruido, fbm, smooth, altura } from './relieve.js';
+import { fbm, ruido, smooth, altura, CRATERES, MON_X, MON_Z } from './relieve.js';
 
 // ---------- materiales y primitivas ----------
 const mats = new Map();
@@ -59,34 +46,51 @@ function grupo(padre, x, y, z, giro = 0) { const g = new THREE.Group(); g.positi
 export const LUZ = new THREE.MeshStandardMaterial({ color: '#222', emissive: '#FFC870', emissiveIntensity: 1.6, roughness: 0.4 });
 function ventana(p, w, h, d, x, y, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), LUZ); m.position.set(x, y, z); p.add(m); return m; }
 
-// ---------- terreno (llanura inspirada en Arcadia Planitia) ----------
-const CRATERES = [[-70, -110, 24], [80, -150, 35], [-140, -70, 18], [55, -55, 10], [-45, 32, 6], [120, -35, 14], [-100, -210, 40]];
-const MON_X = -70, MON_Z = -18;
-export function altura(x, z) {
-  let h = fbm(x * 0.008, z * 0.008) * 7 + fbm(x * 0.05, z * 0.05) * 1.1 + fbm(x * 0.4, z * 0.4, 3, 3) * 0.12;
-  h *= 0.1 + 0.9 * smooth(35, 100, Math.hypot(x, z * 1.3)); // la base está en un llano
-  const lejos = smooth(150, 240, -z);
-  const n = fbm(x * 0.006 + 40, z * 0.006, 1, 3);
-  h += smooth(0.52, 0.56, n) * 28 * lejos + smooth(0.62, 0.65, n) * 14 * lejos; // mesetas al fondo
-  for (const [cx, cz, R] of CRATERES) {
-    const d = Math.hypot(x - cx, z - cz) / R;
-    if (d < 1.6) h += (d < 1 ? (d * d - 1) * R * 0.22 : 0) + Math.exp(-(((d - 1) / 0.22) ** 2)) * R * 0.09;
-  }
-  // loma suave al borde oeste de la base para el Monumento a los Pioneros (cima plana de 15,5 m de radio)
-  const dm = Math.hypot(x - MON_X, z - MON_Z);
-  if (dm < 42) {
-    const k = 1 - smooth(15.5, 42, dm);
-    h = h * (1 - k) + 7.4 * k;
-  }
-  return h - 3.5;
-}
-
+// ---------- terreno (llanura inspirada en Arcadia Planitia): la altura está en relieve.js ----------
 // Devuelve el terreno y `suelo(x, z)`: altura interpolada sobre la malla (rápida, para cientos de astronautas).
+// Terreno local. La altura para pararse (`suelo`) sale de una grilla pareja de seg × seg; la malla que se dibuja usa
+// solo una parte de esos puntos: todos en el centro (donde camina la gente) y cada vez más espaciados hacia el borde
+// (de ~180 k a ~50 k triángulos en escritorio). Como todos sus vértices están en la grilla pareja, en el centro la
+// malla y `suelo` coinciden exactamente (los pies no flotan) y no hay grietas: es una grilla rectangular.
+const NUCLEO = { x0: -140, x1: 140, z0: -170, z1: 90 }; // m: base, barrio, monumento y la gente
+function ejeLOD(n, a, b) {
+  // índices 0..n de la grilla pareja: todos entre a y b, y con paso creciente (hasta 8) hacia los extremos
+  const res = [];
+  for (let i = a; i <= b; i++) res.push(i);
+  for (let i = a, k = 0; i > 0;) { i = Math.max(0, i - Math.min(8, 1 + (k++ >> 2))); res.unshift(i); }
+  for (let i = b, k = 0; i < n;) { i = Math.min(n, i + Math.min(8, 1 + (k++ >> 2))); res.push(i); }
+  return res;
+}
 export function terreno(escena, { tam = 700, seg = 260, piedras = 1100 } = {}) {
-  const geo = new THREE.PlaneGeometry(tam, tam, seg, seg); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, -tam * 0.35);
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) pos.setY(i, altura(pos.getX(i), pos.getZ(i)));
+  const paso = tam / seg, x0 = -tam / 2, z0 = -tam / 2 - tam * 0.35, fila = seg + 1;
+  // alturas de la grilla pareja (solo datos, para `suelo`)
+  const Y = new Float32Array(fila * fila);
+  for (let j = 0; j <= seg; j++) for (let i = 0; i <= seg; i++) Y[j * fila + i] = altura(x0 + i * paso, z0 + j * paso);
+  const suelo = (x, z) => {
+    const fx = Math.min(seg - 1e-4, Math.max(0, (x - x0) / paso)), fz = Math.min(seg - 1e-4, Math.max(0, (z - z0) / paso));
+    const ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz, k = iz * fila + ix;
+    const a0 = Y[k], a1 = Y[k + 1], b0 = Y[k + fila], b1 = Y[k + fila + 1];
+    return (a0 + (a1 - a0) * tx) * (1 - tz) + (b0 + (b1 - b0) * tx) * tz;
+  };
+
+  // malla con paso variable
+  const idx = (v, v0) => Math.round((v - v0) / paso);
+  const ex = ejeLOD(seg, Math.max(0, idx(NUCLEO.x0, x0)), Math.min(seg, idx(NUCLEO.x1, x0)));
+  const ez = ejeLOD(seg, Math.max(0, idx(NUCLEO.z0, z0)), Math.min(seg, idx(NUCLEO.z1, z0)));
+  const nx = ex.length, nz = ez.length, posA = new Float32Array(nx * nz * 3), indices = [];
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const k = (j * nx + i) * 3;
+    posA[k] = x0 + ex[i] * paso; posA[k + 1] = Y[ez[j] * fila + ex[i]]; posA[k + 2] = z0 + ez[j] * paso;
+  }
+  for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
+    indices.push(a, c, b, b, c, d);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(posA, 3));
+  geo.setIndex(indices.length > 65535 ? new THREE.Uint32BufferAttribute(indices, 1) : new THREE.Uint16BufferAttribute(indices, 1));
   geo.computeVertexNormals();
+  const pos = geo.attributes.position;
   const nor = geo.attributes.normal, col = new Float32Array(pos.count * 3), c = new THREE.Color(), a = new THREE.Color(PAL.polvo),
     b = new THREE.Color(PAL.oxido), o = new THREE.Color(PAL.oscuro), r = new THREE.Color(PAL.roca);
   for (let i = 0; i < pos.count; i++) {
@@ -100,15 +104,7 @@ export function terreno(escena, { tam = 700, seg = 260, piedras = 1100 } = {}) {
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, metalness: 0 }));
-  m.receiveShadow = true; escena.add(m);
-
-  const paso = tam / seg, x0 = -tam / 2, z0 = -tam / 2 - tam * 0.35, fila = seg + 1, Y = pos.array;
-  const suelo = (x, z) => {
-    const fx = Math.min(seg - 1e-4, Math.max(0, (x - x0) / paso)), fz = Math.min(seg - 1e-4, Math.max(0, (z - z0) / paso));
-    const ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz, k = iz * fila + ix;
-    const a0 = Y[k * 3 + 1], a1 = Y[(k + 1) * 3 + 1], b0 = Y[(k + fila) * 3 + 1], b1 = Y[(k + fila + 1) * 3 + 1];
-    return (a0 + (a1 - a0) * tx) * (1 - tz) + (b0 + (b1 - b0) * tx) * tz;
-  };
+  m.receiveShadow = true; m.matrixAutoUpdate = false; escena.add(m);
 
   // piedras sueltas (fuera de la zona de la base)
   const rr = rng(4);
@@ -258,14 +254,30 @@ function refugio(g, piezas, meta) {
     const p = new THREE.Mesh(new THREE.SphereGeometry(4.1, 10, 6, i / 8 * Math.PI * 2, Math.PI / 4, 0, Math.PI / 2), blanco);
     p.position.y = 3.4; partes.push(p);
   }
-  const fantasmas = partes.map((p) => {
-    p.castShadow = p.receiveShadow = true; g.add(p);
-    const f = new THREE.Mesh(p.geometry, fant); f.position.copy(p.position); f.rotation.copy(p.rotation); g.add(f); return f;
-  });
-  const grua = new THREE.Group(); g.add(grua); andamio(grua, 10.4, 10.4);
+  // las 20 partes se funden en DOS mallas (la de verdad, con color por vértice, y la fantasma de alambre), en el
+  // orden de armado: mostrar n piezas = dibujar el primer tramo de índices de una y el resto de la otra
+  // (2 draw calls en vez de 40; el «se arma por partes» sigue igual)
+  const geos = [], cortes = [0];
+  for (const p of partes) {
+    p.updateMatrix();
+    const geo = p.geometry.clone().applyMatrix4(p.matrix);
+    for (const n of Object.keys(geo.attributes)) if (n !== 'position' && n !== 'normal') geo.deleteAttribute(n);
+    const c = p.material.color, nv = geo.attributes.position.count, col = new Float32Array(nv * 3);
+    for (let i = 0; i < nv; i++) col.set([c.r, c.g, c.b], i * 3);
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geos.push(geo); cortes.push(cortes[cortes.length - 1] + geo.index.count);
+    p.geometry.dispose();
+  }
+  const unida = mergeGeometries(geos, false); geos.forEach((x) => x.dispose());
+  const solida = new THREE.Mesh(unida, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: blanco.roughness }));
+  solida.castShadow = solida.receiveShadow = true; g.add(solida);
+  const fantasma = new THREE.Mesh(unida.clone(), fant); g.add(fantasma);
+  const grua = new THREE.Group(); g.add(grua); andamio(grua, 10.4, 10.4); fundirEstatico(grua);
   const mostrar = (n) => {
-    const k = Math.round((n / meta) * partes.length);
-    partes.forEach((p, i) => { p.visible = i < k; fantasmas[i].visible = i >= k; });
+    const k = Math.max(0, Math.min(partes.length, Math.round((n / meta) * partes.length)));
+    solida.geometry.setDrawRange(0, cortes[k]);
+    fantasma.geometry.setDrawRange(cortes[k], cortes[partes.length] - cortes[k]);
+    solida.visible = k > 0; fantasma.visible = k < partes.length;
     grua.visible = n < meta;
   };
   mostrar(piezas);
@@ -554,4 +566,62 @@ export function pila(escena, suelo) {
     box(g, 0.8, 0.6, 0.8, i % 3 ? '#D9D6CF' : PAL.naranja, (k - (f === 0 ? 1.5 : f === 1 ? 0.5 : 0)) * 0.85 + (r() - 0.5) * 0.1, 0.3 + f * 0.6, (r() - 0.5) * 0.2);
   }
   return g;
+}
+
+// Funde las mallas quietas de una pieza en pocas (menos draw calls: la base tenía ~250 mallas chicas).
+// Las de material liso (MeshStandardMaterial sin texturas ni brillo propio) que solo difieren en el color se juntan
+// en UNA malla con el color en los vértices; el resto, una malla por material (las ventanas LUZ siguen compartidas).
+// Solo para piezas que no se animan ni cambian por partes (las que tienen `mostrar` quedan como están).
+// Si después llega el GLB de la pieza, reemplaza los hijos como siempre.
+const matsColor = new Map();
+function matVertices(m) {
+  const k = [m.roughness, m.metalness, m.side, m.flatShading, m.transparent, m.opacity].join('|');
+  if (!matsColor.has(k)) matsColor.set(k, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: m.roughness, metalness: m.metalness, side: m.side, flatShading: m.flatShading, transparent: m.transparent, opacity: m.opacity }));
+  return matsColor.get(k);
+}
+const liso = (m) => m.isMeshStandardMaterial && !m.isMeshPhysicalMaterial && !m.map && !m.emissiveMap && !m.normalMap && !m.roughnessMap && !m.alphaMap && !m.vertexColors && m.emissive.getHex() === 0;
+// opciones: excluir = objetos (con todo lo que cuelga de ellos) que no se tocan; congelar = matrixAutoUpdate false
+export function fundirEstatico(g, { excluir = [], congelar = true } = {}) {
+  g.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), grupos = new Map(), fuera = new Set(excluir);
+  const excluido = (o) => { for (let p = o; p && p !== g; p = p.parent) if (fuera.has(p)) return true; return false; };
+  g.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || !o.visible || excluido(o)) return;
+    const m = o.material, porColor = liso(m);
+    const k = `${porColor ? 'c|' + [m.roughness, m.metalness, m.side, m.flatShading, m.transparent, m.opacity].join('|') : m.uuid}|${o.castShadow}|${o.receiveShadow}`;
+    if (!grupos.has(k)) grupos.set(k, { porColor, mallas: [] });
+    grupos.get(k).mallas.push(o);
+  });
+  let antes = 0, despues = 0;
+  for (const { porColor, mallas } of grupos.values()) {
+    antes += mallas.length;
+    if (mallas.length < 2) { despues++; continue; }
+    const indexadas = mallas.every((m) => m.geometry.index);
+    // solo los atributos que tienen todas (mergeGeometries exige los mismos)
+    const comunes = Object.keys(mallas[0].geometry.attributes).filter((n) => n !== 'color' && mallas.every((m) => m.geometry.attributes[n]));
+    const geos = mallas.map((m) => {
+      let geo = m.geometry.clone();
+      if (!indexadas && geo.index) geo = geo.toNonIndexed();
+      for (const n of Object.keys(geo.attributes)) if (!comunes.includes(n)) geo.deleteAttribute(n);
+      if (!geo.attributes.normal) geo.computeVertexNormals();
+      geo.morphAttributes = {};
+      if (porColor) {
+        const c = m.material.color, n = geo.attributes.position.count, col = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+        geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      }
+      return geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
+    });
+    const unida = mergeGeometries(geos, false);
+    geos.forEach((x) => x.dispose());
+    if (!unida) { despues += mallas.length; continue; }
+    const m0 = mallas[0], nueva = new THREE.Mesh(unida, porColor ? matVertices(m0.material) : m0.material);
+    nueva.castShadow = m0.castShadow; nueva.receiveShadow = m0.receiveShadow;
+    for (const m of mallas) { m.parent.remove(m); m.geometry.dispose(); }
+    g.add(nueva); despues++;
+  }
+  // lo que queda en la pieza no se mueve: sin recalcular matrices cada cuadro
+  g.updateMatrixWorld(true);
+  if (congelar) g.traverse((o) => { o.matrixAutoUpdate = false; });
+  return { antes, despues };
 }

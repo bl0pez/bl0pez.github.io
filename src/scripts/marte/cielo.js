@@ -13,31 +13,32 @@ const HALO = C('#6F9EDC'); // halo azul (canal: #96BEF0, algo más profundo para
 const vert = /* glsl */`
 varying vec3 vDir;
 void main() {
-  vDir = normalize((modelMatrix * vec4(position, 1.0)).xyz - cameraPosition);
+  vDir = normalize(mat3(modelMatrix) * position); // el domo va centrado en la cámara (sirve a cualquier altura)
   vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   gl_Position = p.xyww;
 }`;
 const frag = /* glsl */`
 uniform vec3 arriba; uniform vec3 horiz; uniform vec3 halo; uniform vec3 sol;
-uniform float fuerzaHalo; uniform float estrellas; uniform float polvo;
+uniform float fuerzaHalo; uniform float estrellas; uniform float polvo; uniform float espacio; uniform vec3 cenit; uniform float sinSol;
 varying vec3 vDir;
 float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 void main() {
   vec3 d = normalize(vDir);
-  float h = d.y;
+  float h = dot(d, cenit); // «arriba» del lugar (en la base, +y; lejos, la vertical del punto bajo la cámara)
   vec3 c = mix(horiz, arriba, smoothstep(-0.02, 0.55, h));
   c = mix(c, horiz * 0.82, smoothstep(0.0, -0.25, h));
   float m = max(dot(d, normalize(sol)), 0.0);
   float k = clamp((pow(m, 16.0) * 0.8 + pow(m, 5.0) * 0.2) * fuerzaHalo, 0.0, 0.9);
-  c = mix(c, halo, k);                                                        // halo azul del atardecer
-  c += vec3(1.0, 0.97, 0.92) * smoothstep(0.99955, 0.9998, m) * step(-0.05, sol.y); // disco solar (pequeño: Marte está lejos)
-  c += vec3(0.9, 0.95, 1.0) * pow(m, 900.0) * 0.5;
-  if (estrellas > 0.0 && h > 0.0) {
+  c = mix(c, halo, k * (1.0 - espacio));                                      // halo azul del atardecer
+  c = mix(c, vec3(0.004, 0.003, 0.008), espacio);                              // subiendo: el cielo se vuelve espacio negro
+  c += vec3(1.0, 0.97, 0.92) * smoothstep(0.99955, 0.9998, m) * max(step(-0.05, dot(normalize(sol), cenit)), espacio) * (1.0 - sinSol); // en la vista de órbita el Sol lo pone orbita.js // disco solar (pequeño: Marte está lejos)
+  c += vec3(0.9, 0.95, 1.0) * pow(m, 900.0) * 0.5 * (1.0 - sinSol);
+  if (estrellas > 0.0 && (h > 0.0 || espacio > 0.5)) {
     vec3 q = floor(d * 380.0);
     float s = hash(q);
-    c += vec3(step(0.9965, s) * (0.5 + 0.5 * hash(q + 3.1))) * estrellas * smoothstep(0.0, 0.25, h);
+    c += vec3(step(0.9965, s) * (0.5 + 0.5 * hash(q + 3.1))) * estrellas * max(smoothstep(0.0, 0.25, h), espacio);
   }
-  c = mix(c, horiz, polvo * smoothstep(0.7, -0.1, h));
+  c = mix(c, horiz, polvo * (1.0 - espacio) * smoothstep(0.7, -0.1, h));
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
 }`;
@@ -51,7 +52,7 @@ export function dirSol(fase, out = new THREE.Vector3()) {
 export function crearCielo(escena, { movil = false } = {}) {
   const u = {
     arriba: { value: C('#000') }, horiz: { value: C('#000') }, halo: { value: HALO.clone() }, sol: { value: new THREE.Vector3() },
-    fuerzaHalo: { value: 1 }, estrellas: { value: 0 }, polvo: { value: 0 },
+    fuerzaHalo: { value: 1 }, estrellas: { value: 0 }, polvo: { value: 0 }, espacio: { value: 0 }, cenit: { value: new THREE.Vector3(0, 1, 0) }, sinSol: { value: 0 },
   };
   const domo = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16),
     new THREE.ShaderMaterial({ uniforms: u, vertexShader: vert, fragmentShader: frag, side: THREE.BackSide, depthWrite: false, fog: false }));
@@ -80,11 +81,16 @@ export function crearCielo(escena, { movil = false } = {}) {
   let tormenta = 0;
 
   // fase: 0..1 del sol marciano. Devuelve cuánta noche hay (0 = día, 1 = noche cerrada).
-  function actualizar(fase, dt, centro, conTormenta) {
+  // camPos: el domo se centra en la cámara; espacio: 0 en el suelo → 1 en órbita (cielo negro con estrellas)
+  // cenit: vertical del lugar en el marco de la colonia; lejos: 0 en la base → 1 lejos (la altura del Sol sale de
+  // la vertical del lugar y no de la hora de la base: en el otro lado de Marte puede ser de día)
+  function actualizar(fase, dt, centro, conTormenta, { camPos = null, espacio = 0, cenit = null, lejos = 0, sinSol = 0 } = {}) {
+    u.sinSol.value = sinSol;
     tormenta += ((conTormenta ? 1 : 0) - tormenta) * Math.min(1, dt * 0.5);
-    const e = alturaSol(fase);
     dirSol(fase, dir);
     u.sol.value.copy(dir);
+    if (cenit) u.cenit.value.copy(cenit); else u.cenit.value.set(0, 1, 0);
+    const e = THREE.MathUtils.lerp(alturaSol(fase), THREE.MathUtils.clamp(dir.dot(u.cenit.value) / 0.85, -1, 1), lejos);
 
     const dia = THREE.MathUtils.smoothstep(e, 0.05, 0.45);   // pleno día
     const tarde = 1 - Math.min(1, Math.abs(e - 0.02) / 0.32); // franja del amanecer/atardecer
@@ -94,7 +100,9 @@ export function crearCielo(escena, { movil = false } = {}) {
     tmp2.copy(TARDE_HORIZ).lerp(DIA_HORIZ, dia).lerp(NOCHE_HORIZ, noche);
     u.arriba.value.copy(tmp); u.horiz.value.copy(tmp2);
     u.fuerzaHalo.value = 0.35 + Math.max(0, tarde) * 1.1 - noche * 0.35;
-    u.estrellas.value = noche * (1 - tormenta);
+    u.estrellas.value = Math.max(noche * (1 - tormenta), espacio);
+    u.espacio.value = espacio;
+    if (camPos) domo.position.copy(camPos);
     u.polvo.value = tormenta * 0.85;
 
     // Sol: sombras largas cuando está bajo; de noche queda una luz fría muy suave para que la base se lea.
@@ -126,5 +134,5 @@ export function crearCielo(escena, { movil = false } = {}) {
     polvo.material.size = 0.09 + tormenta * 0.08;
     return noche;
   }
-  return { actualizar, sol };
+  return { actualizar, sol, hemi, polvo };
 }
