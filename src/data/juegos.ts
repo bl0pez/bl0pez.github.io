@@ -7,6 +7,11 @@ export interface Juego {
 
 export const juegos: Juego[] = [
   {
+    slug: 'marte-survivor',
+    nombre: 'Vamos a Marte: Supervivencia',
+    resumen: 'Sobrevive 5 minutos en Marte a las siluetas que salen de la tormenta hasta que llegue el cohete de rescate. Sube de nivel, mejora tus armas y rescata astronautas.',
+  },
+  {
     slug: 'ultimo-faro',
     nombre: 'Último Faro',
     resumen: 'Eres la última luz en la oscuridad: sobrevive a las sombras, sube de nivel, vence a los jefes y mejora tu faro.',
