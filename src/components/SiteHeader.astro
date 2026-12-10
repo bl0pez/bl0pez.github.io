@@ -3,12 +3,13 @@ import Icon from './Icon.astro';
 import { DISCORD } from '../data/links';
 
 interface Props {
-  current?: 'inicio' | 'tutoriales' | 'consejos';
+  current?: 'inicio' | 'tutoriales' | 'consejos' | 'juegos';
 }
 
 const { current } = Astro.props;
 const links = [
   { href: '/tutoriales/', label: 'Tutoriales', id: 'tutoriales' },
+  { href: '/juegos/', label: 'Juegos', id: 'juegos' },
   { href: '/#consejos', label: 'Consejos', id: 'consejos' },
   { href: '/marte/', label: 'Marte', extra: ' en vivo', id: 'marte' },
 ];
@@ -129,8 +130,15 @@ const links = [
   }
 
   /* Celulares angostos: queda la marca, Tutoriales, Marte y Discord. */
-  @media (max-width: 519px) {
+  @media (max-width: 539px) {
     .nav a[href='/#consejos'] {
+      display: none;
+    }
+  }
+
+  /* Celulares comunes (375-430 px): Juegos no cabe; los juegos están en la portada. */
+  @media (max-width: 459px) {
+    .nav a[href='/juegos/'] {
       display: none;
     }
   }
