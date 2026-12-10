@@ -1,7 +1,7 @@
 {
   "$comment": "Skins de Vamos a Marte. catalogo = lo que la escena sabe dibujar; asignadas = quién lleva qué; pendientes = pedidos aprobados que todavía no se dibujan (súmalos al catálogo en otro día). Solo el @ público.",
   "version": 1,
-  "actualizado": "2026-12-03",
+  "actualizado": "2026-12-07",
   "catalogo": {
     "frijol": {
       "nombre": "Tripulante frijol",
@@ -227,6 +227,41 @@
       "nombre": "Taquero dinosaurio",
       "texto": "Taquero dinosaurio.",
       "dia": 5
+    },
+    "espadachin": {
+      "nombre": "Cazador de demonios",
+      "texto": "Haori a cuadros verde y negro, pelo rojizo con cicatriz, aretes de placa y espada con llamas.",
+      "dia": 6
+    },
+    "simbionte": {
+      "nombre": "Simbionte negro",
+      "texto": "Negro brillante y musculoso, ojos blancos, sonrisa de dientes, araña blanca y zarcillos.",
+      "dia": 6
+    },
+    "gigante-verde": {
+      "nombre": "Gigante verde",
+      "texto": "Gigante verde de 2,4 m, pantalón morado roto y una caja de suministros al hombro.",
+      "dia": 6
+    },
+    "ninja-naranja": {
+      "nombre": "Ninja",
+      "texto": "Traje naranja y negro, pelo amarillo en puntas y banda con placa lisa en la frente.",
+      "dia": 6
+    },
+    "raton-electrico": {
+      "nombre": "Ratón eléctrico",
+      "texto": "Ratón amarillo de 1,1 m, orejas de punta negra, mejillas rojas, cola en zigzag y chispas.",
+      "dia": 6
+    },
+    "heroe-azul": {
+      "nombre": "Héroe azul de capa roja",
+      "texto": "Traje azul, capa roja y cinturón amarillo.",
+      "dia": 6
+    },
+    "ranger-negro": {
+      "nombre": "Guerrero de casco negro",
+      "texto": "Traje y casco negros con rombos blancos en el pecho.",
+      "dia": 6
     }
   },
   "accesorios": {
@@ -341,6 +376,26 @@
     "camiseta-19": {
       "nombre": "Camiseta n.º 19",
       "dia": 5
+    },
+    "chaleco-tactico": {
+      "nombre": "Chaleco táctico",
+      "dia": 6
+    },
+    "agua-bendita": {
+      "nombre": "Agua bendita y sal",
+      "dia": 6
+    },
+    "plano": {
+      "nombre": "Rollo de planos",
+      "dia": 6
+    },
+    "perro-salchicha": {
+      "nombre": "Perro salchicha",
+      "dia": 6
+    },
+    "perrita-malenita": {
+      "nombre": "Malenita, su perrita",
+      "dia": 6
     }
   },
   "asignadas": [
@@ -407,11 +462,12 @@
     {
       "at": "@daniel_1nunez1",
       "skin": "frijol",
-      "color": "#38E0E0",
-      "nombreColor": "cian",
+      "color": "#D62828",
+      "nombreColor": "rojo",
       "accesorios": [
         "bufanda-dorada"
-      ]
+      ],
+      "nota": "Pionero y valiente: va de impostor rojo."
     },
     {
       "at": "@damianyeshua",
@@ -741,9 +797,7 @@
     },
     {
       "at": "@vls_cris",
-      "accesorios": [
-        "chaleco"
-      ]
+      "skin": "militar"
     },
     {
       "at": "@chrism5979",
@@ -1186,6 +1240,318 @@
     {
       "at": "@ayme_my_04052011",
       "skin": "taquero-dino"
+    },
+    {
+      "at": "@_priv.jr182",
+      "skin": "guerrero-naranja",
+      "nota": "Valiente: uno de los Gokus."
+    },
+    {
+      "at": "@basti132026",
+      "skin": "espadachin",
+      "nota": "Valiente: espada de fuego."
+    },
+    {
+      "at": "@leonardokalebsoto",
+      "skin": "simbionte"
+    },
+    {
+      "at": "@miltonperez1426",
+      "skin": "militar"
+    },
+    {
+      "at": "@lisa.ndro1843",
+      "accesorios": [
+        "chaleco-tactico"
+      ],
+      "nota": "Pidió un arma: va con chaleco táctico, sin arma."
+    },
+    {
+      "at": "@daliaesmeraldagaarcia",
+      "skin": "marino",
+      "accesorios": [
+        "agua-bendita"
+      ]
+    },
+    {
+      "at": "@4aron._vzqz12",
+      "skin": "gigante-verde"
+    },
+    {
+      "at": "@diegomm2323",
+      "skin": "vegeta"
+    },
+    {
+      "at": "@brianemmanuel1408",
+      "skin": "vegeta"
+    },
+    {
+      "at": "@angeloherrere",
+      "skin": "vegeta"
+    },
+    {
+      "at": "@sr.riki.andres2.0",
+      "skin": "guerrero-naranja",
+      "traje": "#3A3A3A",
+      "nota": "Guerrero de traje gris oscuro."
+    },
+    {
+      "at": "@jose75446",
+      "skin": "vegeta",
+      "traje": "#1E3A8A"
+    },
+    {
+      "at": "@luisito_67xdd",
+      "skin": "vegeta",
+      "traje": "#1E3A8A"
+    },
+    {
+      "at": "@benji_0.18",
+      "skin": "vegeta",
+      "traje": "#1E3A8A"
+    },
+    {
+      "at": "@mrs_pepitopro",
+      "skin": "vegeta",
+      "traje": "#1E3A8A"
+    },
+    {
+      "at": "@axlxnz_",
+      "skin": "vegeta",
+      "traje": "#1E3A8A"
+    },
+    {
+      "at": "@jeyckol._",
+      "skin": "ranger-negro"
+    },
+    {
+      "at": "@0_10_mc",
+      "skin": "ranger-negro"
+    },
+    {
+      "at": "@tony_.osuna",
+      "skin": "dino"
+    },
+    {
+      "at": "@brad_02837",
+      "skin": "dino"
+    },
+    {
+      "at": "@ovando_david9",
+      "skin": "dino"
+    },
+    {
+      "at": "@uriel_alejandro.rc",
+      "skin": "dino"
+    },
+    {
+      "at": "@crislaracolazo",
+      "skin": "dino"
+    },
+    {
+      "at": "@abrahamisrael7416",
+      "accesorios": [
+        "perro-salchicha"
+      ]
+    },
+    {
+      "at": "@sebas_7663",
+      "accesorios": [
+        "perro"
+      ]
+    },
+    {
+      "at": "@brayanibarra845",
+      "accesorios": [
+        "perro"
+      ]
+    },
+    {
+      "at": "@isael__c__r",
+      "skin": "gatuno",
+      "color": "#7BC74D",
+      "nombreColor": "verde",
+      "nota": "Gatito alien verde."
+    },
+    {
+      "at": "@josuesito.2108",
+      "skin": "gatuno",
+      "color": "#E8913A",
+      "nombreColor": "naranja"
+    },
+    {
+      "at": "@mauricio10562",
+      "skin": "militar"
+    },
+    {
+      "at": "@fer_nkz_",
+      "skin": "marino"
+    },
+    {
+      "at": "@adg_alex",
+      "skin": "aracnido"
+    },
+    {
+      "at": "@quiroga_.ortiz",
+      "skin": "aracnido"
+    },
+    {
+      "at": "@el.mas.malvadito",
+      "skin": "aracnido"
+    },
+    {
+      "at": "@hcz_sanchexz",
+      "skin": "heroe-azul"
+    },
+    {
+      "at": "@p.fatimagarcia",
+      "skin": "heroe-azul"
+    },
+    {
+      "at": "@david.7743839",
+      "skin": "heroe-azul"
+    },
+    {
+      "at": "@jose508678",
+      "skin": "policia"
+    },
+    {
+      "at": "@car_lyx11",
+      "accesorios": [
+        "camiseta-7"
+      ]
+    },
+    {
+      "at": "@pablitocs.8",
+      "accesorios": [
+        "camiseta-7"
+      ]
+    },
+    {
+      "at": "@angelgabriel61204",
+      "accesorios": [
+        "camiseta-7"
+      ]
+    },
+    {
+      "at": "@emilio__mardona",
+      "skin": "minion"
+    },
+    {
+      "at": "@zdk_anthony881",
+      "skin": "minion"
+    },
+    {
+      "at": "@ellio_ttt3",
+      "skin": "frijol",
+      "color": "#F5E14B",
+      "nombreColor": "amarillo"
+    },
+    {
+      "at": "@priv.mora_xnx",
+      "skin": "frijol",
+      "color": "#D7263D",
+      "nombreColor": "rojo"
+    },
+    {
+      "at": "@mauro_alam_7",
+      "skin": "frijol",
+      "color": "#1F4FD8",
+      "nombreColor": "azul"
+    },
+    {
+      "at": "@cirogonzz",
+      "accesorios": [
+        "casco"
+      ]
+    },
+    {
+      "at": "@jose.hernandez1026",
+      "accesorios": [
+        "casco"
+      ]
+    },
+    {
+      "at": "@4leonelm",
+      "accesorios": [
+        "casco"
+      ]
+    },
+    {
+      "at": "@liol2656_12",
+      "accesorios": [
+        "casco",
+        "plano"
+      ],
+      "nota": "Arquitecto de la obra."
+    },
+    {
+      "at": "@oto_aexell",
+      "skin": "mascara-metal"
+    },
+    {
+      "at": "@288neymar",
+      "skin": "mascara-metal"
+    },
+    {
+      "at": "@macuin_628",
+      "accesorios": [
+        "sombrero-paja"
+      ]
+    },
+    {
+      "at": "@edward123ja",
+      "skin": "ninja-naranja",
+      "nombreColor": "naranja"
+    },
+    {
+      "at": "@alandaniel126",
+      "skin": "ninja-naranja",
+      "nombreColor": "naranja"
+    },
+    {
+      "at": "@_steven_carreno_",
+      "skin": "ninja-naranja",
+      "nombreColor": "naranja"
+    },
+    {
+      "at": "@fredyabellopezportillo",
+      "skin": "ninja-naranja",
+      "nombreColor": "negro",
+      "traje": "#1F2937"
+    },
+    {
+      "at": "@tatoo2014___",
+      "skin": "ninja-naranja",
+      "nombreColor": "azul oscuro",
+      "traje": "#1E3A8A"
+    },
+    {
+      "at": "@cristal_nahomy5",
+      "skin": "gojo",
+      "traje": "#141720",
+      "nota": "Uniforme negro de cuello alto."
+    },
+    {
+      "at": "@alejandrarodriguezdeo",
+      "skin": "gojo",
+      "traje": "#141720",
+      "nota": "Uniforme negro de cuello alto."
+    },
+    {
+      "at": "@kike777740",
+      "skin": "raton-electrico"
+    },
+    {
+      "at": "@dani.paez123",
+      "skin": "raton-electrico"
+    },
+    {
+      "at": "@malee_crrz",
+      "accesorios": [
+        "perrita-malenita"
+      ],
+      "nota": "«Nunca salgo en los videos»: sale con su perrita Malenita."
     }
   ],
   "pendientes": []

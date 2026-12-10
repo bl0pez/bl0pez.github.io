@@ -110,7 +110,7 @@ export async function crearEscena(contenedor, estado, { alElegir, alPasar, alCam
   const lista = estado.astronautas.slice();
   const extra = Math.min(800, Number(new URLSearchParams(location.search).get('multitud')) || 0); // prueba de carga
   for (let k = 0; k < extra; k++) lista.push({ at: `prueba_${k + 1}`, rol: ['constructor', 'carga', 'tecnico', 'explorador'][k % 4], color: ['#2EC4B6', '#FFD23F', '#8E7DFF', '#4CC9F0', '#FF5D8F', '#9BE564'][k % 6], llegada: estado.dia, prueba: true });
-  const multitud = crearMultitud(gente, lista.length, { renderer, movil: movil || bajo, sombras: !bajo && !movil, skins: lista.map((a) => (a.skin || a.accesorios ? { skin: a.skin, color: a.color, accesorios: a.accesorios } : null)) });
+  const multitud = crearMultitud(gente, lista.length, { renderer, movil: movil || bajo, sombras: !bajo && !movil, skins: lista.map((a) => (a.skin || a.accesorios ? { skin: a.skin, color: a.color, accesorios: a.accesorios, traje: a.traje } : null)) });
   lista.forEach((a, i) => multitud.pintarAcento(i, a.color));
 
   // ---------- el gentío: los habitantes sin ＠ conocido («por identificar», #0253…), con su propia IA barata ----------

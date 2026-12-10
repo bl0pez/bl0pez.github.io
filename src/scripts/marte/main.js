@@ -39,7 +39,7 @@ export async function iniciar() {
   const porAt = new Map(astros.map((a) => [norm(a.at), a]));
   for (const s of skins?.asignadas || []) {
     const a = porAt.get(norm(s.at)); if (!a) continue;
-    if (s.skin && skins.catalogo?.[s.skin]) { a.skin = s.skin; if (s.color) a.color = s.color; if (s.nombreColor) a.nombreColor = s.nombreColor; }
+    if (s.skin && skins.catalogo?.[s.skin]) { a.skin = s.skin; if (s.color) a.color = s.color; if (s.nombreColor) a.nombreColor = s.nombreColor; if (s.traje) a.traje = s.traje; }
     if (s.accesorios?.length) a.accesorios = s.accesorios.filter((x) => catalogo[x]);
   }
   // fotos de perfil: solo las que existen (fotos/indice.json); el resto queda con el punto de color

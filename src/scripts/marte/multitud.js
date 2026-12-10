@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PAL } from './mundo.js';
 import { registrarSkinsDia5, CUERPO_DIA5, SIN_VISOR_DIA5, trajesDia5 } from './skins-dia5.js';
+import { registrarSkinsDia6, CUERPO_DIA6, SIN_VISOR_DIA6, trajesDia6, trajesIndividualesDia6 } from './skins-dia6.js';
 
 function pintar(geo, col, m) {
   geo.applyMatrix4(m ?? new THREE.Matrix4());
@@ -442,9 +443,10 @@ export function crearMultitud(escena, n, { movil = false, skins = [], sombras = 
     ]);
   }, vc, 'mascota');
   registrarSkinsDia5({ THREE, mergeGeometries, pintar, T, R, seg, pieza, extra, digito, vc, tinte, skins });
+  registrarSkinsDia6({ THREE, mergeGeometries, pintar, T, R, seg, pieza, extra, vc, skins });
 
-  const esFrijol = (i) => skins[i]?.skin === 'frijol' || skins[i]?.skin === 'minion' || CUERPO_DIA5.has(skins[i]?.skin);
-  const SIN_VISOR = new Set(['marciano', 'pelo-puntas', 'vegeta', 'gojo', 'aracnido', 'murcielago', 'dino', ...SIN_VISOR_DIA5]);
+  const esFrijol = (i) => skins[i]?.skin === 'frijol' || skins[i]?.skin === 'minion' || CUERPO_DIA5.has(skins[i]?.skin) || CUERPO_DIA6.has(skins[i]?.skin);
+  const SIN_VISOR = new Set(['marciano', 'pelo-puntas', 'vegeta', 'gojo', 'aracnido', 'murcielago', 'dino', ...SIN_VISOR_DIA5, ...SIN_VISOR_DIA6]);
   const ocultaVisor = (i) => SIN_VISOR.has(skins[i]?.skin);
   const colBase = new THREE.Color('#ffffff');
   const mkT = (cH, pH, bH, gH = null, sinAcento = false) => ({
@@ -458,7 +460,10 @@ export function crearMultitud(escena, n, { movil = false, skins = [], sombras = 
     murcielago: mkT('#363A42', '#2B2E36', '#2B2E36', '#14161B', true),
     dino: mkT('#3FA846', '#3FA846', '#3FA846', '#3FA846', true),
     ...trajesDia5(mkT),
+    ...trajesDia6(mkT),
   };
+  // traje de un color pedido por persona (skins.json → "traje"): manda sobre el de la skin
+  const TRAJE_I = trajesIndividualesDia6(THREE, mkT, skins, TRAJE);
 
 
   // ---------- colores por astronauta (las instancias se reordenan cada cuadro: el color va con el slot) ----------
@@ -606,7 +611,7 @@ export function crearMultitud(escena, n, { movil = false, skins = [], sombras = 
       }
     }
     if (esFrijol(i)) return; // el frijol no lleva traje: su cuerpo de color y piernas cortas (en los extras)
-    const tr = TRAJE[skins[i]?.skin];
+    const tr = TRAJE_I.get(i) ?? TRAJE[skins[i]?.skin];
     putC(cuerpo, raiz, tr ? tr.c : colBase);
     if (!ocultaVisor(i)) put(visor, raiz);
     if (!tr?.sinAcento) putC(acento, raiz, colores[i]);
