@@ -4,11 +4,14 @@ import Page from '../layouts/Page.astro';
 import Icon from '../components/Icon.astro';
 import GuideCard from '../components/GuideCard.astro';
 import DiscordBand from '../components/DiscordBand.astro';
+import JuegoDestacado from '../components/JuegoDestacado.astro';
 import { categorias, tutoriales, consejos } from '../data/tutoriales';
 import { juegos } from '../data/juegos';
 import ejemplo from '../assets/guias/short-3d-ejemplo.png';
+import capturaMoto from '../assets/juegos/licencia-moto.jpg';
 
 const destacado = tutoriales[0];
+const [juegoPrincipal, ...otrosJuegos] = juegos;
 ---
 
 <Page
@@ -54,8 +57,9 @@ const destacado = tutoriales[0];
   <section class="wrap section" aria-labelledby="h-juegos">
     <h2 class="section-title" id="h-juegos">Juegos gratis</h2>
     <p class="section-lead">Hechos con IA. Se juegan en el navegador, en el celular o en el PC, sin instalar nada.</p>
+    <JuegoDestacado juego={juegoPrincipal} imagen={capturaMoto} alt="Una moto avanza por una avenida de Santiago recreada en 3D, con semáforo, velocímetro y mapa en pantalla." />
     <ul class="games">
-      {juegos.map((j) => (
+      {otrosJuegos.map((j) => (
         <li>
           <a class="tile game" href={`/juegos/${j.slug}/`}>
             <Icon name="game-controller" size={28} class="topic-icon" />
@@ -260,7 +264,7 @@ const destacado = tutoriales[0];
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
-    margin-top: 32px;
+    margin-top: 16px;
   }
 
   .game {

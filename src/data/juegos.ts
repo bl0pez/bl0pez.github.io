@@ -7,6 +7,11 @@ export interface Juego {
 
 export const juegos: Juego[] = [
   {
+    slug: 'licencia-moto',
+    nombre: 'Moto Escuela Chile',
+    resumen: 'Aprende y practica para obtener tu licencia de conducir motocicleta Clase C en Chile mediante un simulador interactivo 3D.',
+  },
+  {
     slug: 'marte-survivor',
     nombre: 'Vamos a Marte: Supervivencia',
     resumen: 'Sobrevive 5 minutos en Marte a las siluetas que salen de la tormenta hasta que llegue el cohete de rescate. Sube de nivel, mejora tus armas y rescata astronautas.',

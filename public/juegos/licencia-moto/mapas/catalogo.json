@@ -1,0 +1,28 @@
+{
+ "zonas": [
+  {
+   "id": "santiago-nunoa",
+   "nombre": "Plaza Ñuñoa",
+   "comuna": "Ñuñoa",
+   "ciudad": "Santiago",
+   "resumen": "Av. Irarrázaval, la plaza y sus calles residenciales: semáforos, colegios y harto peatón.",
+   "dificultad": 2
+  },
+  {
+   "id": "santiago-rotonda-atenas",
+   "nombre": "Rotonda Atenas",
+   "comuna": "Las Condes",
+   "ciudad": "Santiago",
+   "resumen": "Av. Cristóbal Colón y la rotonda: práctica de preferencia, entradas y salidas.",
+   "dificultad": 3
+  }
+ ],
+ "proximas": [
+  "Arica",
+  "Iquique",
+  "Antofagasta",
+  "La Serena",
+  "Valparaíso",
+  "Concepción"
+ ]
+}
