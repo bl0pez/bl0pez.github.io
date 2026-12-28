@@ -1,0 +1,50 @@
+[
+  {
+    "id": "milo",
+    "nombre": "Milo",
+    "especie": "perro",
+    "lugar": "parque",
+    "nacimiento": "2026-12-27T12:00:00Z",
+    "semilla": 20261,
+    "personalidad": {
+      "temperamento": "valiente",
+      "energia": 0.78,
+      "curiosidad": 0.93,
+      "sociabilidad": 0.66,
+      "actividad": 0.76,
+      "confianza": 0.8,
+      "timidez": 0.12,
+      "gustos": {
+        "pelota": 0.72,
+        "perseguir": 0.8,
+        "cavar": 0.45,
+        "olfatear": 0.95,
+        "agua": 0.6
+      }
+    },
+    "apariencia": {
+      "talla": 0.38,
+      "cuerpo": 1.05,
+      "patas": 0.9,
+      "hocico": 0.72,
+      "orejas": "caidas",
+      "largoOrejas": 1,
+      "cola": "alta",
+      "pelo": 0.011,
+      "colores": {
+        "base": "#a5642f",
+        "manto": "#0e0b09",
+        "claro": "#f3eee6",
+        "orejas": "#5e3119",
+        "ojos": "#4a2411",
+        "nariz": "#14110f"
+      },
+      "patron": {
+        "manto": 0.95,
+        "claro": 0.75,
+        "franja": 0.45,
+        "pecas": 0.6
+      }
+    }
+  }
+]

@@ -66,6 +66,14 @@ astronautas siguen siendo instancias por código (para que escalen a cientos).
 `mundo.js` (terreno y estaciones, portado de la escena de los videos), `ia.js` (yuka: estados, A*, separación),
 `multitud.js` (InstancedMesh + LOD), `cielo.js` y `reloj.js` (sol marciano, atardecer azul, polvo).
 
+## Mascotas virtuales (`/mascotas`)
+
+El mundo 3D donde vive Milo. Solo se ven el mundo, la mascota y su nombre. Quién vive ahí está en `src/data/mascotas.json`.
+
+- Las mascotas nuevas llegan por los comentarios de las redes y se suman con `agregar.mjs` del repo `blopez-api` (guía: `docs/mascotas.md` de ese repo).
+- `src/scripts/mascotas/nucleo` y `vista` son una copia de `blopez-api`: no se editan aquí.
+- Para revisar de día o de noche: `/mascotas/?hora=10`, `/mascotas/?hora=23`.
+
 ## Desarrollo
 
 ```bash

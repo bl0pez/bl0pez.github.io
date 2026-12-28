@@ -9,6 +9,8 @@ import { categorias, tutoriales, consejos } from '../data/tutoriales';
 import { juegos } from '../data/juegos';
 import ejemplo from '../assets/guias/short-3d-ejemplo.png';
 import capturaMoto from '../assets/juegos/licencia-moto.jpg';
+import mascotas from '../data/mascotas.json';
+import milo from '../assets/mascotas/milo.jpg';
 
 const destacado = tutoriales[0];
 const [juegoPrincipal, ...otrosJuegos] = juegos;
@@ -51,6 +53,16 @@ const [juegoPrincipal, ...otrosJuegos] = juegos;
       <Icon name="rocket-launch" size={28} class="mini-icon" />
       <strong>Vamos a Marte en vivo</strong>
       <span class="muted">Busca tu astronauta en la base</span>
+    </a>
+  </section>
+
+  <section class="wrap mascotas" aria-label="Mascotas virtuales">
+    <a class="tile" href="/mascotas/">
+      <Image src={milo} alt="" widths={[480, 800, 1280, 1600]} sizes="(max-width: 1440px) 100vw, 1360px" />
+      <span class="cap">
+        <strong>{mascotas[0].nombre}</strong>
+        <span>Vive por su cuenta en un mundo virtual en 3D</span>
+      </span>
     </a>
   </section>
 
@@ -217,6 +229,25 @@ const [juegoPrincipal, ...otrosJuegos] = juegos;
     color: var(--color-muted);
   }
 
+  .mascotas {
+    margin-top: 16px;
+  }
+
+  .mascotas .tile {
+    display: block;
+    overflow: hidden;
+    text-decoration: none;
+  }
+
+  .mascotas :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 21 / 9;
+    object-fit: cover;
+    transition: transform 600ms var(--ease-out);
+  }
+
   .mini {
     grid-column: 4 / 5;
     display: flex;
@@ -240,7 +271,8 @@ const [juegoPrincipal, ...otrosJuegos] = juegos;
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .featured:hover :global(img) {
+    .featured:hover :global(img),
+    .mascotas .tile:hover :global(img) {
       transform: scale(1.03);
     }
 
@@ -416,6 +448,14 @@ const [juegoPrincipal, ...otrosJuegos] = juegos;
 
     .featured {
       aspect-ratio: 4 / 5;
+    }
+
+    .mascotas {
+      margin-top: 12px;
+    }
+
+    .mascotas :global(img) {
+      aspect-ratio: 4 / 3;
     }
 
     .mini {

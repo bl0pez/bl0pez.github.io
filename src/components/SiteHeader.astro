@@ -12,6 +12,7 @@ const links = [
   { href: '/juegos/', label: 'Juegos', id: 'juegos' },
   { href: '/#consejos', label: 'Consejos', id: 'consejos' },
   { href: '/marte/', label: 'Marte', extra: ' en vivo', id: 'marte' },
+  { href: '/mascotas/', label: 'Mascotas', id: 'mascotas' },
 ];
 ---
 
@@ -126,6 +127,13 @@ const links = [
 
     .btn-sm {
       padding-inline: 13px;
+    }
+  }
+
+  /* Hasta 1023 px no cabe una quinta sección: a Mascotas se entra desde la portada. */
+  @media (max-width: 1023px) {
+    .nav a[href='/mascotas/'] {
+      display: none;
     }
   }
 
