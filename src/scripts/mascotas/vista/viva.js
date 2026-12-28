@@ -32,9 +32,17 @@ export const cuantasCaben = (nivel) => NIVELES[nivel].mascotas;
  * @param animales [{ apariencia, estado, numero }]: la primera es la protagonista. `numero` le fija el color del collar.
  * @param alivio cuántos pasos de alivio trae de entrada (lo que devolvió `alivio()` en otra vista).
  * @param alDibujar recibe en cada cuadro dónde va el nombre de cada mascota: [{ id, nombre, x, y, visible, dist }].
+ * @param dia minutos que dura un día entero, para ver pasar la mañana, el atardecer y la noche. 0: la hora de verdad.
  * @param margen () => ({ derecha, abajo }): píxeles tapados por la interfaz, para centrar a la mascota en lo que queda libre.
  */
-export async function crearVista({ lienzo, animales, nivel = nivelSugerido(), hora, ritmo = 1, semilla = Date.now() % 1e9, margen = () => ({}), alAvanzar = () => {}, alDibujar, alivio = 0, senal, captura = false }) {
+/** Un día entero en pocos minutos. Cada tramo empieza a una hora y ocupa una parte del ciclo: el amanecer y el atardecer pasan despacio y la noche más rápido. */
+const TRAMOS = [[5, 0.15], [7.5, 0.35], [16.5, 0.27], [20.5, 0.23], [29, 0]];
+function horaDelCiclo(desde, parte) {
+  let u = 0; const h = desde < 5 ? desde + 24 : desde; for (let i = 0; i < 4; i++) { const [a, p] = TRAMOS[i], b = TRAMOS[i + 1][0]; if (h >= b) u += p; else { u += (p * (h - a)) / (b - a); break; } }
+  u = (u + parte) % 1; for (let i = 0; i < 4; i++) { const [a, p] = TRAMOS[i]; if (u < p || i === 3) return (a + ((TRAMOS[i + 1][0] - a) * u) / p) % 24; u -= p; }
+}
+
+export async function crearVista({ lienzo, animales, nivel = nivelSugerido(), hora, dia = 0, ritmo = 1, semilla = Date.now() % 1e9, margen = () => ({}), alAvanzar = () => {}, alDibujar, alivio = 0, senal, captura = false }) {
   const cfg = NIVELES[nivel], ahora = Date.now(), huso = -new Date().getTimezoneOffset() / 60;
   const inicio = hora === undefined ? ahora : new Date(ahora).setHours(Math.floor(hora), Math.round((hora % 1) * 60), 0, 0);
   const cortar = () => { if (senal?.aborted) throw new DOMException('Vista cancelada', 'AbortError'); };
@@ -48,9 +56,10 @@ export async function crearVista({ lienzo, animales, nivel = nivelSugerido(), ho
     else if (i && Math.hypot(e.posicion.x - yo.x, e.posicion.z - yo.z) > 6) Object.assign(e.posicion, { x: yo.x + Math.sin(i * 2.4) * 3.2, z: yo.z + Math.cos(i * 2.4) * 3.2 });
     return e;
   });
-  const sim = new N.Simulacion({ escenario: lugar, estados, semilla, ahora: inicio, ritmo, huso }), esc = sim.mundo.escenario, suelo = (x, z) => N.alturaSuelo(esc, x, z);
+  const horaInicio = (((inicio / 3.6e6 + huso) % 24) + 24) % 24; let sim = null;
+  const reloj = () => { const t = sim?.mundo.t ?? 0; return dia ? horaDelCiclo(horaInicio, t / (dia * 60)) : (horaInicio + (t * ritmo) / 3600) % 24; };
+  sim = new N.Simulacion({ escenario: lugar, estados, semilla, ahora: inicio, ritmo, huso, noche: dia ? () => N.noche(reloj() * 3.6e6, 0) : undefined }); const esc = sim.mundo.escenario, suelo = (x, z) => N.alturaSuelo(esc, x, z);
   for (const m of sim.mascotas) { const a = venia.get(m.id); if (a) m.retomar(a.accion, a.con); m.estado.actividad = null; }
-  const reloj = () => ((((inicio + sim.mundo.t * 1000 * ritmo) / 3.6e6 + huso) % 24) + 24) % 24;
 
   alAvanzar('Preparando el lugar'); await respiro(); cortar();
   const r = new THREE.WebGLRenderer({ canvas: lienzo, powerPreference: 'high-performance', antialias: !cfg.cine, preserveDrawingBuffer: captura });
@@ -143,7 +152,7 @@ export async function crearVista({ lienzo, animales, nivel = nivelSugerido(), ho
       sim.paso(); resto -= N.PASO; antesC = ahoraC; ahoraC = sim.cuadro();
       for (const m of sim.mascotas) {
         const { an } = vistas[m.id], pisaba = son && an.patas.map((p) => p.apoyo); antesP[m.id] = poses[m.id]; poses[m.id] = an.paso(ahoraC.mascotas[m.id], N.PASO);
-        if (son && m.mov.vel > 0.1) an.patas.forEach((p, i) => { if (p.apoyo && !pisaba[i]) pisadas.push({ x: p.pos.x, y: p.pos.y, z: p.pos.z, vel: m.mov.vel }); });
+        if (son && m.mov.vel > 0.1) an.patas.forEach((p, i) => { if (p.apoyo && !pisaba[i]) pisadas.push({ x: p.pos.x, y: p.pos.y, z: p.pos.z, vel: m.mov.vel, talla: vistas[m.id].p.talla }); });
       }
       const y = ahoraC.pelota[1], sube = (y - yPelota) / N.PASO; if (cae < -0.5 && sube > -0.05 && !sim.mundo.pelota.en) bote = Math.max(bote, -cae); cae = sube; yPelota = y;
     }
@@ -170,17 +179,17 @@ export async function crearVista({ lienzo, animales, nivel = nivelSugerido(), ho
   function oir(c, dt) {
     if (son.ctx.state !== 'running' && !son.prueba) return; const e = cam.matrixWorld.elements, p = cam.position, de = (x, y, z) => { const dx = x - p.x, dy = y - p.y, dz = z - p.z, d = Math.hypot(dx, dy, dz); return { d, pan: ((dx * e[0] + dy * e[1] + dz * e[2]) / (d || 1)) * 0.8 }; };
     son.cuadro(son.prueba?.() ?? son.ctx.currentTime, dt, {
-      noche: mundo.noche(), mar: esc.mar ? esc.mar.z - p.z : 99, orilla: esc.aguas.reduce((d, a) => Math.min(d, Math.max(0, Math.hypot(p.x - a.x, p.z - a.z) - a.radio)), 99),
-      pisadas: pisadas.map((q) => ({ ...de(q.x, q.y, q.z), vel: q.vel })), bote: bote > 0.5 ? { ...de(...c.pelota), fuerza: bote } : null,
-      mascotas: Object.values(c.mascotas).map((f) => ({ ...de(f.x, suelo(f.x, f.z) + 0.2, f.z), gesto: f.gesto, dormida: f.postura === 'dormido' })),
+      noche: mundo.noche(), hora: reloj(), derecha: [e[0], e[2]], mar: esc.mar ? esc.mar.z - p.z : 99, orilla: esc.aguas.reduce((d, a) => Math.min(d, Math.max(0, Math.hypot(p.x - a.x, p.z - a.z) - a.radio)), 99),
+      pisadas: pisadas.map((q) => ({ ...de(q.x, q.y, q.z), vel: q.vel, talla: q.talla })), bote: bote > 0.5 ? { ...de(...c.pelota), fuerza: bote } : null,
+      mascotas: Object.entries(c.mascotas).map(([id, f]) => ({ id, talla: vistas[id].p.talla, ...de(f.x, suelo(f.x, f.z) + 0.2, f.z), gesto: f.gesto, dormida: f.postura === 'dormido' })),
     });
   }
   function sonar(ctx) { if (son) { const s = son; s.volumen(0, 0.4); setTimeout(() => s.salida.disconnect(), 900); } son = ctx ? new Sonido(ctx, { lugar, mar: !!esc.mar }) : null; son?.volumen(2.7, 1.6); return son; }
 
-  let horaPuesta = 0, cuadro = 0;
+  let cuadro = 0;
   function dibujar(dt) {
     if (!ancho) return; encuadrar(); mirar(dt);
-    if (sim.mundo.t - horaPuesta > 20) { horaPuesta = sim.mundo.t; mundo.ponerHora(reloj(), 0.06); }
+    mundo.ponerHora(reloj());
     const c = cuadroMedio(), f = c.mascotas[sigue.id], y = suelo(f.x, f.z), k = 1 - Math.exp(-dt * 5); for (const i in vistas) vistas[i].p.grupo.updateMatrixWorld(true); vistas[sigue.id].p.huesos.cabeza.getWorldPosition(cab);
     objetivo.lerp(VISTAS[modo].cara ? cab : meta.set(f.x + Math.sin(f.rumbo) * f.vel * 0.2, y + 0.24, f.z + Math.cos(f.rumbo) * f.vel * 0.2), k); distS += (dist * lejania() - distS) * k; if (!arrastra && f.vel > 0.3) giro += Math.sin(f.rumbo + 1.1 - giro) * dt * 0.35; esquivar(dt, f);
     cam.position.set(objetivo.x + Math.sin(giro) * distV * Math.cos(alza), objetivo.y + Math.sin(alza) * distV, objetivo.z + Math.cos(giro) * distV * Math.cos(alza)); cam.position.y = Math.max(cam.position.y, mundo.alt(cam.position.x, cam.position.z) + 0.12); cam.lookAt(objetivo);
@@ -217,7 +226,7 @@ export async function crearVista({ lienzo, animales, nivel = nivelSugerido(), ho
   const lanzar = () => { if (sim.mundo.pelota.en) return; const a = lado(); sim.mundo.lanzar({ x: sigue.x + Math.sin(a), y: 0.7, z: sigue.z + Math.cos(a) }, a + 2.4, 4.2); };
   const llamar = () => sim.mundo.sonar({ x: cam.position.x, z: cam.position.z, fuerza: 0.95, clase: 'llamado' });
   const vista = {
-    sim, mundo, vistas, nivel, cerrar, pausar, reanudar, lanzar, llamar,
+    sim, mundo, vistas, nivel, hora: reloj, cerrar, pausar, reanudar, lanzar, llamar,
     /** Apaga el dibujo cuando el lienzo sale de la pantalla. */
     mostrar(si) { visible = si; alternar(); },
     cambiarCamara() { modo = (modo + 1) % VISTAS.length; ({ dist, alza } = VISTAS[modo]); },

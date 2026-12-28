@@ -3,6 +3,7 @@
 import mascotas from '../../data/mascotas.json';
 import { avanzar, crearEstado } from './nucleo/index.js';
 
+const MINUTOS_DIA = 8; // lo que tarda en pasar un día entero en la pantalla: empieza a la hora de quien mira
 const DIA = 864e5, huso = -new Date().getTimezoneOffset() / 60, $ = (id) => document.getElementById(id);
 const LUGARES = { parque: 'En el parque', bosque: 'En el bosque', playa: 'En la playa', pradera: 'En la pradera', jardin: 'En el jardín', montana: 'En la montaña', isla: 'En la isla' };
 const llano = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim(), lim = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -54,7 +55,7 @@ export function iniciar() {
     try {
       const { crearVista, cuantasCaben, nivelSugerido } = await import('./vista/viva.js'); if (mia !== vez) return;
       const nivel = params.get('nivel') ?? nivelSugerido(), ahora = Date.now(), juntas = [yo, ...mascotas.filter((m) => m !== yo && m.lugar === yo.lugar)].slice(0, cuantasCaben(nivel));
-      const nueva = await crearVista({ lienzo, animales: juntas.map((m) => alDia(m, ahora)), nivel, alivio, hora: params.has('hora') ? Number(params.get('hora')) : undefined, margen: () => ({ abajo: innerWidth < innerHeight ? 36 : 0 }), alDibujar: nombres.mover });
+      const nueva = await crearVista({ lienzo, animales: juntas.map((m) => alDia(m, ahora)), nivel, alivio, hora: params.has('hora') ? Number(params.get('hora')) : undefined, dia: params.has('dia') ? Number(params.get('dia')) : params.has('hora') ? 0 : MINUTOS_DIA, margen: () => ({ abajo: innerWidth < innerHeight ? 36 : 0 }), alDibujar: nombres.mover });
       if (mia !== vez) return nueva.cerrar();
       vista = nueva; if (params.has('prueba')) window.__vista = vista;
       if (audio && suena) vista.sonar(audio);

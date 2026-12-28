@@ -196,7 +196,7 @@ export class Mascota {
             p: this.p,
             m,
             t,
-            noche: noche(t, this.reloj.huso),
+            noche: this.reloj.noche?.() ?? noche(t, this.reloj.huso),
             cerca,
             novedadZona,
             novedadCerca,
