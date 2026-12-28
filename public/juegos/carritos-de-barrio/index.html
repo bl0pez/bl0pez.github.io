@@ -13,10 +13,10 @@
 <meta name="theme-color" content="#36160b">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23fbc82f' stroke='%231d1410' stroke-width='2' d='M4 12h24l-3 9H7z'/%3E%3Ccircle cx='9' cy='24' r='5' fill='%231d1410'/%3E%3Ccircle cx='23' cy='24' r='5' fill='%231d1410'/%3E%3C/svg%3E">
 <title>Carritos de Barrio</title>
-  <script type="module" crossorigin src="./assets/index-CSdComYb.js"></script>
+  <script type="module" crossorigin src="./assets/index-D2pQVRbH.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/tipos-CTv3696L.js">
-  <link rel="modulepreload" crossorigin href="./assets/piezas-DeTgaZTg.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-DptlW0R3.css">
+  <link rel="modulepreload" crossorigin href="./assets/piezas-BIC54bph.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-C0NNZxD3.css">
 </head>
 <body>
 <canvas id="lienzo" aria-label="Vista del juego"></canvas>
@@ -24,11 +24,15 @@
 <main id="menu">
   <header>
     <h1 class="pop">Carritos de Barrio</h1>
-    <p class="sello" aria-label="Tu dinero"><span id="plata">$0</span></p>
+    <div class="arriba">
+      <button id="cuenta-abrir" class="boton claro" hidden>Entrar</button>
+      <p class="sello" aria-label="Tu dinero"><span id="plata">$0</span></p>
+    </div>
   </header>
   <nav aria-label="Secciones">
     <button class="pestana" data-ver="taller" aria-pressed="true">Taller</button>
     <button class="pestana" data-ver="calles" aria-pressed="false">Calle</button>
+    <button class="pestana" data-ver="amigos" aria-pressed="false" id="p-amigos" hidden>Con amigos</button>
   </nav>
   <section id="taller" aria-label="Taller">
     <div id="barras"></div>
@@ -36,9 +40,26 @@
     <div id="piezas"></div>
   </section>
   <section id="calles" aria-label="Calles" hidden>
+    <button id="ranking-abrir" class="boton claro" hidden>Ver el ranking de esta calle</button>
     <div id="lista"></div>
     <button id="abrir-mapa" class="boton claro">Buscar otra bajada en el mapa</button>
     <p class="credito">Calles © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a>. Relieve: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>.</p>
+  </section>
+  <section id="amigos" aria-label="Con amigos" hidden>
+    <form id="s-entrar">
+      <label>Tu nombre <input id="s-nombre" maxlength="14" autocomplete="nickname" placeholder="Como te dicen en el barrio" required></label>
+      <button id="s-crear" class="boton" value="crear">Crear una sala</button>
+      <p class="credito">Corren de 2 a 4 personas en la calle que elija quien crea la sala. Se ven en vivo, pero no chocan entre ustedes.</p>
+      <label>¿Te pasaron un código? <input id="s-codigo" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE"></label>
+      <button id="s-unirse" class="boton claro" value="unirse">Entrar a la sala</button>
+    </form>
+    <div id="s-sala" hidden>
+      <p id="s-invita">Código de la sala <strong id="s-clave"></strong></p>
+      <button id="s-link" class="boton claro">Compartir el link</button>
+      <ul id="s-lista"></ul>
+      <button id="s-salir" class="boton claro">Salir de la sala</button>
+    </div>
+    <p id="s-estado" role="status"></p>
   </section>
   <footer>
     <p id="elegida"></p>
@@ -80,12 +101,36 @@
   <h2 class="pop" id="f-titulo"></h2>
   <ol id="f-lista"></ol>
   <p id="f-premio"></p>
+  <p id="f-ranking" role="status"></p>
   <p id="f-compra"></p>
   <button id="otra" class="boton">Otra vez</button>
   <button id="volver" class="boton claro">Ir al taller</button>
 </dialog>
+<dialog id="cuenta" aria-labelledby="c-titulo">
+  <h2 class="pop" id="c-titulo">Tu cuenta</h2>
+  <div id="c-fuera">
+    <p>Entra con Google para seguir tu progreso en otro equipo y aparecer en los rankings. También puedes jugar sin cuenta.</p>
+    <div id="c-google"></div>
+  </div>
+  <form id="c-dentro" hidden>
+    <label>Tu apodo en los rankings <input id="c-apodo" maxlength="14" minlength="2" autocomplete="nickname" required></label>
+    <button class="boton">Guardar apodo</button>
+    <button type="button" id="c-salir" class="boton claro">Cerrar sesión</button>
+    <button type="button" id="c-borrar" class="boton claro">Borrar mi cuenta</button>
+  </form>
+  <p id="c-estado" role="status"></p>
+  <p class="credito">Guardamos un identificador de tu cuenta de Google, tu apodo, tu progreso y tus tiempos. No guardamos tu correo, tu nombre ni tu foto. <a href="./privacidad.html" target="_blank" rel="noopener">Privacidad</a></p>
+  <button id="c-cerrar" class="boton claro">Volver</button>
+</dialog>
+<dialog id="ranking" aria-labelledby="r-titulo">
+  <h2 class="pop" id="r-titulo"></h2>
+  <ol id="r-lista"></ol>
+  <p id="r-estado" role="status"></p>
+  <button id="r-cerrar" class="boton">Volver</button>
+</dialog>
 <dialog id="pausado">
   <h2 class="pop">Pausa</h2>
+  <p id="p-vivo" hidden>La carrera sigue corriendo mientras miras esto.</p>
   <p>← → doblar, ↑ agacharse, ↓ o espacio frenar, R volver a la calle.</p>
   <button id="seguir" class="boton">Seguir</button>
   <button id="musica" class="boton claro">Música: sí</button>
