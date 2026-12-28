@@ -46,7 +46,8 @@ export function crearMundo({ escenario: e, altura, renderer, calidad = 1, sol: s
   const sol = new THREE.DirectionalLight(A.calido, 6.4); sol.castShadow = true; const S = 11; Object.assign(sol.shadow.camera, { left: -S, right: S, top: S, bottom: -S, near: 1, far: 70 }); sol.shadow.mapSize.setScalar(calidad >= 1 ? 4096 : 2048); sol.shadow.normalBias = 0.02; sol.shadow.bias = -0.0002; sol.shadow.radius = 2.5; const relleno = new THREE.HemisphereLight('#fff0dc', A.arena ? '#c9a874' : '#6d6a3a', 0.95); scene.add(sol, sol.target, relleno);
   const niebla = { color: C(A.niebla[0]), densidad: A.niebla[1] * 0.75, sol: C(A.calido) }; let entorno = null;
   /** Luz según la hora (0..24). Sin hora queda la luz elegida para el escenario. */
-  function ponerHora(h) {
+  let hReflejo = null;
+  function ponerHora(h, cadaReflejo = 0) {
     let dia = 1, dorado = 0;
     if (h !== undefined) {
       const el = 58 * Math.sin((Math.PI * (h - 6)) / 13.5), az = 95 + (h - 6) * 13; dia = suave(-3, 9, el); dorado = 1 - suave(6, 26, el);
@@ -55,7 +56,9 @@ export function crearMundo({ escenario: e, altura, renderer, calidad = 1, sol: s
     const noche = 1 - dia; uNoche.value = noche; boveda.visible = noche > 0.01; sol.color.set(A.calido).lerp(C('#ffb877'), dorado * dia * 0.7).lerp(C('#8fb0e6'), dia > 0.02 ? 0 : 1); sol.intensity = dia > 0.02 ? 6.4 * dia * (1 - 0.25 * dorado) : 5.2;
     relleno.color.set('#fff0dc').lerp(C('#7f9bd6'), noche); relleno.groundColor.set(A.arena ? '#c9a874' : '#6d6a3a').lerp(C('#3a4a6e'), noche); relleno.intensity = 0.95 + 1.5 * noche; tinte.value.set(1, 1, 1).lerp(new THREE.Vector3(0.5, 0.52, 0.74), noche); niebla.color.set(A.niebla[0]).lerp(C('#e9c39a'), dorado * dia * 0.35).lerp(C('#1b2c4a'), noche); niebla.sol.copy(sol.color).multiplyScalar(dia > 0.02 ? dia : 0.12);
     pisoAmb.material.color.set(A.arena ? A.suelo : A.pasto[1]).multiplyScalar(0.35 * dia + 0.02); aguas.forEach((w) => w.material.uniforms.sunColor.value.copy(sol.color).multiplyScalar(0.1 * sol.intensity));
-    scene.remove(cielo); tmp.add(cielo); const nuevo = pm.fromScene(tmp, 0, 0.1, 1000); tmp.remove(cielo); scene.add(cielo); entorno?.dispose(); entorno = nuevo; scene.environment = nuevo.texture; scene.environmentIntensity = 0.42 + 1.4 * noche;
+    scene.environmentIntensity = 0.42 + 1.4 * noche;
+    if (hReflejo !== null && Math.abs(h - hReflejo) < cadaReflejo) return; hReflejo = h ?? 0; // rehacer los reflejos del cielo cuesta un tirón en un teléfono: solo cuando la luz cambió de verdad
+    scene.remove(cielo); tmp.add(cielo); const nuevo = pm.fromScene(tmp, 0, 0.1, 1000); tmp.remove(cielo); scene.add(cielo); entorno?.dispose(); entorno = nuevo; scene.environment = nuevo.texture;
   }
 
   // ---------- terreno
@@ -168,7 +171,12 @@ export function crearMundo({ escenario: e, altura, renderer, calidad = 1, sol: s
   const previa = new THREE.Vector3(), eje = new THREE.Vector3(), q = new THREE.Quaternion();
   ponerHora(hora);
   return {
-    scene, sol, cielo, dirSol, ponerHora, aspecto: A, alt, pelota, mariposa, niebla,
+    scene, sol, cielo, dirSol, ponerHora, noche: () => uNoche.value,
+    /** El reflejo del agua dibuja el mundo otra vez: se hace sin pasto ni pelo y uno de cada `cada` cuadros. */
+    reflejos(cada) { aguas.forEach((w) => { const pintar = (w.userData.pintar ??= w.onBeforeRender); let n = 0; w.onBeforeRender = (...a) => { if (n++ % cada) return; const quitar = []; scene.traverse((o) => { if (o.visible && ((o.isSkinnedMesh && o.renderOrder > 0) || o.geometry?.attributes.aRaiz)) { o.visible = false; quitar.push(o); } }); pintar.apply(w, a); for (const o of quitar) o.visible = true; }; }); },
+    /** Parte del pasto que se dibuja, de 0 a 1. */
+    pasto(parte) { scene.traverse((o) => { const g = o.geometry; if (g?.isInstancedBufferGeometry && g.attributes.aRaiz) g.instanceCount = Math.round(g.attributes.aRaiz.count * parte); }); },
+    aspecto: A, alt, pelota, mariposa, niebla,
     /** @param c cuadro de la simulación  @param f punto que interesa  @param bocas id -> Object3D de la boca */
     actualizar(t, c, f, bocas = {}) {
       viento.uT.value = t; cu.time.value = t; foco.value.copy(f); aguas.forEach((w) => { w.material.uniforms.time.value = t * 0.35; });

@@ -87,6 +87,16 @@ const caraDe = (m) => {
     const o = otra(m);
     return o && m.alPiso({ x: o.x + Math.sin(o.mov.rumbo) * 0.35, z: o.z + Math.cos(o.mov.rumbo) * 0.35 }, 0.42);
 };
+/** Sitios de una misma cama, respecto a su centro: el del medio y uno a cada lado. */
+export const SITIOS_CAMA = [[0, 0], [0.62, 0], [-0.62, 0], [0, 0.62], [0, -0.62]];
+/** El sitio libre de la cama que le queda más cerca. Con la cama vacía, siempre el centro. */
+const sitioEnCama = (m, cama) => {
+    const otras = m.companeras().filter((o) => o !== m && o.distancia(cama) < 1.1);
+    if (!otras.length)
+        return cama;
+    const libres = SITIOS_CAMA.map(([x, z]) => ({ ...cama, x: cama.x + x, z: cama.z + z })).filter((s) => otras.every((o) => o.distancia(s) > 0.5));
+    return libres.sort((a, b) => m.distancia(a) - m.distancia(b))[0] ?? cama;
+};
 /** Una ronda con la pelota: correr, tomarla, llevarla y soltarla rodando. */
 function ronda(ultima) {
     const pelota = (m) => {
@@ -121,7 +131,7 @@ export function crearArboles() {
     return {
         dormir: sec(una((m) => {
             const cama = m.masCercano('cama');
-            m.destino = cama && m.distancia(cama) < 12 ? cama : null;
+            m.destino = cama && m.distancia(cama) < 12 ? sitioEnCama(m, cama) : null;
         }), new Hoja({
             paso: (m, _dt, t) => {
                 if (!m.destino || m.distancia(m.destino) < 0.35 || t > 14)

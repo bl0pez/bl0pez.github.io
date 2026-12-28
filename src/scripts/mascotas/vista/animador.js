@@ -270,6 +270,17 @@ export class Animador {
   }
 }
 
+const giroMedio = (a, b, u, o) => { const s = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -u : u, v = 1 - u; let l = 0; for (let i = 0; i < 4; i++) l += (o[i] = a[i] * v + b[i] * s) ** 2; l = 1 / Math.sqrt(l || 1); for (let i = 0; i < 4; i++) o[i] *= l; return o; };
+const listaMedia = (a, b, u, o) => { for (let i = 0; i < b.length; i++) o[i] = a[i] + (b[i] - a[i]) * u; return o; };
+/** Pose a mitad de camino entre dos pasos (u: 0..1). La pantalla casi nunca dibuja justo en un paso de la simulación: sin esto, la mascota tiembla. Reutiliza `o`. */
+export function mezclarPose(a, b, u, o = { huesos: {}, raices: {}, pelvis: [], ojo: [] }) {
+  for (const k in b.huesos) o.huesos[k] = giroMedio(a.huesos[k], b.huesos[k], u, o.huesos[k] ?? []);
+  for (const k in b.raices) o.raices[k] = listaMedia(a.raices[k], b.raices[k], u, o.raices[k] ?? []);
+  listaMedia(a.pelvis, b.pelvis, u, o.pelvis); listaMedia(a.ojo, b.ojo, u, o.ojo);
+  for (const k of ['parpado', 'lengua', 'lame', 'respira']) o[k] = mez(a[k], b[k], u);
+  return o;
+}
+
 /** Pone una pose ya calculada en el modelo. Sirve en cualquier orden: así el video puede pedir un cuadro suelto. */
 export function aplicarPose(perro, pose) {
   const { huesos: h, talla: T } = perro;

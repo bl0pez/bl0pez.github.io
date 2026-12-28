@@ -68,10 +68,12 @@ astronautas siguen siendo instancias por código (para que escalen a cientos).
 
 ## Mascotas virtuales (`/mascotas`)
 
-El mundo 3D donde vive Milo. Solo se ven el mundo, la mascota y su nombre. Quién vive ahí está en `src/data/mascotas.json`.
+El mundo 3D donde vive Milo: la mascota con su nombre encima, buscador, sonido ambiente y cámara libre. Quién vive ahí está en `src/data/mascotas.json`.
 
 - Las mascotas nuevas llegan por los comentarios de las redes y se suman con `agregar.mjs` del repo `blopez-api` (guía: `docs/mascotas.md` de ese repo).
 - `src/scripts/mascotas/nucleo` y `vista` son una copia de `blopez-api`: no se editan aquí.
+- El sonido se hace en el navegador, sin archivos. Empieza con el primer toque (antes, el navegador no lo permite) y recuerda si lo apagaste.
+- Cámara libre: palanca y arrastrar en el teléfono; W A S D o flechas y arrastrar en la PC. Esc vuelve con la mascota.
 - Para revisar de día o de noche: `/mascotas/?hora=10`, `/mascotas/?hora=23`.
 
 ## Desarrollo
