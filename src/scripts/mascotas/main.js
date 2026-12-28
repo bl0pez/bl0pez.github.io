@@ -11,7 +11,16 @@ function alDia(m, ahora) {
   const e = crearEstado({ id: m.id, nombre: m.nombre, especie: m.especie, escenario: m.lugar, ahora: Date.parse(m.nacimiento), semilla: m.semilla, personalidad: m.personalidad });
   const vecinas = mascotas.filter((o) => o.id !== m.id && o.lugar === m.lugar).map((o) => ({ id: o.id, nombre: o.nombre, personalidad: crearEstado({ ...o, escenario: o.lugar, ahora }).personalidad }));
   for (let t = e.hasta; t < ahora; ) { t = Math.min(t + 6 * DIA, ahora); avanzar(e, t, { huso, vecinas }); } // de a 6 días: un salto mayor resume en vez de contar
-  return { apariencia: m.apariencia, estado: e };
+  return { apariencia: m.apariencia, estado: e, numero: mascotas.indexOf(m) };
+}
+
+/** Un nombre no estorba al gesto: el dedo pasa al mundo, que gira o acerca. Si no se movió y no hubo otro dedo, era un toque y elige a la mascota. */
+function toque(v, elegir) {
+  let quieto = true; const fin = new AbortController(), en = (tipo, f) => addEventListener(tipo, f, { capture: true, signal: fin.signal });
+  document.querySelector('#lienzo canvas')?.dispatchEvent(new PointerEvent('pointerdown', v));
+  en('pointerdown', () => (quieto = false)); en('pointercancel', (u) => { if (u.pointerId === v.pointerId) fin.abort(); });
+  en('pointermove', (u) => { if (u.pointerId === v.pointerId && Math.hypot(u.clientX - v.clientX, u.clientY - v.clientY) > 8) quieto = false; });
+  en('pointerup', (u) => { if (u.pointerId !== v.pointerId) return; fin.abort(); if (quieto) elegir(); });
 }
 
 /** Nombre de cada mascota flotando sobre ella. Solo cambia `transform`, para no costar fluidez. */
@@ -23,7 +32,7 @@ function crearNombres(caja, alElegir) {
       const W = innerWidth, H = innerHeight;
       for (const n of lista) {
         let b = hechos.get(n.id);
-        if (!b) { b = document.createElement('button'); b.type = 'button'; b.textContent = n.nombre; b.setAttribute('aria-label', `Seguir a ${n.nombre}`); b.onclick = () => alElegir(n.id); caja.append(b); hechos.set(n.id, b); }
+        if (!b) { b = document.createElement('button'); b.type = 'button'; b.textContent = n.nombre; b.setAttribute('aria-label', `Seguir a ${n.nombre}`); b.onclick = (v) => { if (v.detail === 0) alElegir(n.id); }; b.onpointerdown = (v) => { v.preventDefault(); toque(v, () => alElegir(n.id)); }; caja.append(b); hechos.set(n.id, b); }
         if (b.hidden === n.visible) b.hidden = !n.visible;
         if (n.visible) b.style.transform = `translate3d(${lim(n.x, 44, W - 44).toFixed(2)}px, ${lim(n.y, 108, H - 84).toFixed(2)}px, 0) translate(-50%, -100%) scale(${lim(1.12 - n.dist * 0.045, 0.78, 1).toFixed(3)})`;
       }

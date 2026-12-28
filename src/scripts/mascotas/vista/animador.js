@@ -14,10 +14,10 @@ const azar = (n) => frac(Math.sin(n * 127.1 + 11.7) * 43758.5453);
 // d/t: patas delanteras y traseras [y, z, apertura, giro del pie]; cola: elevación; par: párpado.
 const P = {
   de_pie: { py: 0, pz: 0, pel: 0, lom: 0, pec: 0, cue: 0.98, cab: 0.06, d: [0, 0, 0, 0], t: [0, 0, 0, 0], cola: 0, par: 0, rol: 0, cur: 0 },
-  sentado: { py: -0.585, pz: 0.09, pel: -0.98, lom: 0.2, pec: 0.24, cue: 1.12, cab: 0.04, d: [0, 0.01, -0.01, 0], t: [0, 0.27, 0.05, -1.1], cola: -0.12, par: 0.04, rol: 0, cur: 0 },
-  echado: { py: -0.61, pz: 0.02, pel: -0.14, lom: -0.05, pec: 0.03, cue: 0.95, cab: 0.08, d: [0, 0.4, -0.015, -1.12], t: [0, 0.255, 0.085, -1.14], cola: -1.1, par: 0.12, rol: 0, cur: 0.08 },
-  dormido: { py: -0.625, pz: 0.02, pel: -0.08, lom: 0.03, pec: 0.1, cue: -0.42, cab: 0.16, d: [0, 0.38, 0.0, -1.12], t: [0, 0.255, 0.09, -1.14], cola: -1.12, par: 1, rol: 0.14, cur: 0.3 },
-  cabeza_abajo: { py: -0.03, pz: -0.04, pel: 0.2, lom: 0.15, pec: 0.2, cue: -0.72, cab: 0.92, d: [0, 0.05, 0.05, 0], t: [0, 0, 0.01, 0], cola: -0.15, par: 0.12, rol: 0, cur: 0 },
+  sentado: { py: -0.63, pz: 0.09, pel: -0.94, lom: 0.14, pec: 0.22, cue: 1.12, cab: 0.04, d: [0, 0.03, -0.01, 0], t: [0, 0.27, 0.06, -1.1], cola: -0.12, par: 0.04, rol: 0, cur: 0 },
+  echado: { py: -0.655, pz: 0.02, pel: -0.25, lom: -0.02, pec: 0.07, cue: 0.95, cab: 0.08, d: [0, 0.4, -0.015, -1.12], t: [0, 0.255, 0.085, -1.14], cola: -1.1, par: 0.12, rol: 0, cur: 0.08 },
+  dormido: { py: -0.66, pz: 0.02, pel: -0.21, lom: 0.02, pec: 0.1, cue: -0.42, cab: 0.12, d: [0, 0.38, 0.0, -1.12], t: [0, 0.255, 0.09, -1.14], cola: -1.12, par: 1, rol: 0.14, cur: 0.3 },
+  cabeza_abajo: { py: -0.02, pz: -0.04, pel: 0.17, lom: 0.14, pec: 0.16, cue: -0.72, cab: 0.92, d: [0, 0.05, 0.05, 0], t: [0, 0, 0.01, 0], cola: -0.15, par: 0.12, rol: 0, cur: 0 },
   reverencia: { py: 0.0, pz: -0.05, pel: 0.42, lom: 0.2, pec: -0.02, cue: 0.55, cab: -0.05, d: [0, 0.27, 0.03, -0.75], t: [0, -0.02, 0.03, 0], cola: 0.35, par: 0, rol: 0, cur: 0 },
   cavando: { py: -0.05, pz: -0.05, pel: 0.27, lom: 0.17, pec: 0.16, cue: -0.5, cab: 0.8, d: [0, 0.06, 0.02, 0], t: [0, -0.02, 0.05, 0], cola: 0.2, par: 0.05, rol: 0, cur: 0 },
   estirando: { py: 0.0, pz: -0.09, pel: 0.46, lom: 0.24, pec: -0.12, cue: 0.75, cab: -0.32, d: [0, 0.33, 0.01, -0.85], t: [0, -0.06, 0.02, 0], cola: 0.1, par: 0.5, rol: 0, cur: 0 },
@@ -78,7 +78,7 @@ export class Animador {
     const T = this.T, v = this.vel.v, anda = f.vel > 0.06 || Math.abs(f.giro) > 0.5;
     const trote = suave((v - 1.0) / 0.5), galope = suave((v - 2.3) / 0.8);
     const veloz = Math.max(v, Math.abs(f.giro) * 0.24, 0.3);
-    this.frec = (1.1 + 0.62 * Math.pow(veloz, 0.9)) * Math.sqrt(0.4 / T);
+    this.frec = (1.14 + 0.74 * Math.pow(veloz, 0.9)) * Math.sqrt(0.4 / T);
     const beta = mez(mez(0.64, 0.42, trote), 0.27, galope);
     if (anda && !this.andaba) this.fase = Math.floor(this.fase) + (azar(this.t) < 0.5 ? 0.1 : 0.6); // arranca con una pata lista para salir
     this.andaba = anda;
@@ -98,7 +98,7 @@ export class Animador {
         w.a = this.casaDe(p, f, meta, falta);
         const u = Math.min(w.u, 1), e = suave(u) * 0.75 + u * 0.25, dist = w.de.distanceTo(w.a);
         p.pos.lerpVectors(w.de, w.a, e);
-        const alto = Math.min(0.03 * T + dist * 0.2, (p.del ? 0.2 : 0.14) * T * (1 + 0.35 * galope));
+        const alto = Math.min(0.03 * T + dist * 0.2, (p.del ? 0.17 : 0.1) * T * (1 + 0.3 * galope));
         p.pos.y = Math.max(p.pos.y, this.suelo(p.pos.x, p.pos.z) + p.casa.y) + alto * Math.sin(Math.PI * Math.pow(u, 0.8));
         p.roll = (p.del ? 1.25 : 0.8) * Math.sin(Math.PI * Math.pow(u, 0.75)) * lim01(dist / (0.35 * T)) + o[3] * u;
         p.apoyo = false;
@@ -138,25 +138,29 @@ export class Animador {
     // Vaivén de la marcha
     const paso = w * (1 - tr) * (1 - g);
     const rebote = (paso * 0.008 * Math.cos(ph * 2) + tr * (1 - g) * 0.022 * Math.cos(ph * 2 + 0.6) + g * 0.05 * Math.sin(ph - 0.4)) * T;
-    const flex = g * 0.2 * Math.cos(ph + 0.35), cabeceo = g * 0.07 * Math.sin(ph) + paso * 0.012 * Math.sin(ph * 2);
+    const flex = g * 0.17 * Math.cos(ph + 0.35), cabeceo = g * 0.07 * Math.sin(ph) + paso * 0.012 * Math.sin(ph * 2);
     const balanceo = paso * 0.03 * Math.sin(ph) + tr * 0.012 * Math.sin(ph), respira = Math.sin(t * TAU * (f.gesto === 'jadear' ? 2.6 : f.postura === 'dormido' ? 0.24 : 0.42));
+    // La cadera acompaña a la pata trasera que avanza y los hombros a la delantera: la espalda ondula al caminar
+    const vira = paso * 0.075 + tr * (1 - g) * 0.035, yPel = -vira * Math.cos(ph), yPec = -vira * 0.7 * Math.cos(ph + TAU * mez(0.25, 0.5, lim01(tr))), yMed = (yPel + yPec) / 2;
+    // Quieto tampoco es una estatua: pasa el peso de un lado al otro, sin mover los pies
+    const quieto = (1 - w) * lim01(1 + m.py * 4) * (1 - this.sacude), peso = quieto * (Math.sin(t * 0.61 + this.semilla) * 0.6 + Math.sin(t * 0.27 + this.semilla * 3) * 0.4);
     // Sacudida: la onda empieza en la cabeza y llega a la cola
     this.sacude = f.postura === 'sacudiendo' || f.hacia === 'sacudiendo' ? Math.min(1, this.sacude + dt * 5) : Math.max(0, this.sacude - dt * 4);
     const sac = (lag) => this.sacude * Math.sin(t * TAU * 4.6 - lag);
     const giroC = this.curva.a(lim(f.giro * 0.14 * lim01(0.25 + v), -0.32, 0.32) + m.cur, dt);
-    const baja = (miedo * 0.05 + g * 0.05 + tr * 0.025) * T;
+    const baja = (miedo * 0.05 + g * 0.025 + tr * 0.015 + (R.pelvis.y / T - 0.86) * lim01(-m.py / 0.6)) * T; // echado o sentado, el tronco queda a la misma altura con patas largas o cortas
 
     const G = {}, W = {}, L = {}; // giros globales, posiciones globales, giros locales
     const rum = qe(0, f.rumbo, 0);
-    const pel = V().set(0, 0, 0.0).add(V().set(balanceo * 0.35 * T, 0, R.pelvis.z + m.pz * T).applyQuaternion(rum));
+    const pel = V().set(0, 0, 0.0).add(V().set((balanceo * 0.35 + peso * 0.022) * T, 0, R.pelvis.z + m.pz * T).applyQuaternion(rum));
     W.pelvis = V().set(f.x + pel.x, st + R.pelvis.y + m.py * T + rebote - baja, f.z + pel.z);
-    G.pelvis = rum.clone().multiply(qe(m.pel + pend - flex + cabeceo * 0.5, -giroC * 0.5, m.rol + balanceo + sac(1.4) * 0.22));
+    G.pelvis = rum.clone().multiply(qe(m.pel + pend - flex + cabeceo * 0.5, -giroC * 0.5 + yPel, m.rol + balanceo - peso * 0.028 + sac(1.4) * 0.22));
     const hijo = (n, q) => { const p = perro.padres[n]; L[n] = q; G[n] = G[p].clone().multiply(q); W[n] = W[p].clone().add(this.dir(p, n).applyQuaternion(G[p])); };
-    hijo('lomo', qe(m.lom + flex * 0.9, giroC * 0.55, -m.rol * 0.5 - balanceo));
-    hijo('pecho', qe(m.pec + flex * 0.6 + respira * 0.006, giroC * 0.6, -m.rol * 0.4 - balanceo * 0.6 + sac(0.7) * 0.2));
+    hijo('lomo', qe(m.lom + flex * 0.9, giroC * 0.55 + yMed - yPel, -m.rol * 0.5 - balanceo + peso * 0.018));
+    hijo('pecho', qe(m.pec + flex * 0.6 + respira * 0.006, giroC * 0.6 + yPec - yMed, -m.rol * 0.4 - balanceo * 0.6 + sac(0.7) * 0.2));
 
     // Mirada: el cuello y la cabeza se reparten el giro y los ojos ponen el resto
-    const adelante = V().copy(Z).applyQuaternion(G.pecho), rumPecho = Math.atan2(adelante.x, adelante.z);
+    const adelante = V().copy(Z).applyQuaternion(G.pecho), rumPecho = Math.atan2(adelante.x, adelante.z) - yPec; // la cabeza no copia el vaivén de los hombros
     let qy = 0, qp = 0, hay = 0;
     const cab0 = W.pecho.clone().add(V().set(0, 0.36 * T, 0.36 * T).applyQuaternion(rum));
     if (f.mira && f.postura !== 'dormido') {
@@ -169,17 +173,20 @@ export class Animador {
     const oler = f.gesto === 'olfatear' ? 1 : 0, com = f.gesto === 'comer' ? 1 : 0, beb = f.gesto === 'beber' ? 1 : 0;
     let elev = m.cue + pend * -0.3 - pt * 0.3 - g * 0.42 - tr * 0.12 - miedo * 0.35 + alerta * 0.1 + paso * 0.035 * Math.sin(ph * 2 + 0.8);
     let cabP = m.cab + pt + g * 0.05 + oler * 0.05 * Math.sin(t * 7) + com * 0.07 * Math.sin(t * 13);
-    W.cuello = W.pecho.clone().add(this.dir('pecho', 'cuello').applyQuaternion(G.pecho));
+    W.cerviz = W.pecho.clone().add(this.dir('pecho', 'cerviz').applyQuaternion(G.pecho));
+    W.cuello = W.cerviz.clone().add(this.dir('cerviz', 'cuello').applyQuaternion(this.cerviz ? G.pecho.clone().multiply(this.cerviz) : G.pecho));
     if (bajo > 0.3) { // baja la nariz justo hasta el suelo (o el plato, o el agua)
-      const nz = 0.4 * T * perro.ficha.hocico ** 0.4, lc = this.dir('cuello', 'cabeza').length(), sx = Math.sin(rumPecho), sz = Math.cos(rumPecho);
+      const nz = 0.37 * T * perro.ficha.cabeza * perro.ficha.hocico ** 0.4, lc = this.dir('cuello', 'cabeza').length(), sx = Math.sin(rumPecho), sz = Math.cos(rumPecho);
       const piso = Math.max(this.suelo(W.cuello.x + sx * 0.5 * T, W.cuello.z + sz * 0.5 * T), beb ? -0.075 : -9) + (com ? 0.1 : beb ? 0.05 : 0.06 + 0.03 * Math.sin(t * 2.3)) * T;
       const y = piso + Math.sin(cabP) * nz + 0.05 * T, el = Math.asin(lim((y - W.cuello.y) / lc, -0.75, 0.95));
       elev = mez(elev, el, suave((bajo - 0.3) / 0.6));
     }
     const nd = this.dir('cuello', 'cabeza'), yc = rumPecho + yw * 0.5, dn = V().set(Math.sin(yc) * Math.cos(elev), Math.sin(elev), Math.cos(yc) * Math.cos(elev));
     G.cuello = girar(nd, X, dn, V().set(Math.cos(yc), 0, -Math.sin(yc))).multiply(qe(0, 0, sac(0.35) * 0.3));
-    // Parte del cuello la pone el pecho: reparte el doblez para que la piel no se arrugue
-    L.cuello = G.pecho.clone().invert().multiply(G.cuello);
+    // El doblez se reparte entre los dos tramos del cuello para que la piel no se arrugue
+    G.cerviz = G.pecho.clone().slerp(G.cuello, 0.5); L.cerviz = this.cerviz = G.pecho.clone().invert().multiply(G.cerviz);
+    W.cuello = W.cerviz.clone().add(this.dir('cerviz', 'cuello').applyQuaternion(G.cerviz));
+    L.cuello = G.cerviz.clone().invert().multiply(G.cuello);
     W.cabeza = W.cuello.clone().add(nd.applyQuaternion(G.cuello));
     const ladeo = f.alerta > 0.45 && hay && f.vel < 0.1 ? Math.sin(Math.floor(t * 0.45 + this.semilla) * 2.4) * 0.22 : 0;
     this.nariz.a(ladeo, dt, 6);
@@ -190,7 +197,7 @@ export class Animador {
     const jad = f.gesto === 'jadear' ? 1 : 0;
     let abre = jad * (0.3 + 0.035 * Math.sin(t * TAU * 2.6)) + com * (0.13 + 0.12 * Math.sin(t * TAU * 2.4)) + beb * (0.14 + 0.05 * Math.sin(t * TAU * 3)) + (f.pelota ? 0.42 : 0) + g * 0.16 + (f.postura === 'estirando' ? 0.5 * f.avance : 0);
     abre = this.boca.a(Math.max(0, abre), dt);
-    L.mandibula = qe(abre - 0.055, 0, 0); // cerrada, apoya contra el labio G.mandibula = G.cabeza.clone().multiply(L.mandibula);
+    L.mandibula = qe(abre - 0.055, 0, 0); // cerrada, apoya contra el labio
     const len = this.lengua.a(f.pelota ? 0 : jad * 0.85 + beb * 0.9 + g * 0.35, dt), lame = beb * (0.5 + 0.5 * Math.sin(t * TAU * 3));
 
     // Orejas: cuelgan hacia el suelo real y las empuja la aceleración de la cabeza
@@ -201,9 +208,11 @@ export class Animador {
       const o = this.orejas[i], l = s > 0 ? 'I' : 'D';
       const mx = (erg ? 0 : lim(pitG * 0.85, -1.1, 0.7)) - miedo * 0.5 + v * -0.05, mz = s * (erg ? miedo * 0.5 : 0.06 + 0.06 * v - 0.05 * alerta) + sac(0.3) * 0.9;
       const K = erg ? 420 : 170, C = erg ? 22 : 11;
-      const ax = -K * (o.x - mx) - C * o.vx - ace.z * 2.2 - ace.y * 0.4, az = -K * (o.z - mz) - C * o.vz - s * ace.y * 2.4 + ace.x * 1.6;
+      let abierta = 0;
+      if (!erg) { const q = W.cabeza.clone().add(this.dir('cabeza', 'oreja1' + l).multiplyScalar(perro.ficha.cabeza).applyQuaternion(G.cabeza)), largo = (0.09 + 0.206) * perro.ficha.largoOrejas * perro.ficha.cabeza * T, h = q.y - this.suelo(q.x, q.z) - 0.02 * T; if (h < largo) abierta = Math.acos(lim(h / largo, 0.05, 1)) * 0.8; }
+      const ax = -K * (o.x - mx) - C * o.vx - ace.z * 2.2 - ace.y * 0.4, az = -K * (o.z - mz) - C * o.vz - s * ace.y * 2.4 + ace.x * 1.6, piso = s * o.z < abierta ? s * abierta : o.z;
       o.vx += ax * dt; o.vz += az * dt; o.x = lim(o.x + o.vx * dt, -1.2, 1.2); o.z = lim(o.z + o.vz * dt, s > 0 ? -0.12 : -1.1, s > 0 ? 1.1 : 0.12);
-      L['oreja1' + l] = qe(o.x * 0.6, -s * alerta * 0.18, o.z * 0.6); L['oreja2' + l] = qe(o.x * 0.55, 0, o.z * 0.75);
+      L['oreja1' + l] = qe(o.x * 0.6, -s * alerta * 0.18, piso * 0.6); L['oreja2' + l] = qe(o.x * 0.55, 0, piso * 0.75);
       for (const k of ['oreja1', 'oreja2']) G[k + l] = G[perro.padres[k + l]].clone().multiply(L[k + l]);
     });
 
@@ -222,7 +231,7 @@ export class Animador {
       const tronco = perro.padres[p.raiz], cuerpo = G[tronco];
       const raiz = W[tronco].clone().add(this.dir(tronco, p.raiz).applyQuaternion(cuerpo));
       const atras = V().set(Math.sin(f.rumbo), 0, Math.cos(f.rumbo)).dot(V().copy(p.pos).sub(raiz)) - (p.casa.z - R[p.raiz].z);
-      if (p.del) { const av = lim(atras * 0.22, -0.05 * T, 0.05 * T); raiz.add(V().set(0, 0, av).applyQuaternion(rum)); } // la escápula acompaña
+      if (p.del) { const av = lim(atras * 0.3, -0.075 * T, 0.075 * T); raiz.add(V().set(0, 0, av).applyQuaternion(rum)); } // la escápula acompaña
       let roll = p.rollS + p.talon.a(p.apoyo ? lim01((-atras / T - 0.06) * 2.4) * (p.del ? 0.5 : 0.9) * w : 0, dt);
       lado.copy(X).applyQuaternion(rum);
       const max = (p.l1 + p.l2) * 0.985, min = Math.abs(p.l1 - p.l2) + 0.02 * T;
@@ -287,8 +296,7 @@ export function aplicarPose(perro, pose) {
   for (const k in pose.huesos) h[k].quaternion.fromArray(pose.huesos[k]);
   h.pelvis.position.fromArray(pose.pelvis);
   for (const k in pose.raices) h[k].position.fromArray(pose.raices[k]);
-  for (const [s, i] of perro.parpados) { s.rotation.x = mez(-0.82, 0.16, pose.parpado); i.rotation.x = mez(0.8, 0.12, pose.parpado); }
-  { const { material, borde, pelaje } = perro.parpado, c = Math.min(1, Math.max(0, pose.parpado * 2.2 - 1.1)); material.color.lerpColors(borde, pelaje, c); } // abierto se ve el borde oscuro; cerrado, el pelo
+  for (const [s, i] of perro.parpados) { const g = perro.ficha.ojosGrandes * 0.32; s.rotation.x = mez(-0.6 - g, 0.14, pose.parpado); i.rotation.x = mez(0.5 + g, -0.1, pose.parpado); }
   perro.ojos.forEach((o) => o.rotation.set(pose.ojo[1], pose.ojo[0], 0));
   const L = pose.lengua;
   perro.lengua.position.z = perro.lengua.userData.z0 ??= perro.lengua.position.z;

@@ -13,8 +13,8 @@ import { Sonido } from './sonido.js';
 import * as N from '../nucleo/index.js';
 
 const NIVELES = {
-  alta: { calidad: 0.5, capas: 13, paso: 0.016, dpr: 1.25, cine: true, mascotas: 3 },
-  ligera: { calidad: 0.28, capas: 8, paso: 0.018, dpr: 1.5, cine: false, mascotas: 2 },
+  alta: { calidad: 0.5, capas: 13, paso: 0.0175, dpr: 1.25, cine: true, mascotas: 3 },
+  ligera: { calidad: 0.28, capas: 8, paso: 0.0205, dpr: 1.5, cine: false, mascotas: 2 },
 };
 const COLLARES = ['#c8372d', '#2f6fb5', '#6a3f9c', '#e0a52e'];
 const VISTAS = [{ dist: 2.6, alza: 0.16 }, { dist: 1.25, alza: 0.1, cara: true }, { dist: 5.5, alza: 0.42 }];
@@ -29,7 +29,7 @@ export const nivelSugerido = () => (matchMedia('(pointer: coarse)').matches || i
 export const cuantasCaben = (nivel) => NIVELES[nivel].mascotas;
 
 /**
- * @param animales [{ apariencia, estado }]: la primera es la protagonista.
+ * @param animales [{ apariencia, estado, numero }]: la primera es la protagonista. `numero` le fija el color del collar.
  * @param alivio cuántos pasos de alivio trae de entrada (lo que devolvió `alivio()` en otra vista).
  * @param alDibujar recibe en cada cuadro dónde va el nombre de cada mascota: [{ id, nombre, x, y, visible, dist }].
  * @param margen () => ({ derecha, abajo }): píxeles tapados por la interfaz, para centrar a la mascota en lo que queda libre.
@@ -67,7 +67,7 @@ export async function crearVista({ lienzo, animales, nivel = nivelSugerido(), ho
     if (!cfg.cine) mundo.scene.fog = new THREE.FogExp2(mundo.niebla.color, mundo.niebla.densidad * 0.8);
     for (const [i, m] of sim.mascotas.entries()) {
       alAvanzar(i ? `Llega ${m.nombre}` : `Despertando a ${m.nombre}`); await respiro(); cortar();
-      const p = crearPerro(animales[i].apariencia, { capas: cfg.capas, paso: cfg.paso, collar: COLLARES[i % 4] });
+      const p = crearPerro(animales[i].apariencia, { capas: cfg.capas, paso: cfg.paso, collar: COLLARES[(animales[i].numero ?? i) % COLLARES.length] });
       mundo.scene.add(p.grupo); vistas[m.id] = { p, an: new Animador(p, suelo, i + 3), pelo: p.grupo.children.filter((o) => o.isSkinnedMesh && o.renderOrder > 0), parte: 0, alto: null };
     }
   } catch (e) { cerrar(); throw e; }

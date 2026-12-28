@@ -46,5 +46,45 @@
         "pecas": 0.6
       }
     }
+  },
+  {
+    "id": "rambo",
+    "nombre": "Rambo",
+    "especie": "perro",
+    "lugar": "parque",
+    "nacimiento": "2026-12-28T08:23:02.281Z",
+    "semilla": 963781516,
+    "personalidad": {
+      "temperamento": "tranquilo"
+    },
+    "apariencia": {
+      "talla": 0.23,
+      "cuerpo": 1.04,
+      "patas": 0.96,
+      "hocico": 0.6,
+      "orejas": "erguidas",
+      "largoOrejas": 0.86,
+      "cola": "alta",
+      "pelo": 0.009,
+      "colores": {
+        "base": "#c79060",
+        "manto": "#0d0b0b",
+        "claro": "#efe8df",
+        "orejas": "#110e0d",
+        "ojos": "#2b170d",
+        "nariz": "#151213"
+      },
+      "patron": {
+        "manto": 1,
+        "claro": 0.5,
+        "franja": 0,
+        "pecas": 0,
+        "fuego": 1,
+        "canas": 0.8
+      },
+      "cabeza": 1.24,
+      "abreOrejas": 0.75,
+      "ojosGrandes": 0.8
+    }
   }
 ]
