@@ -3,6 +3,7 @@ import { ACCIONES, evaluar, noche } from './acciones.js';
 import { Hoja, Mientras, SelectorReactivo } from './arbol.js';
 import { Azar } from './azar.js';
 import { crearArboles } from './comportamientos.js';
+import { crearHabitos } from './habitos.js';
 import { anguloCorto, lim01, mezcla, rango01 } from './curvas.js';
 import { alturaSuelo } from './escenarios.js';
 import { aprender, novedad, recordar, visitar } from './memoria.js';
@@ -21,6 +22,7 @@ export class Mascota {
     cuerpo;
     mov;
     azar;
+    habitos;
     gesto = null;
     /** Hacia dónde mira por lo que está haciendo; si es null, mira lo que le interese. */
     foco = null;
@@ -53,6 +55,7 @@ export class Mascota {
         this.companeras = companeras;
         this.avisar = avisar;
         this.azar = new Azar(estado.azar);
+        this.habitos = crearHabitos(estado.id, estado.personalidad, mundo.escenario);
         this.cuerpo = new Cuerpo(estado.actividad?.accion === 'dormir' ? 'dormido' : 'de_pie');
         const libre = mundo.nav.libreCerca(estado.posicion, estado.posicion) ?? estado.posicion;
         this.mov = new Movimiento(libre.x, libre.z, estado.posicion.rumbo);
@@ -196,7 +199,7 @@ export class Mascota {
             p: this.p,
             m,
             t,
-            noche: this.reloj.noche?.() ?? noche(t, this.reloj.huso),
+            noche: this.reloj.noche?.(-this.habitos.desfase) ?? noche(t - this.habitos.desfase * 3.6e6, this.reloj.huso),
             cerca,
             novedadZona,
             novedadCerca,
@@ -205,6 +208,7 @@ export class Mascota {
             bicho: b.visible && this.percibe(b) ? rango01(this.distancia(b), 7, 1.5) : 0,
             otras: this.companeras().filter((o) => o !== this && this.percibe(o)).map((o) => this.describir(o)),
             reposo: (a, con) => this.reposo(a, con),
+            gentio: (a) => this.companeras().reduce((n, o) => n + (o !== this && o.accion?.accion === a ? 1 : 0), 0),
         };
     }
     describir(o) {
@@ -298,7 +302,9 @@ export class Mascota {
     terminar(exito) {
         const o = this.accion;
         const lugar = this.destino;
-        this.ultimaVez.set(o.con ? `${o.accion}:${o.con}` : o.accion, this.mundo.t);
+        this.ultimaVez.set(o.accion, this.mundo.t);
+        if (o.con)
+            this.ultimaVez.set(`${o.accion}:${o.con}`, this.mundo.t);
         this.humor.clear();
         for (const k of Object.keys(ACCIONES))
             this.humor.set(k, this.azar.entre(-1, 1));

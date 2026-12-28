@@ -187,20 +187,21 @@ export function crearMundo({ escenario: e, altura, renderer, calidad = 1, sol: s
   const mpv = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...viento, uFoco: foco, uAlto: { value: 1000 }, uNoche, uBichos: { value: A.arena === true ? 0 : 1 } }, vertexShader: 'uniform float uT, uAlto, uNoche, uBichos; uniform vec3 uFoco; varying float vA, vN; void main() { vec3 p = position; float az = fract(position.x * 7.13 + position.z * 3.71), lu = uNoche * uBichos; vN = lu; p += lu * vec3(0.5 * sin(uT * 0.31 + az * 40.0), -0.35 * position.y + 0.2 * sin(uT * 0.47 + az * 17.0), 0.5 * cos(uT * 0.27 + az * 23.0)); p.x += uT * 0.11 + 0.15 * sin(uT * 0.7 + p.z * 3.0); p.y += 0.12 * sin(uT * 0.5 + p.x * 2.0); p.xz += 12.0 * floor((uFoco.xz - p.xz) / 12.0 + 0.5); p.y += uFoco.y + 0.05; vec4 m = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * m; gl_PointSize = clamp(uAlto * mix(0.0055, 0.03, lu) / -m.z, 1.0, 9.0 + 16.0 * lu); vA = mix(0.35 + 0.35 * sin(uT * 1.3 + position.x * 9.0), step(az, 0.3) * 1.5 * pow(max(0.0, sin(uT * (0.7 + az) + az * 60.0)), 5.0), lu) * (1.0 - uNoche * (1.0 - uBichos)); vA *= smoothstep(0.4, 1.4, -m.z); }', fragmentShader: 'varying float vA, vN; void main() { float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(mix(vec3(1.0, 0.86, 0.6) * smoothstep(0.5, 0.0, d), vec3(0.75, 1.0, 0.22) * (pow(smoothstep(0.5, 0.0, d), 2.5) + 3.0 * smoothstep(0.12, 0.02, d)), vN) * vA * 0.5, 1.0); }' });
   const polvo = new THREE.Points(gp, mpv); polvo.frustumCulled = false; scene.add(polvo);
 
-  const previa = new THREE.Vector3(), eje = new THREE.Vector3(), q = new THREE.Quaternion();
+  const previa = new THREE.Vector3(), eje = new THREE.Vector3(), q = new THREE.Quaternion(); let cesped = null;
   ponerHora(hora);
   return {
     scene, sol, cielo, dirSol, ponerHora, noche: () => uNoche.value,
     /** El reflejo del agua dibuja el mundo otra vez: se hace sin pasto ni pelo y uno de cada `cada` cuadros. */
     reflejos(cada) { aguas.forEach((w) => { const pintar = (w.userData.pintar ??= w.onBeforeRender); let n = 0; w.onBeforeRender = (...a) => { if (n++ % cada) return; const quitar = []; scene.traverse((o) => { if (o.visible && ((o.isSkinnedMesh && o.renderOrder > 0) || o.geometry?.attributes.aRaiz)) { o.visible = false; quitar.push(o); } }); pintar.apply(w, a); for (const o of quitar) o.visible = true; }; }); },
     /** Parte del pasto que se dibuja, de 0 a 1. */
-    pasto(parte) { scene.traverse((o) => { const g = o.geometry; if (g?.isInstancedBufferGeometry && g.attributes.aRaiz) g.instanceCount = Math.round(g.attributes.aRaiz.count * parte); }); },
+    pasto(parte) { if (!cesped) { cesped = []; scene.traverse((o) => { const g = o.geometry; if (g?.isInstancedBufferGeometry && g.attributes.aRaiz) cesped.push(g); }); } for (const g of cesped) g.instanceCount = Math.round(g.attributes.aRaiz.count * parte); },
     aspecto: A, alt, pelota, mariposa, niebla,
     /** @param c cuadro de la simulación  @param f punto que interesa  @param bocas id -> Object3D de la boca */
     actualizar(t, c, f, bocas = {}) {
       viento.uT.value = t; cu.time.value = t; foco.value.copy(f); aguas.forEach((w) => { w.material.uniforms.time.value = t * 0.35; });
       const paso = 22 / sol.shadow.mapSize.x * 8, cx = Math.round(f.x / paso) * paso, cz = Math.round(f.z / paso) * paso; sol.target.position.set(cx, 0, cz); sol.position.set(cx, 0, cz).addScaledVector(dirSol, 34);
-      const ids = Object.keys(c.mascotas); mascotas.value.forEach((v, i) => { const m = c.mascotas[ids[i]]; if (m) v.set(m.x, m.z, /echado|dormido/.test(m.postura) ? 0.42 : 0.24, 0); else v.set(999, 999, 0.001, 0); });
+      const ids = Object.keys(c.mascotas), aMano = (k) => (c.mascotas[k].x - f.x) ** 2 + (c.mascotas[k].z - f.z) ** 2, cerca = ids.length > 4 ? [...ids].sort((a, b) => aMano(a) - aMano(b)) : ids; // el pasto se aplasta bajo las cuatro más cercanas
+      mascotas.value.forEach((v, i) => { const m = c.mascotas[cerca[i]]; if (m) v.set(m.x, m.z, /echado|dormido/.test(m.postura) ? 0.42 : 0.24, 0); else v.set(999, 999, 0.001, 0); });
       const quien = ids.find((k) => c.mascotas[k].pelota);
       if (quien && bocas[quien]) { bocas[quien].getWorldPosition(pelota.position); } else {
         pelota.position.set(c.pelota[0], c.pelota[1] - 0.015, c.pelota[2]); eje.subVectors(pelota.position, previa); const d = Math.hypot(eje.x, eje.z); if (d > 1e-5 && d < 0.5) bola.quaternion.premultiply(q.setFromAxisAngle(eje.set(eje.z, 0, -eje.x).normalize(), d / 0.06)); }

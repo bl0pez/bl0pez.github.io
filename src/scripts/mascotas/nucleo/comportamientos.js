@@ -1,5 +1,6 @@
 // Copia de blopez-api (mascotas/herramientas/llevar-a-la-web.mjs). No la edites aquí: se sobrescribe.
 import { Hoja, Secuencia } from './arbol.js';
+import { favorito } from './acciones.js';
 import { anguloCorto } from './curvas.js';
 import { compatibilidad } from './personalidad.js';
 import { novedad, vincular } from './memoria.js';
@@ -28,7 +29,7 @@ const ir = (a, marcha, radio = 0.25, limite = 16) => new Hoja({
         if (!m.cuerpo.puedeAndar)
             return 'sigue';
         const paso = typeof marcha === 'function' ? marcha(m) : marcha;
-        m.mov.ir(p, VELOCIDAD[paso] * (0.85 + 0.3 * m.p.energia), m.mundo);
+        m.mov.ir(p, VELOCIDAD[paso] * (0.85 + 0.3 * m.p.energia) * m.habitos.prisa, m.mundo);
         if (m.mov.fallo)
             return 'fallo';
         if (!m.mov.enMarcha && m.mov.vel < 0.05)
@@ -89,14 +90,74 @@ const caraDe = (m) => {
 };
 /** Sitios de una misma cama, respecto a su centro: el del medio y uno a cada lado. */
 export const SITIOS_CAMA = [[0, 0], [0.62, 0], [-0.62, 0], [0, 0.62], [0, -0.62]];
-/** El sitio libre de la cama que le queda más cerca. Con la cama vacía, siempre el centro. */
-const sitioEnCama = (m, cama) => {
-    const otras = m.companeras().filter((o) => o !== m && o.distancia(cama) < 1.1);
-    if (!otras.length)
-        return cama;
-    const libres = SITIOS_CAMA.map(([x, z]) => ({ ...cama, x: cama.x + x, z: cama.z + z })).filter((s) => otras.every((o) => o.distancia(s) > 0.5));
-    return libres.sort((a, b) => m.distancia(a) - m.distancia(b))[0] ?? cama;
+/** Ocupado: hay alguien ahí o alguien va a echarse ahí. */
+const ocupado = (m, p, aire) => m.companeras().some((o) => o !== m && (o.distancia(p) < aire || ((o.accion?.accion === 'dormir' || o.accion?.accion === 'descansar') && o.destino !== null && Math.hypot(o.destino.x - p.x, o.destino.z - p.z) < aire)));
+/** Un sitio libre en su rincón o a su alrededor. */
+const enSuRincon = (m) => {
+    const { rincon } = m.habitos;
+    for (let k = 0; k < 24; k++) {
+        const d = 0.5 * Math.sqrt(k);
+        const p = m.mundo.nav.libreCerca({ x: rincon.x + Math.sin(k * 2.4) * d, z: rincon.z + Math.cos(k * 2.4) * d }, rincon);
+        if (p && !ocupado(m, p, 0.75))
+            return p;
+    }
+    return { x: m.x, z: m.z };
 };
+/** Dónde se echa a dormir: en la cama común si le gusta la compañía y queda sitio; si no, en su rincón. */
+export const dondeDuerme = (m) => {
+    if (m.habitos.conLasDemas) {
+        const camas = m.mundo.objetos('cama').filter((c) => m.conoce(c) || m.distancia(c) < 12).sort((a, b) => m.distancia(a) - m.distancia(b));
+        for (const c of camas) {
+            const libres = SITIOS_CAMA.map(([x, z]) => ({ x: c.x + x, z: c.z + z })).filter((s) => !ocupado(m, s, 0.5));
+            if (libres.length === SITIOS_CAMA.length)
+                return { x: c.x, z: c.z }; // vacía: en el medio
+            if (libres.length)
+                return libres.sort((a, b) => m.distancia(a) - m.distancia(b))[0];
+        }
+    }
+    return enSuRincon(m);
+};
+const comoDestino = (p) => ({ id: 'sitio', tipo: 'cama', nombre: 'su sitio', x: p.x, z: p.z, radio: 0.3, solido: false });
+/** Camina hasta el sitio que eligió. Si no puede llegar, se queda donde está. */
+const irAlSitio = (limite) => new Hoja({
+    paso: (m, _dt, t) => {
+        if (!m.destino || m.distancia(m.destino) < 0.35 || t > limite)
+            return 'exito';
+        m.cuerpo.pedir('de_pie');
+        if (m.cuerpo.puedeAndar)
+            m.mov.ir(m.destino, VELOCIDAD.paseo * (0.85 + 0.3 * m.p.energia) * m.habitos.prisa, m.mundo);
+        return m.mov.fallo ? 'exito' : 'sigue';
+    },
+    fin: (m) => m.mov.parar(),
+});
+/** Quien tiene la costumbre da una vuelta completa antes de echarse. */
+const darVuelta = () => {
+    let desde = 0;
+    let toca = false;
+    return new Hoja({
+        inicio: (m) => {
+            desde = m.mov.rumbo;
+            toca = m.habitos.vueltas && m.cuerpo.actual !== 'echado' && m.cuerpo.actual !== 'dormido'; // la que ya está echada no se para para eso
+        },
+        paso: (m, _dt, t) => {
+            if (!toca || t > 3.2)
+                return 'exito';
+            if (!m.cuerpo.puedeAndar) {
+                m.cuerpo.pedir('de_pie');
+                return 'sigue';
+            }
+            const k = Math.min(3, Math.floor(t / 0.8) + 1);
+            m.mov.encarar({ x: m.x + Math.sin(desde + k * 2.0944), z: m.z + Math.cos(desde + k * 2.0944) });
+            return 'sigue';
+        },
+        fin: (m) => m.mov.parar(),
+    });
+};
+/** Quien tiene la costumbre se sacude. */
+const sacudirse = () => [
+    posar((m) => (m.habitos.sacude ? 'sacudiendo' : 'de_pie')),
+    new Hoja({ paso: (m, _dt, t) => (t >= (m.habitos.sacude ? 0.8 : 0) ? 'exito' : 'sigue') }),
+];
 /** Una ronda con la pelota: correr, tomarla, llevarla y soltarla rodando. */
 function ronda(ultima) {
     const pelota = (m) => {
@@ -130,22 +191,17 @@ function ronda(ultima) {
 export function crearArboles() {
     return {
         dormir: sec(una((m) => {
-            const cama = m.masCercano('cama');
-            m.destino = cama && m.distancia(cama) < 12 ? sitioEnCama(m, cama) : null;
-        }), new Hoja({
-            paso: (m, _dt, t) => {
-                if (!m.destino || m.distancia(m.destino) < 0.35 || t > 14)
-                    return 'exito';
-                m.cuerpo.pedir('de_pie');
-                if (m.cuerpo.puedeAndar)
-                    m.mov.ir(m.destino, VELOCIDAD.paseo, m.mundo);
-                return m.mov.fallo ? 'exito' : 'sigue';
-            },
-            fin: (m) => m.mov.parar(),
-        }), posar('dormido'), hacer({}), posar('echado'), hacer({ segundos: 1, efecto: 0 }), posar('estirando'), hacer({ segundos: 1.1, efecto: 0 }), posar('de_pie')),
-        descansar: sec(posar('echado'), hacer({}), una((m) => m.recordar('descanso', `${m.nombre} se echó a descansar.`, 0.1))),
-        observar: sec(posar((m) => (m.p.actividad < 0.4 ? 'echado' : m.azar.sig() < 0.6 ? 'sentado' : 'de_pie')), hacer({})),
-        beber: sec(elegirTipo('agua'), irDestino(animado, 0.15), encarar((m) => m.destino), posar('cabeza_abajo'), hacer({ gesto: 'beber' }), una((m) => m.conocerLugar(m.destino)), posar('de_pie')),
+            m.destino = comoDestino(m.cuerpo.actual === 'dormido' ? m : dondeDuerme(m));
+        }), irAlSitio(22), darVuelta(), posar('dormido'), hacer({}), posar('echado'), hacer({ segundos: 1, efecto: 0 }), posar('estirando'), hacer({ segundos: 1.1, efecto: 0 }), ...sacudirse(), posar('de_pie')),
+        descansar: sec(una((m) => {
+            m.destino = m.azar.sig() < 0.25 + m.habitos.apego && Math.hypot(m.habitos.rincon.x - m.x, m.habitos.rincon.z - m.z) < 11 ? comoDestino(enSuRincon(m)) : null;
+        }), irAlSitio(16), darVuelta(), posar('echado'), hacer({}), una((m) => m.recordar('descanso', `${m.nombre} se echó a descansar.`, 0.1))),
+        observar: sec(
+        // A veces vuelve a su rincón a mirar desde ahí, casi siempre en su postura de siempre.
+        una((m) => {
+            m.destino = m.cuerpo.actual === 'de_pie' && m.azar.sig() < m.habitos.apego * 0.6 && Math.hypot(m.habitos.rincon.x - m.x, m.habitos.rincon.z - m.z) < 9 ? comoDestino(enSuRincon(m)) : null;
+        }), irAlSitio(12), posar((m) => (m.azar.sig() < 0.75 ? m.habitos.posa : m.azar.sig() < 0.5 ? 'sentado' : 'de_pie')), hacer({})),
+        beber: sec(elegirTipo('agua'), irDestino(animado, 0.15), encarar((m) => m.destino), posar('cabeza_abajo'), hacer({ gesto: 'beber' }), una((m) => m.conocerLugar(m.destino)), ...sacudirse(), posar('de_pie')),
         comer: sec(elegirTipo('comida'), irDestino(animado, 0.15), encarar((m) => m.destino), posar('cabeza_abajo'), hacer({ gesto: 'comer' }), una((m) => m.recordar('comida', `${m.nombre} comió.`, 0.15)), posar('de_pie')),
         explorar: sec(una((m) => {
             // Prefiere lo que no conoce y lo que le queda a mano, con algo de capricho.
@@ -154,7 +210,7 @@ export function crearArboles() {
             for (const o of m.mundo.objetos()) {
                 if (o.tipo === 'pelota' || o.tipo === 'comida' || m.distancia(o) < 1.5 + o.radio)
                     continue;
-                const v = novedad(m.estado.memoria, m.claveLugar(o), t) * 0.65 + m.azar.sig() * 0.3 - m.distancia(o) * 0.012 + (o.tipo === 'agua' ? 0.3 * m.p.gustos.agua : 0);
+                const v = novedad(m.estado.memoria, m.claveLugar(o), t) * 0.65 + m.azar.sig() * 0.3 - m.distancia(o) * 0.012 + (o.tipo === 'agua' ? 0.3 * m.p.gustos.agua * (favorito(m.p) === 'agua' ? 1.8 : 1) : 0);
                 if (v > mejor) {
                     mejor = v;
                     m.destino = o;
@@ -238,10 +294,10 @@ export function crearArboles() {
                     return false;
                 // De varios sitios, el que más la aleja sin quedar acorralada.
                 let mejor = -Infinity;
-                for (let i = 0; i < 10; i++) {
+                for (let i = 0; i <= 10; i++) {
                     const r = Math.atan2(m.x - o.x, m.z - o.z) + (i - 4.5) * 0.35;
-                    const p = m.mundo.nav.libreCerca({ x: m.x + Math.sin(r) * 5, z: m.z + Math.cos(r) * 5 }, m);
-                    const v = p ? Math.hypot(p.x - o.x, p.z - o.z) - Math.hypot(p.x, p.z) * 0.15 : -Infinity;
+                    const p = m.mundo.nav.libreCerca(i < 10 ? { x: m.x + Math.sin(r) * 5, z: m.z + Math.cos(r) * 5 } : m.habitos.rincon, m); // su rincón también es refugio
+                    const v = p ? Math.min(...m.companeras().filter((q) => q !== m).map((q) => q.distancia(p) + (q === o ? 0 : 1.5))) - Math.hypot(p.x, p.z) * 0.15 : -Infinity;
                     if (v > mejor) {
                         mejor = v;
                         refugio = p;

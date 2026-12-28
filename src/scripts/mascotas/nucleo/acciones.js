@@ -20,21 +20,29 @@ export const ACCIONES = {
     evitar: { verbo: 'se alejó', efecto: { fatiga: 0.03 }, segundos: [1.5, 2.5], minutos: [3, 8], agrado: -0.2 },
     atender_llamado: { verbo: 'fue cuando lo llamaron', efecto: { soledad: -0.35, aburrimiento: -0.1 }, segundos: [4, 6], minutos: [2, 5], agrado: 0.45 },
 };
+// Hay una sola pelota, un solo plato y una sola mariposa: si ya van otras, da menos ganas. Sin esto, con muchas mascotas todas corren a lo mismo.
+const DE_A_UNA = new Set(['investigar_sonido', 'jugar_pelota', 'perseguir_bicho', 'cavar', 'comer']);
 /** Multiplica factores 0..1 con compensación y aplica peso y lo aprendido. */
 function puntuar(c, a, peso, factores, con) {
     let prod = 1;
     for (const f of factores)
         prod *= lim01(f);
     const gustoAprendido = 1 + 0.3 * (c.m.preferencias[a] ?? 0);
-    const puntaje = peso * compensar(prod, factores.length) * gustoAprendido * c.reposo(a, con);
+    const lugar = DE_A_UNA.has(a) ? 1 / (1 + 0.7 * (c.gentio?.(a) ?? 0)) : 1;
+    const puntaje = peso * compensar(prod, factores.length) * gustoAprendido * c.reposo(a, con) * lugar;
     return con === undefined ? { accion: a, puntaje } : { accion: a, puntaje, con };
 }
+/** Lo que más le gusta: a eso se va aunque no esté aburrida, y es lo que la distingue de las demás. */
+export const favorito = (p) => Object.keys(p.gustos).reduce((a, b) => (p.gustos[b] > p.gustos[a] ? b : a));
 const cercania = (x) => (x === null ? 0 : mezcla(0.55, 1, x));
 /** Todas las opciones con su puntaje, de mayor a menor. Una opción en 0 está descartada. */
 export function evaluar(c) {
     const { n, p } = c;
     const vigor = 1 - n.fatiga ** 2;
     const ganas = 0.3 + 0.7 * p.actividad;
+    const suyo = favorito(p);
+    const mas = (g) => (g === suyo ? 1.12 : 1);
+    const desde = (g, umbral) => (g === suyo ? umbral - 0.12 : umbral);
     const ops = [
         puntuar(c, 'dormir', 1.05, [sigmoide(n.sueno * 0.8 + c.noche * 0.4 + n.fatiga * 0.15, 11, 0.6), 1 - c.sonido * 0.9]),
         puntuar(c, 'descansar', 0.9, [sigmoide(n.fatiga, 9, mezcla(0.42, 0.68, p.energia)), 1 - 0.3 * p.actividad]),
@@ -42,11 +50,11 @@ export function evaluar(c) {
         puntuar(c, 'beber', 1.05, [sigmoide(n.sed, 13, 0.55), cercania(c.cerca('agua'))]),
         puntuar(c, 'comer', 1.05, [sigmoide(n.hambre, 13, 0.58), cercania(c.cerca('comida'))]),
         puntuar(c, 'explorar', 0.95, [sigmoide(n.curiosidad, 7, 0.4), 0.25 + 0.75 * p.curiosidad, 0.4 + 0.6 * c.novedadZona, vigor, 1 - 0.7 * c.noche]),
-        puntuar(c, 'olfatear', 0.85, [0.3 + 0.7 * n.curiosidad, c.novedadCerca, 0.3 + 0.7 * p.gustos.olfatear]),
+        puntuar(c, 'olfatear', 0.85 * (suyo === 'olfatear' ? 1.15 : 0.92), [0.3 + 0.7 * n.curiosidad, c.novedadCerca, 0.3 + 0.7 * p.gustos.olfatear]),
         puntuar(c, 'investigar_sonido', 1.2, [c.sonido, 0.25 + 0.75 * p.curiosidad, 1 - 0.85 * p.timidez, 0.4 + 0.6 * p.confianza]),
-        puntuar(c, 'jugar_pelota', 0.95, [sigmoide(n.aburrimiento, 7, 0.42), 0.15 + 0.85 * p.gustos.pelota, vigor, ganas, cercania(c.cerca('pelota')), 1 - 0.8 * c.noche]),
-        puntuar(c, 'cavar', 0.8, [sigmoide(n.aburrimiento, 7, 0.5), p.gustos.cavar, vigor, cercania(c.cerca('tierra'))]),
-        puntuar(c, 'perseguir_bicho', 0.95, [c.bicho, 0.15 + 0.85 * p.gustos.perseguir, 0.3 + 0.7 * Math.max(n.aburrimiento, n.curiosidad), vigor, ganas]),
+        puntuar(c, 'jugar_pelota', 0.95 * mas('pelota'), [sigmoide(n.aburrimiento, 7, desde('pelota', 0.42)), 0.15 + 0.85 * p.gustos.pelota, vigor, ganas, cercania(c.cerca('pelota')), 1 - 0.8 * c.noche]),
+        puntuar(c, 'cavar', 0.8 * mas('cavar'), [sigmoide(n.aburrimiento, 7, desde('cavar', 0.5)), p.gustos.cavar, vigor, cercania(c.cerca('tierra'))]),
+        puntuar(c, 'perseguir_bicho', 0.95 * mas('perseguir'), [c.bicho, 0.15 + 0.85 * p.gustos.perseguir, 0.3 + 0.7 * Math.max(n.aburrimiento, n.curiosidad), vigor, ganas]),
         puntuar(c, 'atender_llamado', 1.35, [c.llamado, 0.35 + 0.65 * p.confianza, 0.4 + 0.6 * p.sociabilidad]),
     ];
     for (const o of c.otras) {
@@ -58,14 +66,15 @@ export function evaluar(c) {
         if (o.disponible) {
             ops.push(puntuar(c, 'saludar', 0.95, [sigmoide(n.soledad, 6, 0.32), 0.15 + 0.85 * p.sociabilidad, simpatia, recelo, mezcla(0.5, 1, cerca)], o.id));
             const invitacion = o.invita ? 1 : 0;
-            ops.push(puntuar(c, 'jugar_con', 1.15 + 0.6 * invitacion, [
+            ops.push(puntuar(c, 'jugar_con', 1.3 + 0.6 * invitacion, [
                 Math.max(sigmoide(n.aburrimiento, 7, 0.4), 0.75 * invitacion), 0.2 + 0.8 * p.sociabilidad, rango01(af, -0.1, 0.4), vigor, ganas, recelo,
                 conocida > 0 || o.invita ? 1 : 0.25, 1 - 0.8 * c.noche, cerca,
             ], o.id));
         }
         if (o.descansando)
             ops.push(puntuar(c, 'descansar_junto', 1, [sigmoide(n.fatiga + c.noche * 0.2, 8, 0.42), rango01(af, 0.05, 0.5), 0.2 + 0.8 * p.sociabilidad, cerca], o.id));
-        const amenaza = lim01(rango01(o.distancia, 4.5, 1) * (0.35 + 0.65 * o.agitacion));
+        // Con muchas alrededor no se la pasa huyendo: después de apartarse de una, tarda en volver a molestarse.
+        const amenaza = (0.25 + 0.75 * c.reposo('evitar')) * lim01(rango01(o.distancia, 4.5, 1) * (0.35 + 0.65 * o.agitacion));
         ops.push(puntuar(c, 'evitar', 1.25, [amenaza, p.timidez, 1 - simpatia * (0.3 + 0.7 * conocida), 1 - 0.6 * p.confianza], o.id));
     }
     return ops.sort((a, b) => b.puntaje - a.puntaje);

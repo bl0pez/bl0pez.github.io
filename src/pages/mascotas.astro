@@ -2,12 +2,14 @@
 // El mundo de las mascotas: el animal con su nombre, el buscador, el sonido y la cámara libre. Quién vive aquí se define en src/data/mascotas.json.
 // three.js se carga con import() desde el script de abajo, solo en esta página.
 import Base from '../layouts/Base.astro';
-import mascotas from '../data/mascotas.json';
-const [primera] = mascotas;
 ---
 
-<Base title={`${primera.nombre} · Mascotas virtuales`} description={`${primera.nombre} vive por su cuenta en un mundo virtual en 3D: explora, juega y descansa, aunque nadie mire.`}>
-  <main id="mundo" class="mundo" data-estado="cargando" style={`--lugar:url(/mascotas/${primera.lugar}.webp)`}>
+<Base title="Mascotas virtuales" description="Un mundo virtual en 3D donde cada mascota vive por su cuenta: explora, juega, descansa y hace amigas, aunque nadie mire.">
+  <main id="mundo" class="mundo" data-estado="cargando">
+    <script is:inline>
+      // Antes de pintar nada: el cielo de la espera es el de la hora de quien mira
+      { const q = new URLSearchParams(location.search), h = q.has('hora') ? Number(q.get('hora')) : new Date().getHours() + new Date().getMinutes() / 60; document.getElementById('mundo').dataset.momento = h < 6 || h >= 20.5 ? 'noche' : h < 7.5 || h >= 18 ? 'tarde' : 'dia'; }
+    </script>
     <div class="fondo" aria-hidden="true"></div>
     <div id="lienzo" class="lienzo"></div>
     <div id="nombres" class="nombres"></div>
@@ -28,8 +30,9 @@ const [primera] = mascotas;
     </div>
 
     <div class="carga">
-      <h1 id="nombre">{primera.nombre}</h1>
-      <p id="estado" role="status">Despertando a {primera.nombre}…</p>
+      <h1>Mascotas virtuales</h1>
+      <p id="estado" role="status">Preparando el lugar…</p>
+      <div class="barra" aria-hidden="true"><span id="avance"></span></div>
     </div>
 
     <div class="abajo">
@@ -50,13 +53,17 @@ const [primera] = mascotas;
 
 <style is:global>
   html:has(.mundo) { overflow: hidden; height: 100%; }
-  body:has(.mundo) { background: #23402a; height: 100%; overscroll-behavior: none; }
+  body:has(.mundo) { background: #18222e; height: 100%; overscroll-behavior: none; }
 </style>
 
 <style>
   .mundo { position: fixed; inset: 0; overflow: hidden; color: #fff; --vidrio: rgb(14 18 20 / 0.72); --borde: max(14px, env(safe-area-inset-left)); user-select: none; -webkit-user-select: none; }
   .fondo, .lienzo { position: absolute; inset: 0; }
-  .fondo { inset: -24px; background: #4d7a4a var(--lugar) center / cover; filter: blur(14px); }
+  /* El cielo de la espera, según la hora. Nada verde: el mundo aparece sobre él */
+  .mundo { --alto: #4f8fc4; --bajo: #cfe3ee; background: #18222e; }
+  .mundo[data-momento='tarde'] { --alto: #4a4a7d; --bajo: #eda06c; }
+  .mundo[data-momento='noche'] { --alto: #0a1226; --bajo: #2b3d61; }
+  .fondo { background: linear-gradient(var(--alto), var(--bajo)); }
   .mundo[data-estado='listo'] .fondo { visibility: hidden; transition: visibility 0s 800ms; }
   .lienzo { opacity: 0; transition: opacity 700ms ease-out; }
   .mundo[data-estado='listo'] .lienzo { opacity: 1; }
@@ -97,10 +104,13 @@ const [primera] = mascotas;
   .buscar :global(li a:is(:hover, :focus-visible)) { background: rgb(255 255 255 / 0.14); }
   .buscar :global(.nada) { padding: 11px 14px; overflow-wrap: anywhere; }
 
-  .carga { position: absolute; inset: auto 0 0; display: grid; gap: 8px; pointer-events: none; padding: 96px clamp(20px, 4vw, 48px) calc(clamp(20px, 4vw, 40px) + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgb(8 20 12 / 0.62)); transition: opacity 500ms ease-out; }
+  .carga { position: absolute; inset: auto 0 0; display: grid; gap: 8px; pointer-events: none; padding: 96px clamp(20px, 4vw, 48px) calc(clamp(20px, 4vw, 40px) + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgb(10 16 26 / 0.66)); transition: opacity 500ms ease-out; }
   .mundo[data-estado='listo'] .carga { opacity: 0; }
-  h1 { margin: 0; font-size: clamp(3.25rem, 9vw, 6rem); line-height: 0.95; letter-spacing: -0.04em; font-weight: 800; overflow-wrap: anywhere; }
+  h1 { margin: 0; font-size: clamp(2.75rem, 8vw, 5.5rem); text-wrap: balance; line-height: 0.95; letter-spacing: -0.04em; font-weight: 800; overflow-wrap: anywhere; }
   #estado { margin: 0; font-size: 1.0625rem; }
+  .barra { width: min(320px, 70vw); height: 5px; margin-top: 6px; border-radius: 999px; background: rgb(255 255 255 / 0.28); overflow: hidden; }
+  .barra span { display: block; height: 100%; border-radius: inherit; background: #fff; transform: scaleX(0.06); transform-origin: left; transition: transform 500ms ease-out; }
+  .mundo[data-estado='sin3d'] .barra { display: none; }
 
   .abajo { position: absolute; left: var(--borde); right: max(14px, env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; align-items: flex-end; gap: 12px; pointer-events: none; visibility: hidden; }
   .mundo[data-estado='listo'] .abajo { visibility: visible; }
@@ -131,5 +141,5 @@ const [primera] = mascotas;
     .redondo span { position: static; width: auto; height: auto; clip-path: none; }
     .abajo { right: 20px; bottom: 20px; }
   }
-  @media (prefers-reduced-motion: reduce) { .lienzo, .nombres, .carga { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .lienzo, .nombres, .carga, .barra span { transition: none; } }
 </style>

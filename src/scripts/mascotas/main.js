@@ -1,19 +1,21 @@
 // El mundo de las mascotas. No hay servidor: la vida de cada una se calcula en el navegador desde el día en que llegó,
 // así que siempre es la misma historia y sigue avanzando aunque nadie la mire.
 import mascotas from '../../data/mascotas.json';
-import { avanzar, crearEstado } from './nucleo/index.js';
+import { encargar } from './vista/encargos.js';
 
 const MINUTOS_DIA = 8; // lo que tarda en pasar un día entero en la pantalla: empieza a la hora de quien mira
-const DIA = 864e5, huso = -new Date().getTimezoneOffset() / 60, $ = (id) => document.getElementById(id);
+const huso = -new Date().getTimezoneOffset() / 60, $ = (id) => document.getElementById(id);
 const LUGARES = { parque: 'En el parque', bosque: 'En el bosque', playa: 'En la playa', pradera: 'En la pradera', jardin: 'En el jardín', montana: 'En la montaña', isla: 'En la isla' };
 const llano = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim(), lim = (x, a, b) => Math.min(b, Math.max(a, x));
 
-function alDia(m, ahora) {
-  const e = crearEstado({ id: m.id, nombre: m.nombre, especie: m.especie, escenario: m.lugar, ahora: Date.parse(m.nacimiento), semilla: m.semilla, personalidad: m.personalidad });
-  const vecinas = mascotas.filter((o) => o.id !== m.id && o.lugar === m.lugar).map((o) => ({ id: o.id, nombre: o.nombre, personalidad: crearEstado({ ...o, escenario: o.lugar, ahora }).personalidad }));
-  for (let t = e.hasta; t < ahora; ) { t = Math.min(t + 6 * DIA, ahora); avanzar(e, t, { huso, vecinas }); } // de a 6 días: un salto mayor resume en vez de contar
-  return { apariencia: m.apariencia, estado: e, numero: mascotas.indexOf(m) };
+const vecinasDe = (m) => mascotas.filter((o) => o !== m && o.lugar === m.lugar);
+/** Quiénes están hoy en el lugar. Si son más de las que caben, cada día le toca a un grupo distinto; la que se busca está siempre. */
+function queViven(yo, cuantas, ahora) {
+  const hoy = Math.floor((ahora + huso * 36e5) / 864e5), turno = (id) => { let h = hoy; for (const l of id) h = Math.imul(h ^ l.charCodeAt(0), 16777619); return (h ^ (h >>> 13)) >>> 0; }, otras = vecinasDe(yo);
+  return [yo, ...(otras.length < cuantas ? otras : otras.sort((a, b) => turno(a.id) - turno(b.id)).slice(0, cuantas - 1))];
 }
+/** Lo que vivió hasta ahora, calculado fuera de la página. */
+const vidaDe = async (m, ahora, urgente) => ({ apariencia: m.apariencia, numero: mascotas.indexOf(m), estado: await encargar('vida', { m, vecinas: vecinasDe(m).slice(0, 24), ahora, huso }, urgente) });
 
 /** Un nombre no estorba al gesto: el dedo pasa al mundo, que gira o acerca. Si no se movió y no hubo otro dedo, era un toque y elige a la mascota. */
 function toque(v, elegir) {
@@ -42,20 +44,24 @@ function crearNombres(caja, alElegir) {
 }
 
 export function iniciar() {
-  const marco = $('mundo'), nombre = $('nombre'), estado = $('estado'), ayuda = $('ayuda'), params = new URLSearchParams(location.search);
+  const marco = $('mundo'), estado = $('estado'), ayuda = $('ayuda'), params = new URLSearchParams(location.search);
   let vista, vez = 0, yo = mascotas[0], alivio = 0;
   const nombres = crearNombres($('nombres'), (id) => ir(id));
 
+  // Lo que este equipo aguantó la última vez: así no vuelve a empezar de más. Cada visita prueba un paso mejor, por si aquel día estaba ocupado.
+  const claveAlivio = 'mascotas-alivio', anotar = () => { if (vista) try { localStorage.setItem(claveAlivio, vista.alivio()); } catch { /* sin permiso para guardar */ } };
+  try { alivio = lim((Number(localStorage.getItem(claveAlivio)) || 0) - 1, 0, 8); } catch { /* igual */ }
+  addEventListener('pagehide', anotar); document.addEventListener('visibilitychange', () => { if (document.hidden) anotar(); });
+
   // ---------- la mascota que se mira
   async function abrir() {
-    const mia = ++vez, lienzo = document.createElement('canvas'); alivio = vista?.alivio() ?? alivio;
-    vista?.cerrar(); vista = null; nombres.limpiar(); marco.dataset.estado = 'cargando'; marco.style.setProperty('--lugar', `url(/mascotas/${yo.lugar}.webp)`); ponerCamara(false);
-    nombre.textContent = yo.nombre; estado.textContent = `Despertando a ${yo.nombre}…`;
-    lienzo.setAttribute('role', 'img'); lienzo.setAttribute('aria-label', `${yo.nombre} en su mundo, en 3D`); $('lienzo').replaceChildren(lienzo);
+    const mia = ++vez, lienzo = document.createElement('canvas'); alivio = vista?.alivio() ?? alivio; avanzo('Preparando el lugar', 0.06);
+    vista?.cerrar(); vista = null; nombres.limpiar(); marco.dataset.estado = 'cargando'; ponerCamara(false);
+    lienzo.setAttribute('role', 'img'); lienzo.setAttribute('aria-label', 'Un lugar en 3D donde las mascotas viven por su cuenta'); $('lienzo').replaceChildren(lienzo);
     try {
       const { crearVista, cuantasCaben, nivelSugerido } = await import('./vista/viva.js'); if (mia !== vez) return;
-      const nivel = params.get('nivel') ?? nivelSugerido(), ahora = Date.now(), juntas = [yo, ...mascotas.filter((m) => m !== yo && m.lugar === yo.lugar)].slice(0, cuantasCaben(nivel));
-      const nueva = await crearVista({ lienzo, animales: juntas.map((m) => alDia(m, ahora)), nivel, alivio, hora: params.has('hora') ? Number(params.get('hora')) : undefined, dia: params.has('dia') ? Number(params.get('dia')) : params.has('hora') ? 0 : MINUTOS_DIA, margen: () => ({ abajo: innerWidth < innerHeight ? 36 : 0 }), alDibujar: nombres.mover });
+      const nivel = params.get('nivel') ?? nivelSugerido(), ahora = Date.now(), [primera, ...otras] = queViven(yo, cuantasCaben(nivel), ahora).map((m) => vidaDe(m, ahora, m === yo)); otras.forEach((o) => o.catch(() => {})); const animales = [await primera, ...otras]; if (mia !== vez) return;
+      const nueva = await crearVista({ lienzo, animales, nivel, alivio, hora: params.has('hora') ? Number(params.get('hora')) : undefined, dia: params.has('dia') ? Number(params.get('dia')) : params.has('hora') ? 0 : MINUTOS_DIA, margen: () => ({ abajo: innerWidth < innerHeight ? 36 : 0 }), alDibujar: nombres.mover, alAvanzar: (t, parte) => mia === vez && avanzo(t, parte) });
       if (mia !== vez) return nueva.cerrar();
       vista = nueva; if (params.has('prueba')) window.__vista = vista;
       if (audio && suena) vista.sonar(audio);
@@ -65,10 +71,13 @@ export function iniciar() {
       console.error(e); marco.dataset.estado = 'sin3d'; estado.textContent = 'Este dispositivo no puede mostrar el 3D.';
     }
   }
-  function ir(id) {
-    const m = mascotas.find((o) => o.id === id) ?? mascotas[0], otra = m !== yo; yo = m;
-    document.title = `${yo.nombre} · Mascotas virtuales`; nombre.textContent = yo.nombre; if (otra || location.hash) history.replaceState(null, '', `#${yo.id}`);
-    if (vista?.vistas[yo.id]) { vista.seguir(yo.id); ponerCamara(false); } else if (otra || !vista) abrir();
+  function avanzo(texto, parte) { estado.textContent = `${texto}…`; $('avance').style.transform = `scaleX(${parte})`; }
+  async function ir(id) {
+    const m = mascotas.find((o) => o.id === id) ?? mascotas[0], otra = m !== yo, aqui = m.lugar === yo.lugar; yo = m;
+    if (otra || location.hash) history.replaceState(null, '', `#${yo.id}`);
+    if (vista?.vistas[yo.id]) { vista.seguir(yo.id); ponerCamara(false); return; }
+    if (!vista || !aqui) { if (otra || !vista) abrir(); return; }
+    const v = vista; try { await v.sumar(await vidaDe(m, Date.now(), true)); if (v === vista && yo === m) { v.seguir(m.id); ponerCamara(false); } } catch (e) { console.error(e); } // vive en este lugar pero todavía no había llegado
   }
 
   // ---------- buscador
@@ -127,6 +136,6 @@ export function iniciar() {
   addEventListener('blur', () => { teclas.clear(); vista?.mover(0, 0); });
 
   addEventListener('hashchange', () => ir(location.hash.slice(1)));
-  yo = mascotas.find((m) => m.id === location.hash.slice(1)) ?? mascotas[0]; document.title = `${yo.nombre} · Mascotas virtuales`;
+  yo = mascotas.find((m) => m.id === location.hash.slice(1)) ?? mascotas[0];
   abrir();
 }
