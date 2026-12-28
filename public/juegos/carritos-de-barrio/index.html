@@ -12,11 +12,11 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#36160b">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23fbc82f' stroke='%231d1410' stroke-width='2' d='M4 12h24l-3 9H7z'/%3E%3Ccircle cx='9' cy='24' r='5' fill='%231d1410'/%3E%3Ccircle cx='23' cy='24' r='5' fill='%231d1410'/%3E%3C/svg%3E">
-<title>Carritos de Barrio</title>
-  <script type="module" crossorigin src="./assets/index-D6Y-0eWR.js"></script>
+<title>Carritos de Barrio</title>
+  <script type="module" crossorigin src="./assets/index-BS6d6MSz.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/tipos-CTv3696L.js">
   <link rel="modulepreload" crossorigin href="./assets/piezas-D18-MAOm.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-C0NNZxD3.css">
+  <link rel="stylesheet" crossorigin href="./assets/index-C9ew5Uj9.css">
 </head>
 <body>
 <canvas id="lienzo" aria-label="Vista del juego"></canvas>
@@ -41,6 +41,7 @@
   </section>
   <section id="calles" aria-label="Calles" hidden>
     <button id="ranking-abrir" class="boton claro" hidden>Ver el ranking de esta calle</button>
+    <label id="contra">Correr contra <select id="fantasma"><option value="mio">Mi mejor tiempo</option><option value="primero">El primero del ranking</option><option value="nadie">Sin fantasma</option></select></label>
     <div id="lista"></div>
     <button id="abrir-mapa" class="boton claro">Buscar otra bajada en el mapa</button>
     <p class="credito">Calles © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a>. Relieve: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>.</p>
@@ -83,7 +84,7 @@
 
 <div id="hud" hidden>
   <div class="placa destino"><span id="h-calle"></span><small id="h-falta"></small></div>
-  <div class="placa puesto"><span id="h-puesto"></span><small id="h-tiempo"></small></div>
+  <div class="placa puesto"><span id="h-puesto"></span><small id="h-tiempo"></small><small id="h-fantasma" hidden></small></div>
   <div class="placa vel"><span id="h-vel">0</span><small>km/h</small></div>
   <div id="avance" aria-hidden="true"></div>
   <div class="vida"><small>Carrito</small><i><b id="h-vida"></b></i></div>
@@ -97,12 +98,19 @@
   <button id="pausa" aria-label="Pausa">II</button>
 </div>
 
+<div id="repeticion" hidden>
+  <p class="pop" id="rep-titulo" role="status"></p>
+  <button id="rep-seguir" class="boton">Seguir</button>
+</div>
+
 <dialog id="final">
   <h2 class="pop" id="f-titulo"></h2>
   <ol id="f-lista"></ol>
+  <p id="f-fantasma"></p>
   <p id="f-premio"></p>
   <p id="f-ranking" role="status"></p>
   <p id="f-compra"></p>
+  <button id="f-repetir" class="boton claro" hidden></button>
   <button id="otra" class="boton">Otra vez</button>
   <button id="volver" class="boton claro">Ir al taller</button>
 </dialog>
