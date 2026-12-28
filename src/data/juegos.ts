@@ -26,4 +26,9 @@ export const juegos: Juego[] = [
     nombre: 'Lluvia de Estrellas',
     resumen: 'Recoge estrellas, esquiva meteoros y supera tu récord. Se juega en el celular y en el PC.',
   },
+  {
+    slug: 'carritos-de-barrio',
+    nombre: 'Carritos de Barrio',
+    resumen: 'Arma tu carrito con piezas del barrio y tírate cuesta abajo por calles reales. Gana carreras, mejora tus piezas y busca bajadas en el mapa.',
+  },
 ];

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Arma un carrito con lo que haya en el barrio y tírate por calles reales.">
+<meta property="og:title" content="Carritos de Barrio">
+<meta property="og:description" content="Arma un carrito con lo que haya en el barrio y tírate por calles reales.">
+<meta property="og:image" content="https://blopezdev.com/juegos/carritos-de-barrio/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- OpenStreetMap exige saber qué sitio pide los mapas. -->
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#36160b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23fbc82f' stroke='%231d1410' stroke-width='2' d='M4 12h24l-3 9H7z'/%3E%3Ccircle cx='9' cy='24' r='5' fill='%231d1410'/%3E%3Ccircle cx='23' cy='24' r='5' fill='%231d1410'/%3E%3C/svg%3E">
+<title>Carritos de Barrio</title>
+  <script type="module" crossorigin src="./assets/index-D9U5W6xQ.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/tipos-CTv3696L.js">
+  <link rel="modulepreload" crossorigin href="./assets/piezas-B9vNI3so.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-DyoLUh04.css">
+</head>
+<body>
+<canvas id="lienzo" aria-label="Vista del juego"></canvas>
+
+<main id="menu">
+  <header>
+    <h1 class="pop">Carritos de Barrio</h1>
+    <p class="sello" aria-label="Tu dinero"><span id="plata">$0</span></p>
+  </header>
+  <nav aria-label="Secciones">
+    <button class="pestana" data-ver="taller" aria-pressed="true">Taller</button>
+    <button class="pestana" data-ver="calles" aria-pressed="false">Calle</button>
+  </nav>
+  <section id="taller" aria-label="Taller">
+    <div id="barras"></div>
+    <div id="ranuras" role="group" aria-label="Tipo de pieza"></div>
+    <div id="piezas"></div>
+  </section>
+  <section id="calles" aria-label="Calles" hidden>
+    <div id="lista"></div>
+    <button id="abrir-mapa" class="boton claro">Buscar otra bajada en el mapa</button>
+    <p class="credito">Calles © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a>. Relieve: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>.</p>
+  </section>
+  <footer>
+    <p id="elegida"></p>
+    <button id="correr" class="boton">¡A correr!</button>
+  </footer>
+</main>
+
+<dialog id="mapa" aria-labelledby="titulo-mapa">
+  <form id="buscar">
+    <h2 id="titulo-mapa">Busca tu barrio</h2>
+    <label>Lugar <input id="lugar" name="lugar" placeholder="Cerro Alegre, Valparaíso" autocomplete="off"></label>
+    <button class="boton claro">Ir</button>
+  </form>
+  <div id="leaflet"></div>
+  <div class="pie">
+    <p id="estado" role="status">Acércate a unas calles con cerro y busca bajadas.</p>
+    <button id="buscar-aqui" class="boton">Buscar bajadas aquí</button>
+    <button id="cerrar-mapa" class="boton claro">Volver</button>
+  </div>
+</dialog>
+
+<div id="hud" hidden>
+  <div class="placa destino"><span id="h-calle"></span><small id="h-falta"></small></div>
+  <div class="placa puesto"><span id="h-puesto"></span><small id="h-tiempo"></small></div>
+  <div class="placa vel"><span id="h-vel">0</span><small>km/h</small></div>
+  <div id="avance" aria-hidden="true"></div>
+  <div class="vida"><small>Carrito</small><i><b id="h-vida"></b></i></div>
+  <p id="aviso" class="pop" role="status"></p>
+  <div id="ayuda"></div>
+  <div id="empujon"><i><b></b></i><span id="empujon-texto"></span></div>
+  <div id="tactil">
+    <button data-m="izq" aria-label="Izquierda">◀</button><button data-m="der" aria-label="Derecha">▶</button>
+    <button data-m="freno">Freno</button><button data-m="agacha">Agáchate</button>
+  </div>
+  <button id="pausa" aria-label="Pausa">II</button>
+</div>
+
+<dialog id="final">
+  <h2 class="pop" id="f-titulo"></h2>
+  <ol id="f-lista"></ol>
+  <p id="f-premio"></p>
+  <p id="f-compra"></p>
+  <button id="otra" class="boton">Otra vez</button>
+  <button id="volver" class="boton claro">Ir al taller</button>
+</dialog>
+<dialog id="pausado">
+  <h2 class="pop">Pausa</h2>
+  <p>← → doblar, ↑ agacharse, ↓ o espacio frenar, R volver a la calle.</p>
+  <button id="seguir" class="boton">Seguir</button>
+  <button id="musica" class="boton claro">Música: sí</button>
+  <button id="sonido" class="boton claro">Sonido: sí</button>
+  <button id="salir" class="boton claro">Salir al taller</button>
+</dialog>
+</body>
+</html>
