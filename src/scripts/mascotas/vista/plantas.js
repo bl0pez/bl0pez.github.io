@@ -117,6 +117,13 @@ export function piedra(semilla) {
 }
 
 /** Pasto: briznas que siguen a la cámara; nacen donde la textura del terreno dice que hay pasto y se apartan de las mascotas. */
+/** Manchas grandes del pasto: x, de sombrío a soleado; y, dónde crece alto. El suelo y las hojas usan la misma cuenta, así coinciden. */
+export const MANCHAS = /* glsl */ `
+  float azM(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float ruM(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(azM(i), azM(i + vec2(1, 0)), f.x), mix(azM(i + vec2(0, 1)), azM(i + vec2(1, 1)), f.x), f.y); }
+  vec2 manchas(vec2 p) { p += 200.0; return vec2(smoothstep(0.28, 0.72, ruM(p * 0.23) * 0.65 + ruM(p * 0.61 + 7.0) * 0.35), smoothstep(0.56, 0.78, ruM(p * 0.37 + 31.0) * 0.6 + ruM(p * 1.1 + 5.0) * 0.4)); }
+  vec3 tonoPasto(vec3 c, vec2 m) { return c * mix(vec3(0.66, 0.86, 0.74), vec3(1.12, 1.14, 0.84), m.x) * mix(vec3(1.0), vec3(0.86, 0.95, 0.84), m.y); }`;
+
 export function pasto({ n, lado, ancho, mapa, area, foco, mascotas, colores, alto, cerca = 0 }) {
   const g = new THREE.InstancedBufferGeometry(), v = [], S = 3; // tres tramos y punta
   for (let i = 0; i < S; i++) v.push(-0.5, i / S, 0, 0.5, i / S, 0); v.push(0, 1, 0);
@@ -124,17 +131,19 @@ export function pasto({ n, lado, ancho, mapa, area, foco, mascotas, colores, alt
   g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(v.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(ind);
   const r = rng(17), a = new Float32Array(n * 4), b = new Float32Array(n * 2); for (let i = 0; i < n; i++) { a.set([r() * lado, r() * lado, r() * 6.283, r()], i * 4); b.set([r(), r()], i * 2); }
   g.setAttribute('aRaiz', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('aVar', new THREE.InstancedBufferAttribute(b, 2)); g.instanceCount = n;
-  const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.72, envMapIntensity: 0.65 });
+  const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.95, envMapIntensity: 0.65 });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, viento, { uFoco: foco, uMascotas: mascotas, uMapa: { value: mapa }, uArea: { value: area }, uBaseC: { value: new THREE.Color(colores[0]) }, uPuntaC: { value: new THREE.Color(colores[1]) }, uSeca: { value: new THREE.Color(colores[2]) } });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 aRaiz; attribute vec2 aVar; uniform vec3 uFoco; uniform vec4 uMascotas[4]; uniform sampler2D uMapa; uniform float uArea, uT, uViento; varying float vAlto; varying vec2 vVar;`)
+      attribute vec4 aRaiz; attribute vec2 aVar; uniform vec3 uFoco; uniform vec4 uMascotas[4]; uniform sampler2D uMapa; uniform float uArea, uT, uViento; varying float vAlto; varying vec2 vVar, vMan;
+      ${MANCHAS}`)
       .replace('#include <beginnormal_vertex>', /* glsl */ `
         const float L = ${lado.toFixed(2)};
         vec2 raiz = aRaiz.xy + L * floor((uFoco.xz - aRaiz.xy) / L + 0.5);
         vec4 suelo = texture2D(uMapa, raiz / (2.0 * uArea) + 0.5);
         float dist = length(raiz - uFoco.xz);
         float mata = 0.62 + 0.75 * (0.5 + 0.5 * sin(raiz.x * 2.1 + sin(raiz.y * 1.7) * 1.4)) * (0.5 + 0.5 * sin(raiz.y * 2.7 + raiz.x * 0.6));
+        vMan = manchas(raiz); mata *= 0.9 + 0.55 * vMan.y;
         float hoja = ${alto.toFixed(3)} * (0.55 + 0.75 * aVar.x) * mata * step(aRaiz.w, suelo.g) * smoothstep(${(lado * 0.5).toFixed(2)}, ${(lado * 0.36).toFixed(2)}, dist) * smoothstep(${(cerca * 0.8 - 0.01).toFixed(2)}, ${(cerca * 1.15 + 0.01).toFixed(2)}, dist);
         vec2 dir = vec2(cos(aRaiz.z), sin(aRaiz.z)); float k = position.y;
         vec3 objectNormal = normalize(vec3(-dir.y * 0.38, 1.0, dir.x * 0.38));
@@ -150,14 +159,14 @@ export function pasto({ n, lado, ancho, mapa, area, foco, mascotas, colores, alt
         transformed.xz += dir * position.x * ${ancho.toFixed(4)} * (1.0 - k * 0.7) * (0.7 + 0.6 * aVar.y) * step(0.001, hoja) + dobla * hoja * k * k;
         transformed.y += hoja * k * (1.0 - 0.22 * dot(dobla, dobla) * k) * (1.0 - 0.72 * aplasta);
         vAlto = k; vVar = vec2(aVar.x, 0.5 + 0.5 * sin(raiz.x * 0.45 + 1.3 * sin(raiz.y * 0.38)));`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAlto; varying vec2 vVar; uniform vec3 uBaseC, uPuntaC, uSeca;')
-      .replace('#include <color_fragment>', 'diffuseColor.rgb = mix(uBaseC, mix(uPuntaC, uSeca, smoothstep(0.55, 1.0, vVar.x) * 0.65 + vVar.y * 0.22), vAlto * vAlto * 0.75 + 0.25 * vAlto) * (0.82 + 0.36 * vVar.x);')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAlto; varying vec2 vVar, vMan; uniform vec3 uBaseC, uPuntaC, uSeca;' + MANCHAS)
+      .replace('#include <color_fragment>', 'diffuseColor.rgb = tonoPasto(mix(uBaseC, mix(uPuntaC, uSeca, smoothstep(0.62, 1.0, vVar.x) * (0.25 + 0.45 * vMan.x) + vVar.y * 0.12), vAlto * vAlto * 0.75 + 0.25 * vAlto) * (0.82 + 0.36 * vVar.x), vMan);')
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);')
       .replace('#include <opaque_fragment>', `#if NUM_DIR_LIGHTS > 0
         outgoingLight += diffuseColor.rgb * directionalLights[0].color * 0.14 * vAlto * pow(max(dot(normalize(vViewPosition), -directionalLights[0].direction), 0.0), 2.5);
       #endif
       #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => `pasto${lado}|${ancho}|${alto}|${cerca}`;
+  m.customProgramCacheKey = () => `pasto2${lado}|${ancho}|${alto}|${cerca}`;
   const malla = new THREE.Mesh(g, m); malla.frustumCulled = false; malla.receiveShadow = true; return malla;
 }

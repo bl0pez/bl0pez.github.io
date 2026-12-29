@@ -3,14 +3,14 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { Water } from 'three/addons/objects/Water.js';
-import { arbol, arbusto, helecho, materialHoja, palmera, pasto, piedra, pino, rng, textura, tinte, viento } from './plantas.js';
+import { arbol, arbusto, helecho, MANCHAS, materialHoja, palmera, pasto, piedra, pino, rng, textura, tinte, viento } from './plantas.js';
 
 const AREA = 32, NIVEL = -0.07, lim01 = (x) => Math.min(1, Math.max(0, x)), suave = (a, b, x) => { const t = lim01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const C = (h) => new THREE.Color(h);
 
 // Aspecto de cada lugar. sol: [azimut, elevación] en grados. pasto: base, punta y tono seco.
 const ASPECTO = {
-  parque: { sol: [215, 27], pasto: ['#1f3a12', '#6f9a35', '#b9ad5a'], alto: 0.105, cubre: 1, suelo: '#4b4a26', suelta: '#7a5b3c', niebla: ['#b9cbd8', 0.011], hojas: 95, lejos: 'arbol', nubes: 0.42, calido: '#ffe2b8' },
+  parque: { sol: [215, 27], pasto: ['#1f3a12', '#6f9a35', '#b9ad5a'], alto: 0.105, cubre: 1, suelo: '#4b4a26', suelta: '#7a5b3c', niebla: ['#a3c6e0', 0.009], hojas: 95, lejos: 'arbol', nubes: 0.42, calido: '#ffe2b8', silvestres: 260 },
   bosque: { sol: [205, 34], pasto: ['#1b3012', '#5d8a35', '#8d8a48'], alto: 0.12, cubre: 0.42, suelo: '#4a3622', suelta: '#5a3f28', niebla: ['#a9bfae', 0.03], hojas: 102, lejos: 'pino', nubes: 0.3, calido: '#ffe0ac', helechos: 150 },
   playa: { sol: [150, 24], pasto: ['#5a6a2c', '#a9ab5c', '#d6c27c'], alto: 0.2, cubre: 0, suelo: '#dcc394', suelta: '#c9a874', niebla: ['#cfe0e6', 0.007], hojas: 95, lejos: 'palmera', nubes: 0.35, calido: '#ffe3bd', arena: true },
   pradera: { sol: [230, 22], pasto: ['#2c4a18', '#8fae45', '#d8bf6a'], alto: 0.17, cubre: 1, suelo: '#5d5a2c', suelta: '#80603c', niebla: ['#c6d4dc', 0.008], hojas: 88, lejos: 'arbol', pocosLejos: true, nubes: 0.5, calido: '#ffdcaa', silvestres: 420 },
@@ -22,10 +22,10 @@ const ASPECTO = {
 // La luz según la altura del sol, en grados; entre dos filas se mezcla. sol y luz: fuerza y color del sol. cubre: cuánto tapa la bóveda al cielo físico; cenit, horiz, brillo (hacia el sol) y nube, sus colores, por k.
 // r y rf: luz de relleno. frio: cuánto se enfría la que rebota en el suelo. tinte: de las plantas. nie y mez: color de la niebla y cuánto reemplaza a la del lugar. amb: luz del entorno. cl: lo claro que es el cielo físico a esa altura.
 const LUZ = [
-  { el: 30, sol: 6.4, cubre: 0, k: 1.6, cenit: '#5b93c9', horiz: '#dfe9ec', brillo: '#000000', nube: '#ffffff', r: '#fff0dc', rf: 0.95, frio: 0, tinte: [1, 1, 1], mez: 0, amb: 0.42, cl: 0.62 },
-  { el: 14, sol: 5.7, luz: '#ffcf96', cubre: 0.4, k: 1.7, cenit: '#5486bd', horiz: '#f3dcb2', brillo: '#8a5a20', nube: '#ffe6c8', r: '#ffe9cf', rf: 1, frio: 0, tinte: [1, 0.98, 0.95], nie: '#f0cf9f', mez: 0.45, amb: 0.42, cl: 0.4 },
-  { el: 5, sol: 4.8, luz: '#ffa35c', cubre: 0.85, k: 1.7, cenit: '#4f6ea8', horiz: '#f7b070', brillo: '#d9712a', nube: '#ffb58c', r: '#ffd6b8', rf: 1.1, frio: 0.1, tinte: [1, 0.93, 0.88], nie: '#eea873', mez: 0.75, amb: 0.42, cl: 0.2 },
-  { el: 0, sol: 2.9, luz: '#ff7a40', cubre: 1, k: 1.7, cenit: '#44549a', horiz: '#ee9468', brillo: '#e25f2c', nube: '#f29084', r: '#e6bdb4', rf: 2.3, frio: 0.35, tinte: [0.96, 0.9, 0.92], nie: '#c98a78', mez: 0.85, amb: 0.5, cl: 0.1 },
+  { el: 30, sol: 6.4, cubre: 1, k: 2, cenit: '#1f6fc4', horiz: '#a3d0f0', brillo: '#3a3018', nube: '#ffffff', r: '#fff0dc', rf: 0.95, frio: 0, tinte: [1, 1, 1], mez: 0, amb: 0.62, cl: 0.62 },
+  { el: 14, sol: 5.7, luz: '#ffcf96', cubre: 1, k: 1.7, cenit: '#2a72cc', horiz: '#d3deda', brillo: '#8a5a20', nube: '#ffe6c8', r: '#ffe9cf', rf: 1, frio: 0, tinte: [1, 0.98, 0.95], nie: '#f0cf9f', mez: 0.45, amb: 0.5, cl: 0.4 },
+  { el: 5, sol: 4.8, luz: '#ffb070', cubre: 1, k: 1.7, cenit: '#466cb4', horiz: '#ff9850', brillo: '#d9712a', nube: '#ff9a86', r: '#ffd6b8', rf: 1.1, frio: 0.1, tinte: [1, 0.93, 0.88], nie: '#eea873', mez: 0.75, amb: 0.55, cl: 0.2 },
+  { el: 0, sol: 2.9, luz: '#ff7a40', cubre: 1, k: 1.7, cenit: '#3f4fa0', horiz: '#f57a4a', brillo: '#e25f2c', nube: '#d9708a', r: '#e6bdb4', rf: 2.3, frio: 0.35, tinte: [0.96, 0.9, 0.92], nie: '#c98a78', mez: 0.85, amb: 0.72, cl: 0.1 },
   { el: -5, sol: 0, luz: '#ff6a3a', cubre: 1, k: 1.25, cenit: '#2a3a74', horiz: '#8f789f', brillo: '#9a4c3c', nube: '#6f5a8c', r: '#a9a3d6', rf: 3.4, frio: 0.75, tinte: [0.76, 0.76, 0.92], nie: '#54598c', mez: 0.95, amb: 0.6, cl: 0.05 },
   { el: -13, sol: 0, luz: '#ff6a3a', cubre: 1, k: 1, cenit: '#1f3052', horiz: '#526c8e', brillo: '#000000', nube: '#2c3f62', r: '#7f9bd6', rf: 2.7, frio: 1, tinte: [0.41, 0.4, 0.7], nie: '#1b2c4a', mez: 1, amb: 0.8, cl: 0.02 },
 ];
@@ -43,16 +43,20 @@ export function crearMundo({ escenario: e, altura, renderer, calidad = 1, sol: s
   const pisoAmb = new THREE.Mesh(new THREE.CircleGeometry(400, 32).rotateX(-Math.PI / 2).translate(0, -12, 0), new THREE.MeshBasicMaterial({ color: C(A.arena ? A.suelo : A.pasto[1]).multiplyScalar(0.35) })); tmp.add(pisoAmb);
   scene.add(cielo);
   // El cielo físico no sabe de crepúsculos: lo cubre una bóveda con los colores del atardecer, y de noche con estrellas y luna.
-  const uCielo = { uCubre: { value: 0 }, uCenit: { value: C('#000') }, uHoriz: { value: C('#000') }, uBrillo: { value: C('#000') }, uNube: { value: C('#000') }, uSol: { value: new THREE.Vector3() }, uLuna: { value: new THREE.Vector3(0, 1, 0) }, uEstrellas: { value: 0 } }, uNoche = { value: 0 };
+  const uCielo = { uCubre: { value: 0 }, uCenit: { value: C('#000') }, uHoriz: { value: C('#000') }, uBrillo: { value: C('#000') }, uNube: { value: C('#000') }, uSol: { value: new THREE.Vector3() }, uLuna: { value: new THREE.Vector3(0, 1, 0) }, uEstrellas: { value: 0 }, uNubes: { value: A.nubes } }, uNoche = { value: 0 };
   const boveda = new THREE.Mesh(new THREE.SphereGeometry(880, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, uniforms: { ...uCielo, uT: viento.uT },
     vertexShader: 'varying vec3 vDir; void main() { vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }',
-    fragmentShader: /* glsl */ `varying vec3 vDir; uniform float uCubre, uEstrellas, uT; uniform vec3 uCenit, uHoriz, uBrillo, uNube, uSol, uLuna;
+    fragmentShader: /* glsl */ `varying vec3 vDir; uniform float uCubre, uEstrellas, uT, uNubes; uniform vec3 uCenit, uHoriz, uBrillo, uNube, uSol, uLuna;
       float azar(vec3 p) { return fract(sin(dot(p, vec3(12.99, 78.23, 37.72))) * 43758.55); }
       float az2(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float ru(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(az2(i), az2(i + vec2(1, 0)), f.x), mix(az2(i + vec2(0, 1)), az2(i + vec2(1, 1)), f.x), f.y); }
+      float cumulo(vec2 p) { p += 0.35 * vec2(ru(p * 1.3 + 2.0), ru(p * 1.3 + 8.0)); return ru(p) * 0.5 + ru(p * 2.1 + 5.0) * 0.26 + ru(p * 4.3 + 9.0) * 0.15 + ru(p * 8.9 + 1.0) * 0.09; }
       void main() { vec3 d = normalize(vDir); float h = max(d.y, 0.0), lado = max(dot(normalize(d.xz + 1e-5), normalize(uSol.xz + 1e-5)), 0.0);
         vec3 col = mix(uHoriz, uCenit, pow(h, 0.45)); col += uBrillo * (pow(lado, 3.0) * exp(-h * 4.5) + 0.7 * pow(max(dot(d, normalize(uSol)), 0.0), 22.0));
-        vec2 p = d.xz / (h + 0.16) * vec2(1.1, 2.0) + uT * 0.006; float n = ru(p) * 0.55 + ru(p * 2.1 + 5.0) * 0.28 + ru(p * 4.3 + 9.0) * 0.17; col = mix(col, uNube * (0.75 + 0.5 * lado), smoothstep(0.5, 0.78, n) * smoothstep(0.01, 0.16, h) * 0.75);
+        vec2 p = d.xz / (h + 0.16) * vec2(1.1, 2.0) + uT * 0.006; float n = cumulo(p), borde = 0.66 - 0.36 * uNubes, masa = smoothstep(borde, borde + 0.16, n);
+        // La luz entra por el lado del sol: ese borde queda claro y la panza de la nube, con el azul del cielo
+        float sombra = clamp((cumulo(p + normalize(uSol.xz + 1e-5) * 0.22) - n) * 2.6 + 0.45 * smoothstep(borde + 0.08, borde + 0.4, n), 0.0, 1.0);
+        col = mix(col, mix(uNube * (0.8 + 0.4 * lado), mix(uNube, uCenit, 0.35) * 0.74, sombra), masa * smoothstep(0.015, 0.12, h) * 0.92);
         if (uEstrellas > 0.0) { vec3 q = d * 130.0, c = floor(q); float a = azar(c), luz = 0.35 + 1.4 * azar(c + 7.0); luz *= 0.8 + 0.2 * sin(uT * (1.5 + 4.0 * azar(c + 3.0)) + a * 900.0);
           col += uEstrellas * vec3(0.75, 0.85, 1.0) * step(0.9875, a) * smoothstep(0.34, 0.05, length(fract(q) - 0.5)) * smoothstep(0.03, 0.25, h) * luz * (1.0 - 0.8 * smoothstep(0.5, 0.75, n));
           float m = dot(d, uLuna); vec3 e1 = normalize(cross(uLuna, vec3(0.0, 1.0, 0.0))), e2 = cross(e1, uLuna); vec2 l = vec2(dot(d, e1), dot(d, e2)) / 0.034; float r = length(l), mar = ru(l * 1.6 + 3.0) * 0.6 + ru(l * 4.0) * 0.4;
@@ -104,6 +108,7 @@ export function crearMundo({ escenario: e, altura, renderer, calidad = 1, sol: s
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */ `#include <common>
       varying vec3 vM; uniform sampler2D uMapa; uniform vec3 uPasto, uSeca, uSuelo, uSuelta; uniform float uT, uMar, uArena;
+      ${MANCHAS}
       float hz(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float rz(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hz(i), hz(i + vec2(1, 0)), f.x), mix(hz(i + vec2(0, 1)), hz(i + vec2(1, 1)), f.x), f.y); }
       float fz(vec2 p) { return rz(p) * 0.5 + rz(p * 2.03 + 7.1) * 0.27 + rz(p * 4.1 + 3.3) * 0.15 + rz(p * 8.3) * 0.08; }`)
@@ -112,7 +117,7 @@ export function crearMundo({ escenario: e, altura, renderer, calidad = 1, sol: s
         float n1 = fz(vM.xz * 1.3), n2 = fz(vM.xz * 9.0), n3 = mix(rz(vM.xz * 70.0), 0.5, smoothstep(0.25, 0.9, length(fwidth(vM.xz)) * 70.0));
         vec3 tierra = mix(uSuelo * 0.72, uSuelo * 1.18, n2) * (0.84 + 0.32 * n3);
         tierra = mix(tierra, mix(uSuelta * 0.6, uSuelta * 1.15, n2) * (0.8 + 0.4 * n3), mz.b);
-        vec3 verde = mix(uPasto * 0.75, uPasto * 1.25, n1) * (0.72 + 0.56 * rz(vM.xz * vec2(46.0, 60.0))); verde = mix(verde, uSeca * 0.75, smoothstep(0.55, 0.85, n1) * 0.35);
+        vec2 man = manchas(vM.xz); vec3 verde = tonoPasto(mix(uPasto * 0.75, uPasto * 1.25, n1), man) * (0.72 + 0.56 * rz(vM.xz * vec2(46.0, 60.0))); verde = mix(verde, uSeca * 0.75, smoothstep(0.55, 0.85, n1) * 0.35);
         float cubre = smoothstep(0.18, 0.62, mz.g + (n2 - 0.5) * 0.5);
         vec3 colS = mix(tierra, verde, cubre);
         float alturaAgua = vM.y - (${NIVEL.toFixed(2)}), ola = uMar * (0.028 * sin(uT * 0.7 + rz(vM.xz * 0.35) * 5.0) + 0.02);
@@ -164,7 +169,7 @@ export function crearMundo({ escenario: e, altura, renderer, calidad = 1, sol: s
   porFlor.forEach((l, t) => { if (!l.length) return; const h = A.alto * 1.25 + 0.05, cab = new THREE.PlaneGeometry(0.075, 0.075).rotateX(-1.05).translate(0, h, 0), tallo = new THREE.PlaneGeometry(0.006, h).translate(0, h / 2, 0), pon = (g, f) => g.setAttribute('aFlex', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).map((_, i) => g.attributes.position.getY(i) * f), 1)) && g;
     const ms = l.map(([x, z, s]) => M(x, z, s)); const mf = materialHoja(textura('flor', ...matas[t]), { fuerza: 2.4, brillo: 1.2 }); poner3(pon(cab, 1), mf, ms, null, false); const mv = materialHoja(null, { fuerza: 2.4, corte: 0, color: '#4f7a2c' }); mv.alphaToCoverage = false; poner3(pon(tallo, 1), mv, ms, null, false); });
   // Pasto cercano denso y lejano más ralo
-  if (A.cubre > 0 || A.arena) { const op = { mapa, area: AREA, foco, mascotas, colores: A.pasto }; scene.add(pasto({ ...op, n: Math.round(300_000 * calidad), lado: 15, ancho: 0.0095, alto: A.alto })); scene.add(pasto({ ...op, n: Math.round(130_000 * calidad), lado: 50, ancho: 0.034, alto: A.alto * 1.12, cerca: 5.2 })); }
+  if (A.cubre > 0 || A.arena) { const op = { mapa, area: AREA, foco, mascotas, colores: A.pasto }; scene.add(pasto({ ...op, n: Math.round(300_000 * calidad), lado: 15, ancho: 0.0135, alto: A.alto })); scene.add(pasto({ ...op, n: Math.round(130_000 * calidad), lado: 50, ancho: 0.034, alto: A.alto * 1.12, cerca: 5.2 })); }
   // Cumbres nevadas al fondo
   if (A.cumbres) { const g = new THREE.PlaneGeometry(1, 1, 260, 40), p = g.attributes.position, n = (a, k) => Math.abs(Math.sin(a * 3.1 + k) * 0.5 + Math.sin(a * 7.3 + k * 2.1) * 0.28 + Math.sin(a * 15.7 + k) * 0.14 + Math.sin(a * 37 + k * 5) * 0.06); for (let i = 0; i < p.count; i++) { const a = (p.getX(i) + 0.5) * 6.283, k = p.getY(i) + 0.5, d = 120 + k * 190; p.setXYZ(i, Math.cos(a) * d, -4 + 105 * Math.sin(Math.min(1, k * 1.25) * 1.57) * (0.25 + 0.85 * n(a + k * 0.5, 1.3)) * (0.6 + 0.4 * n(a * 2 + k * 4, k * 3)), Math.sin(a) * d); } g.computeVertexNormals();
     const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.95 }); m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vM, vNm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM = position; vNm = normal;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vM, vNm;').replace('#include <color_fragment>', 'float q = sin(vM.x * 0.31) * sin(vM.z * 0.27) * 5.0 + sin(vM.x * 1.1 + vM.y) * 2.0; diffuseColor.rgb = mix(vec3(0.05, 0.09, 0.045), mix(vec3(0.24, 0.23, 0.23), vec3(0.88, 0.92, 0.98), smoothstep(38.0, 52.0, vM.y + q) * smoothstep(0.25, 0.6, abs(normalize(vNm).y) + 0.1)), smoothstep(9.0, 24.0, vM.y + q));'); }; const c = new THREE.Mesh(g, m); c.frustumCulled = false; scene.add(c); }
