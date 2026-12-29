@@ -24,6 +24,8 @@ const VISTAS = [{ dist: 2.6, alza: 0.16 }, { dist: 1.25, alza: 0.1, cara: true }
 // Si el equipo no llega a 52 cuadros por segundo se alivia de a un paso, empezando por lo que menos se nota. Cada valor es la parte que queda.
 const ALIVIOS = [{ dpr: 0.86 }, { pasto: 0.7 }, { capas: 0.65 }, { dpr: 0.74 }, { sombra: 2 }, { pasto: 0.45 }, { capas: 0.4 }, { dpr: 0.6 }];
 const LENTO = 19; // milisegundos por cuadro
+/** La ficha del cuerpo con su especie: de ahí sale si se arma un perro o un gato. */
+const fichaDe = ({ estado, apariencia }) => ({ ...apariencia, especie: estado.especie });
 const lim = (x, a, b) => Math.min(b, Math.max(a, x));
 const espera = (ms) => new Promise((ok) => setTimeout(ok, ms)), respiro = () => espera(0); // deja que la página pinte y responda entre dos trabajos largos
 
@@ -55,7 +57,7 @@ export async function crearVista({ lienzo, animales, nivel = nivelSugerido(), ho
   const reloj = () => { const t = sim?.mundo.t ?? 0; return dia ? horaDelCiclo(horaInicio, t / (dia * 60)) : (horaInicio + (t * ritmo) / 3600) % 24; };
   sim = new N.Simulacion({ escenario: lugar, estados: [], semilla, ahora: inicio, ritmo, huso, noche: dia ? (desfase = 0) => N.noche((reloj() + desfase) * 3.6e6, 0) : undefined }); const esc = sim.mundo.escenario, suelo = (x, z) => N.alturaSuelo(esc, x, z);
 
-  alAvanzar('Preparando el lugar', 0.15); const suCuerpo = encargar('cuerpo', { ficha: protagonista.apariencia, opciones: { paso: cfg.paso } }, true); suCuerpo.catch(() => {}); await respiro(); cortar(); // el cuerpo se arma en paralelo con el mundo
+  alAvanzar('Preparando el lugar', 0.15); const suCuerpo = encargar('cuerpo', { ficha: fichaDe(protagonista), opciones: { paso: cfg.paso } }, true); suCuerpo.catch(() => {}); await respiro(); cortar(); // el cuerpo se arma en paralelo con el mundo
   const r = new THREE.WebGLRenderer({ canvas: lienzo, powerPreference: 'high-performance', antialias: !cfg.cine, preserveDrawingBuffer: captura });
   // ---------- las que viven aquí
   const vistas = {}, cono = new THREE.Frustum(), bola = new THREE.Sphere(); let rodando = false;
@@ -72,13 +74,13 @@ export async function crearVista({ lienzo, animales, nivel = nivelSugerido(), ho
       for (let k = 1; k < 60; k++) { const d = 0.9 * Math.sqrt(k) * (rodando ? 1.6 : 1), p = nav.libreCerca({ x: de.x + Math.sin(k * 2.4) * d, z: de.z + Math.cos(k * 2.4) * d }, de); if (p && libre(p) && escondido(p)) { sitio = p; break; } }
     }
     Object.assign(m.mov, { x: sitio.x, z: sitio.z }); if (hacia) m.retomar(hacia.accion, hacia.con);
-    const n = numero ?? i, p = crearPerro(apariencia, { capas: cfg.capas, collar: COLLARES[n % COLLARES.length], cuerpo: null, ...cuerpos }), mover = p.grupo.updateMatrixWorld.bind(p.grupo, true); p.grupo.updateMatrixWorld = () => {}; // el esqueleto se actualiza aquí una vez por cuadro, y solo el de las que se ven
-    vistas[m.id] = { p, m, mover, ficha: apariencia, an: new Animador(p, suelo, n + 3), alto: null, d: 0, y: 0, ve: true, quieta: false, cada: 1, desde: 0, pidio: !!cuerpos.cuerpo, capas: -1, nivel: '' }; mundo.scene.add(p.grupo); return m;
+    const n = numero ?? i, p = crearPerro(fichaDe({ estado, apariencia }), { capas: cfg.capas, collar: COLLARES[n % COLLARES.length], cuerpo: null, ...cuerpos }), mover = p.grupo.updateMatrixWorld.bind(p.grupo, true); p.grupo.updateMatrixWorld = () => {}; // el esqueleto se actualiza aquí una vez por cuadro, y solo el de las que se ven
+    vistas[m.id] = { p, m, mover, ficha: fichaDe({ estado, apariencia }), an: new Animador(p, suelo, n + 3), alto: null, d: 0, y: 0, ve: true, quieta: false, cada: 1, desde: 0, pidio: !!cuerpos.cuerpo, capas: -1, nivel: '' }; mundo.scene.add(p.grupo); return m;
   }
   /** Suma una mascota. Primero su cuerpo simple, que se arma rápido; el fino se pide cuando se acerca. */
   async function sumar(animal) {
     const id = animal.estado.id; if (!vivo || numeros.has(id)) return; numeros.set(id, true);
-    const [lejos, cuerpo] = await Promise.all([encargar('cuerpo', { ficha: animal.apariencia, opciones: { paso: PASO_LEJOS, lejos: true } }), captura ? encargar('cuerpo', { ficha: animal.apariencia, opciones: { paso: cfg.paso } }) : null]); if (!vivo) return;
+    const [lejos, cuerpo] = await Promise.all([encargar('cuerpo', { ficha: fichaDe(animal), opciones: { paso: PASO_LEJOS, lejos: true } }), captura ? encargar('cuerpo', { ficha: fichaDe(animal), opciones: { paso: cfg.paso } }) : null]); if (!vivo) return;
     const m = entrar(animal, { lejos, cuerpo }); ahoraC = sim.cuadro(); antesC.mascotas[m.id] ??= ahoraC.mascotas[m.id]; animar(vistas[m.id], N.PASO); aplicarPose(vistas[m.id].p, vistas[m.id].pose); vistas[m.id].mover();
   }
   let co, cine, vivo = true, pedido = 0, observador, son = null;
@@ -291,6 +293,19 @@ export async function crearVista({ lienzo, animales, nivel = nivelSugerido(), ho
     seguir(id) {
       const m = sim.mascotas.find((o) => o.id === id) ?? sigue; if (m === sigue && !suelta) return; pasear(); suelta = null; mando.x = mando.y = empuje = 0;
       if (m !== sigue) { sigue = m; objetivo.set(m.x, suelo(m.x, m.z) + 0.24, m.z); giro = m.mov.rumbo + 0.7; } else giro = lado(); // vuelve por el lado en el que estaba
+    },
+    /** La mascota que se ve en (x, y), en píxeles CSS del lienzo: su id o null. Si hay varias, la más cercana. */
+    mascotaEn(x, y) {
+      let hallada = null, cerca = Infinity;
+      for (const id in vistas) {
+        const v = vistas[id]; if (!v.ve || v.quieta || v.d >= cerca) continue;
+        const [pelvis, pecho, cabeza] = ['pelvis', 'pecho', 'cabeza'].map((h) => new THREE.Vector3().setFromMatrixPosition(v.p.huesos[h].matrixWorld).project(cam));
+        if (pelvis.z >= 1 || pecho.z >= 1 || cabeza.z >= 1) continue; // detrás de la cámara
+        const radio = Math.max(22, (0.3 * v.p.talla * ((cam.projectionMatrix.elements[5] * alto) / 2)) / v.d);
+        const toca = (a, b) => { const ax = ((a.x + 1) * ancho) / 2, ay = ((1 - a.y) * alto) / 2, dx = ((b.x + 1) * ancho) / 2 - ax, dy = ((1 - b.y) * alto) / 2 - ay, u = lim(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(x - ax - dx * u, y - ay - dy * u) <= radio; };
+        if (toca(pelvis, pecho) || toca(pecho, cabeza)) { hallada = id; cerca = v.d; }
+      }
+      return hallada;
     },
     /** Suelta la cámara para recorrer el lugar o la devuelve a la mascota. */
     camaraLibre(si) {

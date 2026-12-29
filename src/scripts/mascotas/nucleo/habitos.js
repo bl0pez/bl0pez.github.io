@@ -2,7 +2,7 @@
 import { Azar, semillaDe } from './azar.js';
 import { favorito } from './acciones.js';
 import { enAgua } from './escenarios.js';
-export function crearHabitos(id, p, e) {
+export function crearHabitos(id, p, e, especie) {
     const r = new Azar(semillaDe(`${id}/costumbres`));
     const desfase = r.entre(-1.4, 1.4);
     const dado = r.sig();
@@ -12,7 +12,7 @@ export function crearHabitos(id, p, e) {
     const apego = r.entre(0.12, 0.45);
     const prisa = r.entre(0.86, 1.14);
     // Al pie de un árbol, junto a las flores, detrás de un arbusto… Las tímidas, lejos del centro; a la que le gusta el agua, cerca de la orilla.
-    const agua = favorito(p) === 'agua';
+    const agua = favorito(p, especie) === 'agua';
     const sitios = [...e.obstaculos, ...e.objetos.filter((o) => o.tipo !== 'pelota' && o.tipo !== 'comida' && o.tipo !== 'agua')].map((o) => {
         const a = r.entre(0, Math.PI * 2);
         const d = o.radio + r.entre(0.5, 0.8);

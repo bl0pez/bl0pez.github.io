@@ -1,8 +1,10 @@
 // El mundo de las mascotas. No hay servidor: la vida de cada una se calcula en el navegador desde el día en que llegó,
 // así que siempre es la misma historia y sigue avanzando aunque nadie la mire.
-import mascotas from '../../data/mascotas.json';
+import publicas from '../../data/mascotas.json';
+import { gatosDePrueba } from './gatos-prueba.js';
 import { encargar } from './vista/encargos.js';
 
+const mascotas = [...publicas, ...gatosDePrueba(new URLSearchParams(location.search).get('gatos'))];
 const MINUTOS_DIA = 8; // lo que tarda en pasar un día entero en la pantalla: empieza a la hora de quien mira
 const huso = -new Date().getTimezoneOffset() / 60, $ = (id) => document.getElementById(id);
 const LUGARES = { parque: 'En el parque', bosque: 'En el bosque', playa: 'En la playa', pradera: 'En la pradera', jardin: 'En el jardín', montana: 'En la montaña', isla: 'En la isla' };

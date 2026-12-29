@@ -3,6 +3,10 @@
 // Cada volumen pertenece a un hueso, y de ahí salen también los pesos del esqueleto.
 const lim = (x, a, b) => (x < a ? a : x > b ? b : x), largo = (x, y, z) => Math.sqrt(x * x + y * y + z * z); // Math.hypot es varias veces más lento
 
+export const rampa = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// Los cuatro dedos de cada pie: separación lateral y cuánto se adelanta cada uno
+export const DEDOS = [[-0.036, -0.016], [-0.0125, 0.004], [0.0125, 0.004], [0.036, -0.016]];
+
 export function capsula(hueso, a, b, r1, r2, k = 0.05) {
   const c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
   const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], bb = bx * bx + by * by + bz * bz || 1e-9;

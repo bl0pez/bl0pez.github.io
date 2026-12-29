@@ -19,7 +19,13 @@ export const ACCIONES = {
     descansar_junto: { verbo: 'descansó', efecto: { soledad: -0.4, fatiga: -0.42 }, segundos: [9, 15], minutos: [20, 45], agrado: 0.4 },
     evitar: { verbo: 'se alejó', efecto: { fatiga: 0.03 }, segundos: [1.5, 2.5], minutos: [3, 8], agrado: -0.2 },
     atender_llamado: { verbo: 'fue cuando lo llamaron', efecto: { soledad: -0.35, aburrimiento: -0.1 }, segundos: [4, 6], minutos: [2, 5], agrado: 0.45 },
+    acicalarse: { verbo: 'se acicaló', efecto: { aburrimiento: -0.12, fatiga: -0.08 }, segundos: [6, 11], minutos: [8, 20], agrado: 0.25 },
 };
+const TODAS = Object.keys(ACCIONES);
+const DE_PERRO = TODAS.filter((a) => a !== 'acicalarse');
+const DE_GATO = TODAS.filter((a) => a !== 'cavar' && a !== 'jugar_pelota');
+/** Lo que puede hacer cada especie, en el orden del catálogo. */
+export const accionesDe = (especie) => (especie === 'gato' ? DE_GATO : DE_PERRO);
 // Hay una sola pelota, un solo plato y una sola mariposa: si ya van otras, da menos ganas. Sin esto, con muchas mascotas todas corren a lo mismo.
 const DE_A_UNA = new Set(['investigar_sonido', 'jugar_pelota', 'perseguir_bicho', 'cavar', 'comer']);
 /** Multiplica factores 0..1 con compensación y aplica peso y lo aprendido. */
@@ -32,20 +38,22 @@ function puntuar(c, a, peso, factores, con) {
     const puntaje = peso * compensar(prod, factores.length) * gustoAprendido * c.reposo(a, con) * lugar;
     return con === undefined ? { accion: a, puntaje } : { accion: a, puntaje, con };
 }
-/** Lo que más le gusta: a eso se va aunque no esté aburrida, y es lo que la distingue de las demás. */
-export const favorito = (p) => Object.keys(p.gustos).reduce((a, b) => (p.gustos[b] > p.gustos[a] ? b : a));
+const GUSTOS_DE_GATO = ['perseguir', 'olfatear', 'agua'];
+/** Lo que más le gusta: a eso se va aunque no esté aburrida, y es lo que la distingue de las demás. Un gato no elige pelota ni cavar. */
+export const favorito = (p, especie) => (especie === 'gato' ? GUSTOS_DE_GATO : Object.keys(p.gustos)).reduce((a, b) => (p.gustos[b] > p.gustos[a] ? b : a));
 const cercania = (x) => (x === null ? 0 : mezcla(0.55, 1, x));
 /** Todas las opciones con su puntaje, de mayor a menor. Una opción en 0 está descartada. */
 export function evaluar(c) {
     const { n, p } = c;
     const vigor = 1 - n.fatiga ** 2;
     const ganas = 0.3 + 0.7 * p.actividad;
-    const suyo = favorito(p);
+    const gato = c.especie === 'gato';
+    const suyo = favorito(p, c.especie);
     const mas = (g) => (g === suyo ? 1.12 : 1);
     const desde = (g, umbral) => (g === suyo ? umbral - 0.12 : umbral);
     const ops = [
-        puntuar(c, 'dormir', 1.05, [sigmoide(n.sueno * 0.8 + c.noche * 0.4 + n.fatiga * 0.15, 11, 0.6), 1 - c.sonido * 0.9]),
-        puntuar(c, 'descansar', 0.9, [sigmoide(n.fatiga, 9, mezcla(0.42, 0.68, p.energia)), 1 - 0.3 * p.actividad]),
+        puntuar(c, 'dormir', 1.05, [sigmoide(n.sueno * 0.8 + c.noche * 0.4 + n.fatiga * 0.15, 11, gato ? 0.54 : 0.6), 1 - c.sonido * 0.9]),
+        puntuar(c, 'descansar', 0.9, [sigmoide(n.fatiga, 9, mezcla(0.42, 0.68, p.energia) - (gato ? 0.06 : 0)), 1 - 0.3 * p.actividad]),
         { accion: 'observar', puntaje: (0.13 + 0.2 * (1 - p.actividad)) * c.reposo('observar') },
         puntuar(c, 'beber', 1.05, [sigmoide(n.sed, 13, 0.55), cercania(c.cerca('agua'))]),
         puntuar(c, 'comer', 1.05, [sigmoide(n.hambre, 13, 0.58), cercania(c.cerca('comida'))]),
@@ -54,9 +62,14 @@ export function evaluar(c) {
         puntuar(c, 'investigar_sonido', 1.2, [c.sonido, 0.25 + 0.75 * p.curiosidad, 1 - 0.85 * p.timidez, 0.4 + 0.6 * p.confianza]),
         puntuar(c, 'jugar_pelota', 0.95 * mas('pelota'), [sigmoide(n.aburrimiento, 7, desde('pelota', 0.42)), 0.15 + 0.85 * p.gustos.pelota, vigor, ganas, cercania(c.cerca('pelota')), 1 - 0.8 * c.noche]),
         puntuar(c, 'cavar', 0.8 * mas('cavar'), [sigmoide(n.aburrimiento, 7, desde('cavar', 0.5)), p.gustos.cavar, vigor, cercania(c.cerca('tierra'))]),
-        puntuar(c, 'perseguir_bicho', 0.95 * mas('perseguir'), [c.bicho, 0.15 + 0.85 * p.gustos.perseguir, 0.3 + 0.7 * Math.max(n.aburrimiento, n.curiosidad), vigor, ganas]),
-        puntuar(c, 'atender_llamado', 1.35, [c.llamado, 0.35 + 0.65 * p.confianza, 0.4 + 0.6 * p.sociabilidad]),
+        puntuar(c, 'perseguir_bicho', (gato ? 1.15 : 0.95) * mas('perseguir'), [c.bicho, 0.15 + 0.85 * p.gustos.perseguir, 0.3 + 0.7 * Math.max(n.aburrimiento, n.curiosidad), vigor, ganas]),
+        puntuar(c, 'atender_llamado', gato ? 0.45 + 0.5 * rango01(p.confianza + p.sociabilidad, 1.2, 1.8) : 1.35, [c.llamado, 0.35 + 0.65 * p.confianza, 0.4 + 0.6 * p.sociabilidad]),
     ];
+    if (gato) {
+        // Se acicala cuando está tranquilo: sin urgencias ni ruidos.
+        const calma = (1 - Math.max(n.hambre, n.sed, n.sueno, n.fatiga) ** 2) * (1 - c.sonido);
+        ops.push({ accion: 'acicalarse', puntaje: (0.07 + 0.19 * calma) * (1 + 0.3 * (c.m.preferencias.acicalarse ?? 0)) * c.reposo('acicalarse') });
+    }
     for (const o of c.otras) {
         const af = o.relacion?.afinidad ?? compatibilidad(p, o.personalidad) * 0.4;
         const conocida = o.relacion?.familiaridad ?? 0;
@@ -77,7 +90,8 @@ export function evaluar(c) {
         const amenaza = (0.25 + 0.75 * c.reposo('evitar')) * lim01(rango01(o.distancia, 4.5, 1) * (0.35 + 0.65 * o.agitacion));
         ops.push(puntuar(c, 'evitar', 1.25, [amenaza, p.timidez, 1 - simpatia * (0.3 + 0.7 * conocida), 1 - 0.6 * p.confianza], o.id));
     }
-    return ops.sort((a, b) => b.puntaje - a.puntaje);
+    const suyas = accionesDe(c.especie);
+    return ops.filter((o) => suyas.includes(o.accion)).sort((a, b) => b.puntaje - a.puntaje);
 }
 /** 1 de noche cerrada, 0 de día. `huso` en horas respecto de UTC. */
 export function noche(t, huso) {
