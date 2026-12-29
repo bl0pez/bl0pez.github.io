@@ -292,6 +292,19 @@ export async function crearVista({ lienzo, animales, nivel = nivelSugerido(), ho
       const m = sim.mascotas.find((o) => o.id === id) ?? sigue; if (m === sigue && !suelta) return; pasear(); suelta = null; mando.x = mando.y = empuje = 0;
       if (m !== sigue) { sigue = m; objetivo.set(m.x, suelo(m.x, m.z) + 0.24, m.z); giro = m.mov.rumbo + 0.7; } else giro = lado(); // vuelve por el lado en el que estaba
     },
+    /** La mascota que se ve en (x, y), en píxeles CSS del lienzo: su id o null. Si hay varias, la más cercana. */
+    mascotaEn(x, y) {
+      let hallada = null, cerca = Infinity;
+      for (const id in vistas) {
+        const v = vistas[id]; if (!v.ve || v.quieta || v.d >= cerca) continue;
+        const [pelvis, pecho, cabeza] = ['pelvis', 'pecho', 'cabeza'].map((h) => new THREE.Vector3().setFromMatrixPosition(v.p.huesos[h].matrixWorld).project(cam));
+        if (pelvis.z >= 1 || pecho.z >= 1 || cabeza.z >= 1) continue; // detrás de la cámara
+        const radio = Math.max(22, (0.3 * v.p.talla * ((cam.projectionMatrix.elements[5] * alto) / 2)) / v.d);
+        const toca = (a, b) => { const ax = ((a.x + 1) * ancho) / 2, ay = ((1 - a.y) * alto) / 2, dx = ((b.x + 1) * ancho) / 2 - ax, dy = ((1 - b.y) * alto) / 2 - ay, u = lim(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(x - ax - dx * u, y - ay - dy * u) <= radio; };
+        if (toca(pelvis, pecho) || toca(pecho, cabeza)) { hallada = id; cerca = v.d; }
+      }
+      return hallada;
+    },
     /** Suelta la cámara para recorrer el lugar o la devuelve a la mascota. */
     camaraLibre(si) {
       if (!si) return this.seguir(sigue.id); if (suelta) return; cam.getWorldDirection(ade); paseo = null; vel.set(0, 0, 0); falta.x = falta.y = 0;

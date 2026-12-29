@@ -17,25 +17,31 @@ function queViven(yo, cuantas, ahora) {
 /** Lo que vivió hasta ahora, calculado fuera de la página. */
 const vidaDe = async (m, ahora, urgente) => ({ apariencia: m.apariencia, numero: mascotas.indexOf(m), estado: await encargar('vida', { m, vecinas: vecinasDe(m).slice(0, 24), ahora, huso }, urgente) });
 
-/** Un nombre no estorba al gesto: el dedo pasa al mundo, que gira o acerca. Si no se movió y no hubo otro dedo, era un toque y elige a la mascota. */
-function toque(v, elegir) {
+/** Llama a `hacer` al soltar solo si fue un toque: el dedo no se movió y no hubo otro. Un arrastre no cuenta. */
+function siEsToque(v, hacer) {
   let quieto = true; const fin = new AbortController(), en = (tipo, f) => addEventListener(tipo, f, { capture: true, signal: fin.signal });
-  document.querySelector('#lienzo canvas')?.dispatchEvent(new PointerEvent('pointerdown', v));
   en('pointerdown', () => (quieto = false)); en('pointercancel', (u) => { if (u.pointerId === v.pointerId) fin.abort(); });
   en('pointermove', (u) => { if (u.pointerId === v.pointerId && Math.hypot(u.clientX - v.clientX, u.clientY - v.clientY) > 8) quieto = false; });
-  en('pointerup', (u) => { if (u.pointerId !== v.pointerId) return; fin.abort(); if (quieto) elegir(); });
+  en('pointerup', (u) => { if (u.pointerId !== v.pointerId) return; fin.abort(); if (quieto) hacer(u); });
+}
+
+/** Un nombre no estorba al gesto: el dedo pasa al mundo, que gira o acerca. Si era un toque, elige a la mascota. */
+function toque(v, elegir) {
+  document.querySelector('#lienzo canvas')?.dispatchEvent(new PointerEvent('pointerdown', v));
+  siEsToque(v, elegir);
 }
 
 /** Nombre de cada mascota flotando sobre ella. Solo cambia `transform`, para no costar fluidez. */
 function crearNombres(caja, alElegir) {
   const hechos = new Map();
   return {
+    boton: (id) => hechos.get(id),
     limpiar() { hechos.clear(); caja.replaceChildren(); },
     mover(lista) {
       const W = innerWidth, H = innerHeight;
       for (const n of lista) {
         let b = hechos.get(n.id);
-        if (!b) { b = document.createElement('button'); b.type = 'button'; b.textContent = n.nombre; b.setAttribute('aria-label', `Seguir a ${n.nombre}`); b.onclick = (v) => { if (v.detail === 0) alElegir(n.id); }; b.onpointerdown = (v) => { v.preventDefault(); toque(v, () => alElegir(n.id)); }; caja.append(b); hechos.set(n.id, b); }
+        if (!b) { b = document.createElement('button'); b.type = 'button'; b.textContent = n.nombre; b.setAttribute('aria-label', `Ver el perfil de ${n.nombre}`); b.onclick = (v) => { if (v.detail === 0) alElegir(n.id, true); }; b.onpointerdown = (v) => { v.preventDefault(); toque(v, () => alElegir(n.id)); }; caja.append(b); hechos.set(n.id, b); }
         if (b.hidden === n.visible) b.hidden = !n.visible;
         if (n.visible) b.style.transform = `translate3d(${lim(n.x, 44, W - 44).toFixed(2)}px, ${lim(n.y, 108, H - 84).toFixed(2)}px, 0) translate(-50%, -100%) scale(${lim(1.12 - n.dist * 0.045, 0.78, 1).toFixed(3)})`;
       }
@@ -46,7 +52,7 @@ function crearNombres(caja, alElegir) {
 export function iniciar() {
   const marco = $('mundo'), estado = $('estado'), ayuda = $('ayuda'), params = new URLSearchParams(location.search);
   let vista, vez = 0, yo = mascotas[0], alivio = 0;
-  const nombres = crearNombres($('nombres'), (id) => ir(id));
+  const nombres = crearNombres($('nombres'), (id, conTeclado) => tocar(id, conTeclado));
 
   // Lo que este equipo aguantó la última vez: así no vuelve a empezar de más. Cada visita prueba un paso mejor, por si aquel día estaba ocupado.
   const claveAlivio = 'mascotas-alivio', anotar = () => { if (vista) try { localStorage.setItem(claveAlivio, vista.alivio()); } catch { /* sin permiso para guardar */ } };
@@ -74,11 +80,45 @@ export function iniciar() {
   function avanzo(texto, parte) { estado.textContent = `${texto}…`; $('avance').style.transform = `scaleX(${parte})`; }
   async function ir(id) {
     const m = mascotas.find((o) => o.id === id) ?? mascotas[0], otra = m !== yo, aqui = m.lugar === yo.lugar; yo = m;
+    if (!perfil.hidden && perfil.dataset.id !== m.id) cerrarPerfil();
     if (otra || location.hash) history.replaceState(null, '', `#${yo.id}`);
     if (vista?.vistas[yo.id]) { vista.seguir(yo.id); ponerCamara(false); return; }
     if (!vista || !aqui) { if (otra || !vista) abrir(); return; }
     const v = vista; try { await v.sumar(await vidaDe(m, Date.now(), true)); if (v === vista && yo === m) { v.seguir(m.id); ponerCamara(false); } } catch (e) { console.error(e); } // vive en este lugar pero todavía no había llegado
   }
+
+  // ---------- perfil: foto y nombre. La foto se pide recién al abrirlo
+  const perfil = $('perfil'), marcoFoto = $('perfil-marco'), foto = $('perfil-foto'), inicial = $('perfil-inicial'), cerrar = $('perfil-cerrar'), fotos = JSON.parse(marco.dataset.fotos); let porTeclado = false;
+  function verPerfil(id, conTeclado = false) {
+    const m = mascotas.find((o) => o.id === id), f = fotos[id]; porTeclado = conTeclado;
+    if (perfil.hidden || perfil.dataset.id !== id) {
+      perfil.dataset.id = id; $('perfil-nombre').textContent = m.nombre; foto.removeAttribute('srcset'); foto.removeAttribute('src'); foto.hidden = !f; inicial.hidden = !!f;
+      inicial.textContent = f ? '' : [...m.nombre][0]; marcoFoto.style.background = f ? '' : m.apariencia.colores.base;
+      if (f) { foto.alt = `Foto de ${m.nombre}`; foto.srcset = f.srcset; foto.src = f.src; }
+      perfil.hidden = false;
+    }
+    if (conTeclado) cerrar.focus();
+  }
+  /** `volver`: lo cerraron a propósito; si se abrió con el teclado, el foco vuelve al nombre. */
+  function cerrarPerfil(volver = perfil.contains(document.activeElement)) {
+    if (perfil.hidden) return; perfil.hidden = true;
+    if (volver && porTeclado) nombres.boton(perfil.dataset.id)?.focus();
+  }
+  function tocar(id, conTeclado) { ir(id); verPerfil(id, conTeclado); }
+  cerrar.onclick = () => cerrarPerfil(true);
+
+  // ---------- tocar el cuerpo de una mascota
+  const caja = $('lienzo'), mascotaBajo = (v) => { const c = v.target.getBoundingClientRect(); return vista?.mascotaEn(v.clientX - c.left, v.clientY - c.top); };
+  caja.addEventListener('pointerdown', (v) => {
+    if (!v.isTrusted || !v.isPrimary || v.button !== 0) return; // `toque` reenvía aquí un pointerdown propio
+    const lienzo = v.target; lienzo.style.cursor = '';
+    siEsToque(v, (u) => { const id = mascotaBajo({ target: lienzo, clientX: u.clientX, clientY: u.clientY }); if (id) tocar(id); else cerrarPerfil(); });
+  });
+  let raton = null; // con el mouse suelto, la mano señala que se puede tocar; una comprobación por cuadro
+  caja.addEventListener('pointermove', (v) => {
+    if (v.pointerType !== 'mouse') return; const pendiente = raton; raton = v; if (pendiente) return;
+    requestAnimationFrame(() => { const u = raton; raton = null; u.target.style.cursor = !u.buttons && mascotaBajo(u) ? 'pointer' : ''; });
+  });
 
   // ---------- buscador
   const forma = $('buscar'), campo = $('campo'), lista = $('resultados'), cuantas = $('cuantas');
@@ -116,6 +156,7 @@ export function iniciar() {
   const camara = $('camara'), palanca = $('palanca'), pomo = palanca.firstElementChild, tactil = matchMedia('(any-pointer: coarse)'), teclas = new Set(); let avisoFin = 0;
   function ponerCamara(si) {
     if (vista && vista.libre !== si) vista.camaraLibre(si);
+    if (si) cerrarPerfil();
     marco.toggleAttribute('data-libre', si); $('camara-texto').textContent = si ? `Volver con ${yo.nombre}` : 'Cámara libre'; teclas.clear(); soltar();
     clearTimeout(avisoFin); ayuda.textContent = si ? (tactil.matches ? 'Mueve el círculo para avanzar y arrastra para mirar.' : 'Avanza con W A S D o las flechas y arrastra para mirar.') : ''; if (si) avisoFin = setTimeout(() => (ayuda.textContent = ''), 6000);
   }
@@ -129,6 +170,7 @@ export function iniciar() {
   const RUMBOS = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
   const andar = (prisa) => { let x = 0, y = 0; for (const t of teclas) { x += RUMBOS[t][0]; y += RUMBOS[t][1]; } const l = Math.hypot(x, y) || 1; vista?.mover(x / l, y / l, prisa); };
   addEventListener('keydown', (v) => {
+    if (v.key === 'Escape' && !perfil.hidden && !forma.contains(v.target)) return cerrarPerfil(true);
     if (!vista || forma.contains(v.target) || v.ctrlKey || v.metaKey || v.altKey) return; if (v.key === 'Escape' && vista.libre) return ponerCamara(false);
     if (!RUMBOS[v.code]) return; v.preventDefault(); if (!vista.libre) ponerCamara(true); teclas.add(v.code); andar(v.shiftKey);
   });

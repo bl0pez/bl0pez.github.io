@@ -1,11 +1,19 @@
 ---
 // El mundo de las mascotas: el animal con su nombre, el buscador, el sonido y la cámara libre. Quién vive aquí se define en src/data/mascotas.json.
 // three.js se carga con import() desde el script de abajo, solo en esta página.
+import { getImage } from 'astro:assets';
 import Base from '../layouts/Base.astro';
+
+// Las fotos de perfil (<id>.jpg), optimizadas al construir; la página solo lleva sus direcciones
+const archivos = import.meta.glob<{ default: ImageMetadata }>('../assets/mascotas/perfil/*.{jpg,png}', { eager: true });
+const fotos = Object.fromEntries(await Promise.all(Object.entries(archivos).map(async ([ruta, { default: src }]) => {
+  const { src: chica, srcSet } = await getImage({ src, format: 'webp', quality: 78, width: 640, widths: [320, 640] });
+  return [ruta.split('/').pop()!.replace(/\.\w+$/, ''), { src: chica, srcset: srcSet.attribute }];
+})));
 ---
 
 <Base title="Mascotas virtuales" description="Un mundo virtual en 3D donde cada mascota vive por su cuenta: explora, juega, descansa y hace amigas, aunque nadie mire.">
-  <main id="mundo" class="mundo" data-estado="cargando">
+  <main id="mundo" class="mundo" data-estado="cargando" data-fotos={JSON.stringify(fotos)}>
     <script is:inline>
       // Antes de pintar nada: el cielo de la espera es el de la hora de quien mira
       { const q = new URLSearchParams(location.search), h = q.has('hora') ? Number(q.get('hora')) : new Date().getHours() + new Date().getMinutes() / 60; document.getElementById('mundo').dataset.momento = h < 6 || h >= 20.5 ? 'noche' : h < 7.5 || h >= 18 ? 'tarde' : 'dia'; }
@@ -34,6 +42,17 @@ import Base from '../layouts/Base.astro';
       <p id="estado" role="status">Preparando el lugar…</p>
       <div class="barra" aria-hidden="true"><span id="avance"></span></div>
     </div>
+
+    <section id="perfil" class="perfil" aria-labelledby="perfil-nombre" hidden>
+      <div id="perfil-marco" class="marco">
+        <img id="perfil-foto" width="640" height="640" decoding="async" alt="" sizes="(max-height: 520px) 150px, (max-width: 600px) 190px, 280px" />
+        <span id="perfil-inicial" aria-hidden="true" hidden></span>
+      </div>
+      <h2 id="perfil-nombre"></h2>
+      <button id="perfil-cerrar" type="button" aria-label="Cerrar perfil">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+      </button>
+    </section>
 
     <div class="abajo">
       <div id="palanca" class="palanca" aria-hidden="true"><span></span></div>
@@ -125,10 +144,24 @@ import Base from '../layouts/Base.astro';
   #ayuda:empty { visibility: hidden; padding: 0; }
   @media (max-height: 520px) { #ayuda { left: 128px; right: 208px; bottom: 0; translate: none; width: fit-content; max-width: none; margin-inline: auto; font-size: 0.9375rem; } } /* acostado: entre la palanca y el botón, para no tapar a la mascota */
 
+  /* La ficha, abajo a la izquierda: no tapa el centro ni el botón de la cámara */
+  .perfil { position: absolute; left: var(--borde); bottom: calc(18px + env(safe-area-inset-bottom)); box-sizing: border-box; width: 280px; padding: 8px; border-radius: 24px; background: rgb(14 18 20 / 0.92); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.45); animation: entra 220ms ease-out; }
+  .perfil[hidden] { display: none; }
+  .marco { display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; border-radius: 16px; background: rgb(255 255 255 / 0.1); }
+  .marco img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .marco [hidden] { display: none; }
+  .marco span { font-size: 5rem; font-weight: 800; text-shadow: 0 2px 10px rgb(0 0 0 / 0.45); }
+  .perfil h2 { margin: 0; padding: 8px 8px 2px; color: #fff; font-size: 1.75rem; font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+  .perfil button { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--vidrio); color: #fff; cursor: pointer; }
+  @keyframes entra { from { opacity: 0; transform: translateY(12px); } }
+  @media (orientation: portrait) and (max-width: 600px) { .perfil { width: min(46vw, 190px); } .perfil h2 { font-size: 1.375rem; } .marco span { font-size: 3.5rem; } }
+  @media (max-height: 520px) { .perfil { width: 150px; padding: 6px; } .perfil h2 { padding: 4px 6px 0; font-size: 1.125rem; } .perfil button { top: 8px; right: 8px; } .marco span { font-size: 2.75rem; } }
+
   /* Borde claro: de noche lo oscuro se perdía sobre los árboles */
   .volver, .redondo, .pildora, .buscar input { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.45); }
   /* En pantallas grandes, blancos, más grandes y juntos: se tienen que ver de día y de noche */
   @media (min-width: 900px) and (min-height: 521px) {
+    .perfil { left: 20px; bottom: 20px; }
     .arriba { top: 20px; left: 20px; right: 20px; gap: 10px; }
     .volver, .redondo, .pildora, .buscar input { min-height: 52px; font-size: 1.125rem; background: #fff; color: #12171a; box-shadow: 0 4px 18px rgb(0 0 0 / 0.34); }
     .volver { background: #12171a; color: #fff; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.5), 0 4px 18px rgb(0 0 0 / 0.34); }
@@ -141,5 +174,5 @@ import Base from '../layouts/Base.astro';
     .redondo span { position: static; width: auto; height: auto; clip-path: none; }
     .abajo { right: 20px; bottom: 20px; }
   }
-  @media (prefers-reduced-motion: reduce) { .lienzo, .nombres, .carga, .barra span { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .lienzo, .nombres, .carga, .barra span { transition: none; } .perfil { animation: none; } }
 </style>
