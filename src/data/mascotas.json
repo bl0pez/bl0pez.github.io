@@ -97,14 +97,14 @@
     "personalidad": {},
     "apariencia": {
       "talla": 0.3,
-      "cuerpo": 0.92,
-      "patas": 0.6,
-      "hocico": 0.98,
+      "cuerpo": 0.88,
+      "patas": 0.52,
+      "hocico": 0.94,
       "orejas": "caidas",
-      "largoOrejas": 1.05,
+      "largoOrejas": 1.0,
       "cola": "alta",
       "pelo": 0.006,
-      "cabeza": 1.1,
+      "cabeza": 1.0,
       "colores": {
         "base": "#b8713a",
         "manto": "#0e0c0c",
@@ -120,7 +120,9 @@
         "pecas": 0,
         "fuego": 1,
         "canas": 0
-      }
+      },
+      "largo": 1.28,
+      "cuello": 0.86
     }
   }
 ]

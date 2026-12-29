@@ -6,7 +6,7 @@ import { campo, capsula, elipsoide, lineas, mallar } from './malla.js';
 export const TRAMOS_CORREA = 72;
 
 export const APARIENCIA_BASE = {
-  talla: 0.4, melena: 0, cabeza: 1.08, abreOrejas: 0, ojosGrandes: 0, cuerpo: 1, patas: 1, hocico: 1, orejas: 'caidas', largoOrejas: 1, cola: 'alta', pelo: 0.01,
+  talla: 0.4, largo: 1, cuello: 0.92, melena: 0, cabeza: 1.08, abreOrejas: 0, ojosGrandes: 0, cuerpo: 1, patas: 1, hocico: 1, orejas: 'caidas', largoOrejas: 1, cola: 'alta', pelo: 0.01,
   colores: { base: '#b9763a', manto: '#17130f', claro: '#f3eee6', orejas: '#6b3a1e', ojos: '#4a2411', nariz: '#14110f' },
   patron: { manto: 0.9, claro: 0.6, franja: 0.4, pecas: 0.3, fuego: 0, canas: 0 }, // fuego: negro con marcas en hocico, cejas, pecho y patas
 };
@@ -16,13 +16,16 @@ export function articulaciones(a) {
   const pl = a.patas - 1, h = a.hocico;
   const sube = 0.5 * pl; // patas más largas levantan todo el tronco
   const y = (v) => v + sube;
+  // `largo` estira el tronco desde el hombro hacia atrás: 1 es un perro cuadrado y 1.3 un salchicha
+  const L = a.largo ?? 1, zt = (z) => (z < 0.2 ? 0.2 + (z - 0.2) * L : z), dz = zt(-0.42) + 0.42;
+  const q = 0.4 + 0.6 * (1 + pl); // con patas cortas, la rodilla y el corvejón se separan menos
   const J = {
-    pelvis: [null, 0, y(0.86), -0.42], lomo: ['pelvis', 0, y(0.88), -0.12], pecho: ['lomo', 0, y(0.84), 0.2],
+    pelvis: [null, 0, y(0.86), zt(-0.42)], lomo: ['pelvis', 0, y(0.88), zt(-0.12)], pecho: ['lomo', 0, y(0.84), 0.2],
     cerviz: ['pecho', 0, y(0.855), 0.275], cuello: ['cerviz', 0, y(1.0), 0.415], cabeza: ['cuello', 0, y(1.2), 0.56], mandibula: ['cabeza', 0, y(1.115), 0.645],
   };
   const erg = a.orejas === 'erguidas', lo = a.largoOrejas;
-  const colas = { alta: [[0.92, -0.585], [1.04, -0.675], [1.18, -0.735], [1.32, -0.745]], enroscada: [[0.95, -0.56], [1.08, -0.6], [1.17, -0.53], [1.15, -0.42]], caida: [[0.88, -0.6], [0.78, -0.7], [0.65, -0.77], [0.52, -0.81]] }[a.cola];
-  colas.forEach(([cy, cz], i) => { J['cola' + (i + 1)] = [i ? 'cola' + i : 'pelvis', 0, y(cy), cz]; });
+  const colas = { alta: [[0.9, -0.575], [0.985, -0.69], [1.09, -0.785], [1.21, -0.85]], enroscada: [[0.95, -0.56], [1.08, -0.6], [1.17, -0.53], [1.15, -0.42]], caida: [[0.88, -0.6], [0.78, -0.7], [0.65, -0.77], [0.52, -0.81]] }[a.cola];
+  colas.forEach(([cy, cz], i) => { J['cola' + (i + 1)] = [i ? 'cola' + i : 'pelvis', 0, y(cy), cz + dz]; });
   const ab = a.abreOrejas, gira = 0.3 + ab; // orejas paradas: de verticales (0) a abiertas hacia los lados (1)
   for (const [s, l] of [[1, 'I'], [-1, 'D']]) {
     J['oreja1' + l] = ['cabeza', s * (erg ? 0.08 + 0.018 * ab : 0.092), y(erg ? 1.29 - 0.03 * ab : 1.282), 0.565];
@@ -32,39 +35,55 @@ export function articulaciones(a) {
     J['antebrazo' + l] = ['brazo' + l, s * 0.135, 0.5 * c, 0.15];
     J['mano' + l] = ['antebrazo' + l, s * 0.122, 0.17 * c, 0.19];
     J['dedosM' + l] = ['mano' + l, s * 0.122, 0.05, 0.235];
-    J['muslo' + l] = ['pelvis', s * 0.115, y(0.76), -0.42];
-    J['pierna' + l] = ['muslo' + l, s * 0.142, 0.488 * c, -0.312];
-    J['pie' + l] = ['pierna' + l, s * 0.125, 0.245 * c, -0.555];
-    J['dedosP' + l] = ['pie' + l, s * 0.125, 0.05, -0.47];
+    J['muslo' + l] = ['pelvis', s * 0.115, y(0.76), -0.42 + dz];
+    J['pierna' + l] = ['muslo' + l, s * 0.142, 0.488 * c, -0.42 + 0.1 * q + dz];
+    J['pie' + l] = ['pierna' + l, s * 0.125, 0.245 * c, -0.42 - 0.115 * q + dz];
+    J['dedosP' + l] = ['pie' + l, s * 0.125, 0.05, -0.42 - 0.07 * q + dz];
   }
-  return { J, y, h };
+  return { J, y, h, zt, dz, L };
 }
 
 // Los cuatro dedos de cada pie: separación lateral y cuánto se adelanta cada uno
 export const DEDOS = [[-0.036, -0.016], [-0.0125, 0.004], [0.0125, 0.004], [0.036, -0.016]];
 
+/** Oreja caída: una hoja fina que sale del cráneo hacia el lado, se dobla y cuelga. Es una sola superficie repartida entre los dos huesos, así no se le nota la unión. */
+function orejaCaida(l, s, y, lo) {
+  const P = [[0.07, 1.292], [0.1, 1.286], [0.125, 1.258], [0.136, 1.21], [0.14, 1.145], [0.14, 1.075], [0.136, 1.015]].map(([x, v]) => [x, y(1.3 + (v - 1.3) * lo)]), C = [];
+  for (let i = 0; i < P.length - 1; i++) { const q = (k) => P[Math.min(P.length - 1, Math.max(0, i + k))]; for (let j = 0; j < 3; j++) { const t = j / 3; C.push([0, 1].map((e) => 0.5 * (2 * q(0)[e] + (q(1)[e] - q(-1)[e]) * t + (2 * q(-1)[e] - 5 * q(0)[e] + 4 * q(1)[e] - q(2)[e]) * t * t + (3 * q(0)[e] - q(-1)[e] - 3 * q(1)[e] + q(2)[e]) * t ** 3))); } }
+  C.push(P.at(-1)); const n = C.length - 1;
+  const hoja = (x, v, z) => {
+    let t = 0, dn = 9; const zc = 0.567, ax = s * x + (z - zc - 0.02) * 0.3; // el borde de adelante se arrima a la mejilla
+    for (let i = 0; i < n; i++) { const bx = C[i + 1][0] - C[i][0], by = C[i + 1][1] - C[i][1], px = ax - C[i][0], py = v - C[i][1], h = Math.min(1, Math.max(0, (px * bx + py * by) / (bx * bx + by * by))), d = Math.hypot(px - bx * h, py - by * h); if (d < dn) { dn = d; t = (i + h) / n; } }
+    const w = (0.046 + 0.038 * rampa(t, 0.05, 0.65)) * Math.sqrt(Math.max(0.002, 1 - Math.max(0, (t - 0.55) / 0.45) ** 2.4)), g = 0.0125, dz = z - zc - 0.024 * t;
+    const k0 = Math.hypot(dn / g, dz / w), k1 = Math.hypot(dn / (g * g), dz / (w * w)); return [k1 < 1e-9 ? -g : (k0 * (k0 - 1)) / k1, t];
+  };
+  const c = [s * 0.11, y(1.3 - 0.14 * lo), 0.58], R = 0.1 + 0.1 * lo;
+  return [{ hueso: 'oreja1' + l, k: 0.004, c, R, d: (x, v, z) => { const [d, t] = hoja(x, v, z); return d + Math.max(0, t - 0.5) * 0.12; } },
+    { hueso: 'oreja2' + l, k: 0.004, c, R, d: (x, v, z) => { const [d, t] = hoja(x, v, z); return d + Math.max(0, 0.5 - t) * 0.12; } }];
+}
+
 function volumenes(a) {
-  const { J, y, h } = articulaciones(a);
+  const { J, y, h, zt, dz, L } = articulaciones(a), fl = a.cuello;
   const g = a.cuerpo, p = (n) => J[n].slice(1), V = [], R = [], M = [], O = { I: [], D: [] };
   const add = (...v) => V.push(...v);
   // Tronco: costillar hondo, cintura recogida, cruz y grupa
   add(elipsoide('pecho', [0, y(0.735), 0.195], [0.158 * g, 0.245 * g, 0.255], 0.09),
-    elipsoide('lomo', [0, y(0.765), -0.03], [0.163 * g, 0.21 * g, 0.27], 0.09),
-    elipsoide('lomo', [0, y(0.812), -0.245], [0.128 * g, 0.143 * g, 0.24], 0.09),
-    elipsoide('pelvis', [0, y(0.822), -0.42], [0.13 * g, 0.148 * g, 0.172], 0.09),
+    elipsoide('lomo', [0, y(0.765), zt(-0.03)], [0.158 * g, 0.205 * g, 0.27 * L], 0.09),
+    elipsoide('lomo', [0, y(0.812), zt(-0.245)], [0.13 * g, 0.15 * g, 0.24 * L], 0.09),
+    elipsoide('pelvis', [0, y(0.822), -0.42 + dz], [0.13 * g, 0.148 * g, 0.172], 0.09),
     elipsoide('pecho', [0, y(0.925), 0.17], [0.055, 0.055, 0.13], 0.1),
-    elipsoide('pecho', [0, y(0.69), 0.385], [0.088, 0.125, 0.085], 0.09),
-    capsula('cerviz', [0, y(0.86), 0.3], [0, y(0.99), 0.4], 0.142, 0.121, 0.09), capsula('cuello', [0, y(0.99), 0.4], [0, y(1.12), 0.5], 0.121, 0.1, 0.09),
+    elipsoide('pecho', [0, y(0.72), 0.40], [0.078, 0.12, 0.09], 0.09),
+    capsula('cerviz', [0, y(0.86), 0.3], [0, y(0.99), 0.4], 0.142 * fl, 0.121 * fl, 0.09), capsula('cuello', [0, y(0.99), 0.4], [0, y(1.12), 0.5], 0.121 * fl, 0.1 * fl, 0.09),
     capsula('cerviz', [0, y(0.965), 0.245], [0, y(1.08), 0.355], 0.075, 0.073, 0.08), capsula('cuello', [0, y(1.08), 0.355], [0, y(1.205), 0.475], 0.073, 0.072, 0.08));
   // Cabeza: cráneo, frente, pómulos y un hocico cuadrado con belfos que tapan la mandíbula
   const zh = (z) => 0.72 + (z - 0.72) * h;
   add(elipsoide('cabeza', [0, y(1.226), 0.585], [0.119, 0.103, 0.136], 0.06),
-    capsula('cabeza', [0, y(1.182), 0.7], [0, y(1.163), zh(0.925)], 0.066, 0.05, 0.05));
+    capsula('cabeza', [0, y(1.176), 0.7], [0, y(1.156), zh(0.925)], 0.062, 0.042, 0.06));
   for (const s of [1, -1]) add(elipsoide('cabeza', [s * 0.066, y(1.17), 0.63], [0.058, 0.07, 0.09], 0.05),
-    elipsoide('cabeza', [s * 0.05, y(1.262), 0.682], [0.042, 0.03, 0.042], 0.045),
-    capsula('cabeza', [s * 0.036, y(1.142), 0.735], [s * 0.031, y(1.128), zh(0.915)], 0.048, 0.043, 0.03));
+    elipsoide('cabeza', [s * 0.054, y(1.25), 0.69], [0.036, 0.026, 0.036], 0.04),
+    capsula('cabeza', [s * 0.032, y(1.14), 0.735], [s * 0.018, y(1.122), zh(0.912)], 0.044, 0.034, 0.03));
   // La mandíbula es una pieza aparte: así la boca abre limpia y cerrada queda metida bajo los belfos
-  M.push(capsula('mandibula', [0, y(1.118), 0.63], [0, y(1.096), zh(0.885)], 0.046, 0.03, 0.02), elipsoide('mandibula', [0, y(1.1), 0.66], [0.056, 0.036, 0.06], 0.03));
+  M.push(capsula('mandibula', [0, y(1.118), 0.63], [0, y(1.096), zh(0.875)], 0.042, 0.021, 0.02), elipsoide('mandibula', [0, y(1.1), 0.66], [0.056, 0.036, 0.06], 0.03));
   // Patas
   for (const [s, l] of [[1, 'I'], [-1, 'D']]) {
     const e = (q, d) => [q[0] + s * d[0], q[1] + d[1], q[2] + d[2]];
@@ -90,14 +109,12 @@ function volumenes(a) {
     if (a.orejas === 'erguidas') { // hojas planas y triangulares a lo largo del eje de la oreja
       const gi = 0.3 + a.abreOrejas, an = 1 + 0.22 * a.abreOrejas, en = (o, t, z) => [o[0] + s * Math.sin(gi) * t, o[1] + Math.cos(gi) * t, o[2] + z], hoja = (h, c, r) => elipsoide(h + l, c, r, 0.03, s * -gi, 0, s * -0.35 * (1 - 0.6 * a.abreOrejas));
       O[l].push(hoja('oreja1', en(o1, 0.0, -0.002), [0.054 * an, 0.062, 0.03]), hoja('oreja1', en(o1, 0.058 * lo, 0.012), [0.047 * an, 0.085 * lo, 0.0185]), hoja('oreja2', en(o2, 0.012 * lo, 0.004), [0.032 * an, 0.08 * lo, 0.0145]), hoja('oreja2', en(o2, 0.064 * lo, 0.006), [0.0165 * an, 0.05 * lo, 0.0105]));
-    } else O[l].push(elipsoide('oreja1' + l, e(o1, [0.018, -0.012, 0.004]), [0.021, 0.072, 0.06], 0.03, s * 0.86, 0, s * -0.15),
-      elipsoide('oreja2' + l, [o2[0] + s * 0.012, o2[1] - 0.062 * lo, o2[2] + 0.012], [0.0165, 0.118 * lo, 0.083], 0.035, s * 0.05, 0, s * -0.42),
-      elipsoide('oreja2' + l, [o2[0] + s * 0.007, o2[1] - 0.128 * lo, o2[2] + 0.024], [0.0155, 0.078 * lo, 0.066], 0.03, s * -0.08, 0, s * -0.5));
-    const oj = 1 + 0.16 * a.ojosGrandes; R.push(elipsoide('cabeza', [s * 0.0625, y(1.213), 0.7315], [0.029 * oj, 0.021 * oj * (1 + 0.2 * a.ojosGrandes), 0.03], 0.014));
+    } else O[l].push(...orejaCaida(l, s, y, lo));
+    const oj = 1 + 0.16 * a.ojosGrandes; R.push(elipsoide('cabeza', [s * 0.0625, y(1.212), 0.7215], [0.029 * oj, 0.021 * oj * (1 + 0.2 * a.ojosGrandes), 0.03], 0.014));
   }
   for (let i = 1; i <= 4; i++) {
     const fin = i < 4 ? p('cola' + (i + 1)) : (() => { const q = p('cola4'), r = p('cola3'); return [0, q[1] + (q[1] - r[1]) * 0.8, q[2] + (q[2] - r[2]) * 0.8 + 0.03]; })();
-    add(capsula('cola' + i, p('cola' + i), fin, [0.05, 0.036, 0.03, 0.025][i - 1], [0.036, 0.03, 0.025, 0.011][i - 1], i === 1 ? 0.07 : 0.02));
+    add(capsula('cola' + i, p('cola' + i), fin, [0.05, 0.036, 0.027, 0.019][i - 1], [0.036, 0.027, 0.019, 0.008][i - 1], i === 1 ? 0.07 : 0.008));
   }
   return { V, R, M, O, J, y, h, zh };
 }
@@ -110,15 +127,15 @@ function negroYFuego(x, y, z, p, zh, hueso, n) {
   const ax = Math.abs(x), bulto = (cx, cy, cz, rx, ry, rz) => Math.exp(-(((ax - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + ((z - cz) / rz) ** 2)), j = n * 0.012;
   if (/cabeza|mandibula/.test(hueso)) {
     // Costados del hocico, mejillas bajas y garganta en fuego; el puente de la nariz y la frente quedan negros
-    const lados = rampa(z + (1.19 - y) * 0.7 - 0.735 + j, -0.02, 0.025) * rampa(1.205 - y + ax * 0.35 + j, -0.015, 0.02) * rampa(ax - 0.014 - 0.02 * rampa(z, 0.86, 0.74) + rampa(1.17 - y, 0, 0.02), -0.006, 0.01), bajo = rampa(1.12 - y, -0.012, 0.015) * rampa(0.085 - ax, -0.01, 0.02);
-    const ceja = bulto(0.046, 1.272, 0.7, 0.021, 0.017, 0.05), fuego = Math.max(hueso === 'mandibula' ? 1 : 0, lados, bajo), menton = Math.max(hueso === 'mandibula' ? rampa(z, 0.74, 0.8) : 0, rampa(1.122 - y, -0.012, 0.012) * rampa(z, 0.78, 0.84));
+    const lados = rampa(z + (1.19 - y) * 0.7 - 0.735 + j, -0.02, 0.025) * rampa(1.19 - y + ax * 0.3 + j, -0.015, 0.02) * rampa(ax - 0.014 - 0.02 * rampa(z, 0.86, 0.74) + rampa(1.17 - y, 0, 0.02), -0.006, 0.01), bajo = rampa(1.12 - y, -0.012, 0.015) * rampa(0.085 - ax, -0.01, 0.02);
+    const ceja = bulto(0.043, 1.266, 0.7, 0.02, 0.018, 0.05), fuego = Math.max(hueso === 'mandibula' ? 1 : 0, lados, bajo), menton = Math.max(hueso === 'mandibula' ? rampa(z, 0.74, 0.8) : 0, rampa(1.122 - y, -0.012, 0.012) * rampa(z, 0.78, 0.84));
     const canas = p.canas * Math.min(0.62, 0.62 * bulto(0.04, 1.135, 0.86, 0.06, 0.045, 0.13) + 0.44 * bulto(0.045, 1.18, 0.8, 0.05, 0.045, 0.09) + 0.42 * bulto(0.075, 1.205, 0.735, 0.045, 0.035, 0.05));
-    return [1 - fuego, Math.max(ceja * 0.95, menton * (0.36 + 0.26 * p.canas), canas)];
+    return [(1 - fuego) * (1 - rampa(ceja, 0.36, 0.62)), Math.max(p.canas * rampa(ceja, 0.36, 0.62), menton * (0.36 + 0.26 * p.canas), canas)];
   }
   if (/cola/.test(hueso)) return [1, 0];
   const frente = (z - 0.4) * 0.79 - (y - 0.99) * 0.61, arriba = (y - 0.99) * 0.79 + (z - 0.4) * 0.61; // cara de adelante del cuello y altura a lo largo de él
   const garganta = /cuello|cerviz/.test(hueso) ? rampa(frente, 0.045, 0.075) * rampa(arriba + j, 0.035, 0.075) * rampa(0.085 - ax, -0.01, 0.02) : 0;
-  const pecho = /pecho|brazo|cerviz/.test(hueso) && z > 0.3 ? rampa(Math.exp(-(((ax - 0.075) / 0.082) ** 4) - ((y - 0.735 - (ax - 0.07) * 0.18 - j * 1.6) / 0.05) ** 2 - ((z - 0.42) / 0.16) ** 2), 0.3, 0.5) * rampa(ax - 0.01 - j * 0.3, 0, 0.012) : 0;
+  const pecho = /pecho|brazo|cerviz/.test(hueso) && z > 0.3 ? rampa(Math.exp(-(((ax - 0.07) / 0.066) ** 2) - ((y - 0.735 - (ax - 0.07) * 0.25 - j) / 0.046) ** 2 - ((z - 0.46) / 0.12) ** 2), 0.25, 0.55) * rampa(ax - 0.01 - j * 0.3, 0, 0.012) : 0;
   let pata = 0;
   if (/antebrazo|mano|dedosM/.test(hueso)) pata = rampa(0.4 - y - (ax - 0.125) * 1.6 + (z - 0.17) * 0.5 + j * 2, -0.05, 0.05);
   else if (/pierna|pie[ID]|dedosP|muslo/.test(hueso)) pata = Math.max(rampa(0.3 - y - (ax - 0.13) * 1.2 + j * 2, -0.05, 0.05), rampa(0.1 - ax, -0.015, 0.02) * rampa(0.62 - y, -0.03, 0.05));
@@ -131,7 +148,7 @@ function zonas(x, y0, z, sube, a, zh, hueso, nz) {
   const y = y0 - sube, ax = Math.abs(x), n = ruido(x, y, z), p = a.patron;
   const cabeza = /cabeza|mandibula|oreja/.test(hueso), pata = /brazo|mano|dedos|pierna|pie|muslo/.test(hueso), oreja = hueso.startsWith('oreja');
   let manto = 0, claro = 0, orejas = 0, piel = 0;
-  if (oreja) orejas = a.orejas === 'erguidas' ? rampa(0.35 - nz, -0.15, 0.2) : rampa(ax, 0.1, 0.13) * 0.85 + 0.15; // por dentro, la oreja parada es clara
+  if (oreja) orejas = a.orejas === 'erguidas' ? rampa(0.35 - nz, -0.15, 0.2) : (p.fuego > 0.5 ? 1 : rampa(ax, 0.07, 0.1)); // por dentro, la oreja parada es clara
   else if (p.fuego > 0.5) [manto, claro] = negroYFuego(x, y, z, p, zh, hueso, n);
   else if (cabeza) {
     // Franja fina en la frente que se abre hacia el hocico blanco
@@ -155,7 +172,7 @@ function zonas(x, y0, z, sube, a, zh, hueso, nz) {
     if (pata && y < 0.68) manto = 0;
   }
   // Contorno del ojo, labio y piel de dentro de la boca
-  const ojo = Math.hypot(ax - 0.0625, (y - 1.213) * 1.35, (z - 0.742) * 0.8);
+  const ojo = Math.hypot(ax - 0.0625, (y - 1.213) * 1.35, (z - 0.73) * 0.8);
   if (hueso === 'mandibula') piel = Math.max(rampa(y - 1.103 + 0.02 * rampa(z, 0.7, 0.85), -0.004, 0.008), 0);
   else if (cabeza && !oreja) piel = Math.max(rampa(0.032 - ojo, -0.004, 0.006), rampa(1.098 - y, -0.003, 0.007) * rampa(z, 0.7, 0.75) * rampa(0.075 - ax, 0, 0.012));
   return [manto, claro, orejas, piel];
@@ -178,11 +195,11 @@ function bolita(cx, cy, cz, rx, ry, rz) {
  */
 export function construirCuerpo(ficha = {}, { paso = 0.0135, lejos = false } = {}) {
   const a = mezclarFicha(ficha), T = a.talla;
-  const { V, R, M, O, J, y, zh } = volumenes(a), sube = y(0);
+  const est = articulaciones(a), { V, R, M, O, J, y, zh } = volumenes(a), sube = y(0);
   const nombres = Object.keys(J), idx = Object.fromEntries(nombres.map((n, i) => [n, i]));
   const f = campo(V, R), fino = paso * 0.62, alto = y(1.03), medio = Math.max(0.26, 0.19 * a.cuerpo + 0.04); // la rejilla crece con el cuerpo y con las orejas para no cortarlos
   const borde = (vols, i, s) => s * Math.max(...vols.map((v) => s * v.c[i] + v.R)) + s * 0.015;
-  const piezas = [{ id: 0, vols: V, m: mallar(f, lineas(-medio, medio, paso * 0.92), lineas(-0.02, y(1.62), paso, [[-1, 0.8], [0.12, 1], [alto, 0.64]]), lineas(-1.0, zh(0.93) + 0.12, paso, [[0.52, 0.66]]), paso) },
+  const piezas = [{ id: 0, vols: V, m: mallar(f, lineas(-medio, medio, paso * 0.92), lineas(-0.02, y(1.62), paso, [[-1, 0.8], [0.12, 1], [alto, 0.64]]), lineas(-1.05 + est.dz, zh(0.93) + 0.12, paso, [[0.52, 0.66]]), paso) },
     { id: -1, vols: M, m: mallar(campo(M), lineas(-0.08, 0.08, fino), lineas(y(1.03), y(1.19), fino), lineas(0.55, zh(0.885) + 0.06, fino), fino) },
     ...['I', 'D'].map((l) => { const vols = O[l], xs = J['oreja2' + l][1], s = Math.sign(xs); return { id: 1, vols, raiz: 'oreja1' + l, m: mallar(campo(vols), s > 0 ? lineas(0.0, borde(vols, 0, 1), fino * 0.8) : lineas(borde(vols, 0, -1), 0.0, fino * 0.8), lineas(borde(vols, 1, -1), borde(vols, 1, 1), fino), lineas(borde(vols, 2, -1), borde(vols, 2, 1), fino), fino) }; })];
   const suma = (k) => piezas.reduce((t, p) => t + p.m[k].length, 0), pos = new Float32Array(suma('pos')), normal = new Float32Array(pos.length), ind = new Uint32Array(suma('ind')), parte = new Float32Array(pos.length / 3), volsDe = [];
@@ -199,7 +216,8 @@ export function construirCuerpo(ficha = {}, { paso = 0.0135, lejos = false } = {
     if (pieza.raiz) d[idx.cabeza] = d[m] + 0.05 * rampa(Math.hypot(Math.abs(px) - Math.abs(J[pieza.raiz][1]), py - J[pieza.raiz][2]), 0.0, 0.06); // la raíz de la oreja va pegada al cráneo
     let s = 0; for (const k of vecinos[m]) s += todos[i * nb + k] = Math.exp(-(((d[k] - d[m]) / 0.042) ** 1.6));
     for (const k of vecinos[m]) todos[i * nb + k] /= s;
-    const z = zonas(px, py, pz, sube, a, zh, nombres[m], normal[i * 3 + 2]);
+    const { zt, dz, L } = est, zp = pz > 0.2 ? pz : /pecho|lomo|pelvis/.test(nombres[m]) ? 0.2 + (pz - 0.2) / L : /dedosP/.test(nombres[m]) ? pz - J.dedosPI[3] - 0.47 : pz < 0.05 ? pz - dz : pz; // los dibujos del pelo no saben del largo
+    const z = zonas(px, py, zp, sube, a, zh, nombres[m], normal[i * 3 + 2]);
     zona.set(z, i * 4);
     const n = nombres[m], cerca = Math.hypot(px, py - y(1.165), pz - zh(0.925) - 0.046);
     let l = /cabeza/.test(n) ? 0.36 - 0.24 * rampa(pz, 0.68, 0.84) : /mandibula/.test(n) ? 0.1 : /oreja/.test(n) ? 0.2 : /mano|dedos|pie[ID]/.test(n) ? 0.26 : /antebrazo|pierna/.test(n) ? 0.42 : /cola/.test(n) ? 1.1 : 0.85;
@@ -234,7 +252,7 @@ export function construirCuerpo(ficha = {}, { paso = 0.0135, lejos = false } = {
     for (let q = 0; q < 4; q++) { correa.hueso[k * 4 + q] = hueso[j * 4 + q]; correa.peso[k * 4 + q] = peso[j * 4 + q]; }
   }
   let r = { pos, normal, reposo, zona, pelo, parte, hueso, peso, ind };
-  if (lejos) for (const b of [bolita(0, y(1.168), zh(0.925) + 0.046, 0.036, 0.024, 0.027), ...[1, -1].map((s) => bolita(s * 0.0625, y(1.213), 0.7285, 0.029, 0.023, 0.029))]) {
+  if (lejos) for (const b of [bolita(0, y(1.163), zh(0.925) + 0.046, 0.029, 0.02, 0.022), ...[1, -1].map((s) => bolita(s * 0.0605, y(1.211), 0.7175, 0.029, 0.023, 0.029))]) {
     const n = b.pos.length / 3, v = r.pos.length / 3, sumar = (a, l) => { const o = new a.constructor(a.length + l.length); o.set(a); o.set(l, a.length); return o; }, cada = (l) => Array.from({ length: n }, () => l).flat();
     r = { pos: sumar(r.pos, b.pos.map((x) => x * T)), normal: sumar(r.normal, b.normal), reposo: sumar(r.reposo, b.pos), zona: sumar(r.zona, cada([0, 0, 0, 1])), pelo: sumar(r.pelo, cada([0])), parte: sumar(r.parte, cada([0])), hueso: sumar(r.hueso, cada([idx.cabeza, 0, 0, 0])), peso: sumar(r.peso, cada([1, 0, 0, 0])), ind: sumar(r.ind, b.ind.map((x) => x + v)) };
   }

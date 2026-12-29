@@ -63,6 +63,9 @@ export class Animador {
     this.orejas = [0, 0].map(() => ({ x: 0, vx: 0, z: 0, vz: 0 }));
     this.cola = [0, 1, 2, 3].map(() => ({ y: 0, v: 0, x: 0, vx: 0 }));
     this.cabAnt = null; this.velCab = V(); this.sacude = 0;
+    // Sentado, el tronco se levanta solo hasta donde las patas de adelante tocan el suelo: menos en uno corto de patas o largo de cuerpo.
+    const dz = (r.brazoI.z - r.pelvis.z) / this.T, dy = (r.pelvis.y - r.brazoI.y) / this.T, alza = Math.asin(lim((r.brazoI.y / this.T - 0.23) / Math.hypot(dz, dy), 0, 1)) + Math.atan2(dy, dz);
+    this.sienta = Math.min(1, alza / 0.86);
     this.listo = false;
   }
 
@@ -128,6 +131,7 @@ export class Animador {
     this.vel.a(f.vel, dt); this.ale.a(f.alegria, dt); this.mie.a(f.miedo, dt); this.ale2.a(f.alerta, dt);
     this.pies(f, dt, a, f.gesto);
     const m = {}; for (const k of ESCALARES) m[k] = this.listo ? r[k].a(mez(de[k], a[k], u), dt) : (r[k].v = de[k]);
+    if (this.sienta < 1) { const k = 1 - (1 - this.sienta) * lim01((-m.pel - 0.25) / 0.3); m.pel *= k; m.lom *= k; m.pec *= k; }
     const v = this.vel.v, w = this.marcha.v, g = this.galope, tr = this.trote, ph = this.fase * TAU, miedo = this.mie.v, ale = this.ale.v, alerta = this.ale2.v;
 
     // Suelo bajo el tren delantero y el trasero: inclina el tronco en las pendientes
