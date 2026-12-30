@@ -13,17 +13,17 @@
 <meta name="theme-color" content="#36160b">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23fbc82f' stroke='%231d1410' stroke-width='2' d='M4 12h24l-3 9H7z'/%3E%3Ccircle cx='9' cy='24' r='5' fill='%231d1410'/%3E%3Ccircle cx='23' cy='24' r='5' fill='%231d1410'/%3E%3C/svg%3E">
 <title>Carritos de Barrio</title>
-  <script type="module" crossorigin src="./assets/index-BIYePl4U.js"></script>
+  <script type="module" crossorigin src="./assets/index-CtAj61ao.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/numeros-Dzv1auUr.js">
   <link rel="modulepreload" crossorigin href="./assets/aspectos-C32HCex7.js">
-  <link rel="modulepreload" crossorigin href="./assets/dom-DeUReuMj.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-Bk2rbust.css">
+  <link rel="modulepreload" crossorigin href="./assets/dom-CytHKXqq.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-B9LnHHRq.css">
 </head>
 <body>
 <canvas id="lienzo" aria-label="Vista del juego"></canvas>
 
 <section id="portada" aria-label="Bienvenida">
-  <img class="portada-bg" src="./og.jpg" alt="Carrito bajando a toda velocidad por una calle del barrio">
+  <img class="portada-bg" src="./portada.webp" alt="Carrito bajando a toda velocidad por una calle del barrio">
   <div class="portada-velo" aria-hidden="true"></div>
   <div class="portada-contenido">
     <span class="portada-etiqueta">Carreras en calles reales de Chile</span>
@@ -37,6 +37,13 @@
     <button id="portada-entrar" class="boton portada-cta">¡Entrar al juego!</button>
   </div>
 </section>
+<script>
+// Responde al primer toque aunque el juego todavía se esté bajando. ui/portada.ts lo deja pasar cuando está listo.
+document.getElementById('portada-entrar').onclick = (e) => {
+  e.currentTarget.dataset.espera = '';
+  e.currentTarget.textContent = 'Cargando…';
+};
+</script>
 
 <p id="compra-aviso" class="compra-aviso" role="status" aria-live="polite" hidden></p>
 
