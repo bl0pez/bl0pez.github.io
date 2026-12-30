@@ -13,9 +13,20 @@ export interface Juego {
   /** Captura real, jugando. */
   captura: ImageMetadata;
   alt: string;
+  /** Lo mejor del juego en frases cortas, para la portada. */
+  puntos?: string[];
 }
 
+// El primero es el principal: el único que sale en la portada. Todos salen en /juegos/.
 export const juegos: Juego[] = [
+  {
+    slug: 'carritos-de-barrio',
+    captura: carritos,
+    alt: 'Tres carritos de madera bajan por una calle con casas de colores, banderines y vecinos que saludan.',
+    nombre: 'Carritos de Barrio',
+    resumen: 'Arma tu carrito con piezas del barrio y tírate cuesta abajo por calles reales. Gana carreras, mejora tus piezas y busca bajadas en el mapa.',
+    puntos: ['Calles reales de Arica, Valparaíso y Coquimbo', 'Choques, piruetas y carreras con 2 a 4 personas', 'Gratis, en el celular o en el PC'],
+  },
   {
     slug: 'licencia-moto',
     captura: moto,
@@ -43,12 +54,5 @@ export const juegos: Juego[] = [
     alt: 'Una nave vuela sobre una rejilla morada entre estrellas y meteoros.',
     nombre: 'Lluvia de Estrellas',
     resumen: 'Recoge estrellas, esquiva meteoros y supera tu récord. Se juega en el celular y en el PC.',
-  },
-  {
-    slug: 'carritos-de-barrio',
-    captura: carritos,
-    alt: 'Tres carritos de madera bajan juntos por una calle con casas de colores.',
-    nombre: 'Carritos de Barrio',
-    resumen: 'Arma tu carrito con piezas del barrio y tírate cuesta abajo por calles reales. Gana carreras, mejora tus piezas y busca bajadas en el mapa.',
   },
 ];

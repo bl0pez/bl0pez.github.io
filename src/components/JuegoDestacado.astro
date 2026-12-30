@@ -17,12 +17,8 @@ const { juego } = Astro.props;
     <p class="indicador"><Icon name="cube" size={20} /> Experiencia 3D</p>
     <h3>{juego.nombre}</h3>
     <p class="muted">{juego.resumen}</p>
-    <ul class="muted">
-      <li>Circuito del examen práctico</li>
-      <li>Calles reales de Santiago</li>
-      <li>Simulacro del examen teórico</li>
-    </ul>
-    <a class="btn btn-primary" href={`/juegos/${juego.slug}/`}>Jugar Moto Escuela</a>
+    {juego.puntos && <ul class="muted">{juego.puntos.map((x) => <li>{x}</li>)}</ul>}
+    <a class="btn btn-primary" href={`/juegos/${juego.slug}/`}>Jugar {juego.nombre}</a>
   </div>
 </article>
 

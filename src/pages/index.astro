@@ -12,7 +12,7 @@ import mascotas from '../data/mascotas.json';
 import milo from '../assets/mascotas/milo.jpg';
 
 const destacado = tutoriales[0];
-const [juegoPrincipal, ...otrosJuegos] = juegos;
+const [juegoPrincipal] = juegos;
 ---
 
 <Page
@@ -48,10 +48,10 @@ const [juegoPrincipal, ...otrosJuegos] = juegos;
       </a>
     ))}
 
-    <a class="tile mini" href="/marte/">
-      <Icon name="rocket-launch" size={28} class="mini-icon" />
-      <strong>Vamos a Marte en vivo</strong>
-      <span class="muted">Busca tu astronauta en la base</span>
+    <a class="tile mini" href={`/juegos/${juegoPrincipal.slug}/`}>
+      <Icon name="flag-checkered" size={28} class="mini-icon" />
+      <strong>Juega {juegoPrincipal.nombre}</strong>
+      <span class="muted">Tírate cuesta abajo por calles reales</span>
     </a>
   </section>
 
@@ -66,23 +66,10 @@ const [juegoPrincipal, ...otrosJuegos] = juegos;
   </section>
 
   <section class="wrap section" aria-labelledby="h-juegos">
-    <h2 class="section-title" id="h-juegos">Juegos gratis</h2>
-    <p class="section-lead">Hechos con IA. Se juegan en el navegador, en el celular o en el PC, sin instalar nada.</p>
+    <h2 class="section-title" id="h-juegos">Juega gratis</h2>
+    <p class="section-lead">Hecho con IA. Se juega en el navegador, en el celular o en el PC, sin instalar nada.</p>
     <JuegoDestacado juego={juegoPrincipal} />
-    <ul class="games">
-      {otrosJuegos.map((j) => (
-        <li>
-          <a class="tile game" href={`/juegos/${j.slug}/`}>
-            <Image src={j.captura} alt={j.alt} widths={[400, 700, 1000, 1200]} sizes="(max-width: 767px) 100vw, 50vw" />
-            <span class="topic-body">
-              <strong>{j.nombre}</strong>
-              <span class="muted">{j.resumen}</span>
-              <span class="play">Jugar ▶</span>
-            </span>
-          </a>
-        </li>
-      ))}
-    </ul>
+    <a class="mas-juegos" href="/juegos/">Ver todos los juegos</a>
   </section>
 
   <section class="wrap section" aria-labelledby="h-nuevos">
@@ -269,13 +256,11 @@ const [juegoPrincipal, ...otrosJuegos] = juegos;
 
   @media (hover: hover) and (pointer: fine) {
     .featured:hover :global(img),
-    .mascotas .tile:hover :global(img),
-    .game:hover :global(img) {
+    .mascotas .tile:hover :global(img) {
       transform: scale(1.03);
     }
 
     .topic:hover,
-    .game:hover,
     .mini:hover {
       outline: 1px solid var(--color-ink);
     }
@@ -288,49 +273,10 @@ const [juegoPrincipal, ...otrosJuegos] = juegos;
     margin-top: 32px;
   }
 
-  .games {
-    list-style: none;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-    margin-top: 16px;
-  }
-
-  .game {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    overflow: hidden;
-    text-decoration: none;
-  }
-
-  .game :global(img) {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 16 / 10;
-    object-fit: cover;
-    transition: transform 600ms var(--ease-out);
-  }
-
-  .game .topic-body {
-    position: relative;
-    flex: 1;
-    align-content: start;
-    padding: 20px 26px 24px;
-    background: var(--color-tile);
-  }
-
-  .game strong {
-    font-size: 1.375rem;
-    font-weight: 700;
-    letter-spacing: -0.015em;
-    line-height: 1.3;
-  }
-
-  .play {
-    margin-top: 6px;
+  .mas-juegos {
+    display: inline-block;
+    margin-top: 20px;
+    padding-block: 10px;
     font-weight: 700;
     color: var(--color-green-ink);
   }
@@ -473,10 +419,6 @@ const [juegoPrincipal, ...otrosJuegos] = juegos;
 
     .mini {
       min-height: 150px;
-    }
-
-    .games {
-      grid-template-columns: minmax(0, 1fr);
     }
 
     .topic {
