@@ -101,6 +101,9 @@ function materialPelo(conPelo, comunes) {
   return m;
 }
 
+/** El pelo se ve menos saturado que un color liso con la misma luz: sin esto el párpado del gato resalta como un parche naranja. */
+function apagado(c) { const l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; return c.lerp(new THREE.Color(l, l, l), 0.55).multiplyScalar(0.27); }
+
 function texturaOjo(color, gato) {
   const c = document.createElement('canvas'); c.width = c.height = 256;
   const g = c.getContext('2d'), base = new THREE.Color(color);
@@ -156,7 +159,7 @@ export function crearPerro(ficha = {}, { capas = 18, paso = 0.0135, collar = '#c
   en('cabeza', nariz, 0, ...cara.nariz); nariz.scale.setScalar(cara.tamNariz);
   const tex = texturaOjo(a.colores.ojos, gato), mOjo = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.55 });
   // Párpado: pelo del color de la cara con un filo oscuro. Los dos casquetes se abren como una almendra.
-  const mPar = new THREE.MeshStandardMaterial({ roughness: 0.85, vertexColors: true, side: THREE.DoubleSide }), filo = col(gato ? '#1d1512' : a.colores.nariz), pielOjo = gato ? col(a.patron.puntas > 0.5 ? a.colores.orejas : a.colores.base).multiplyScalar(0.42) : a.patron.fuego > 0.5 ? col(a.colores.manto).multiplyScalar(1.6) : col(a.colores.base).multiplyScalar(0.5), lerpC = new THREE.Color();
+  const mPar = new THREE.MeshStandardMaterial({ roughness: 0.85, vertexColors: true, side: THREE.DoubleSide }), filo = col(gato ? '#1d1512' : a.colores.nariz), pielOjo = gato ? apagado(col(a.patron.puntas > 0.5 ? a.colores.orejas : a.colores.base)) : a.patron.fuego > 0.5 ? col(a.colores.manto).multiplyScalar(1.6) : col(a.colores.base).multiplyScalar(0.5), lerpC = new THREE.Color();
   const ojos = [], parpados = [], cuencas = [], mBrillo = new THREE.MeshBasicMaterial({ color: '#f4f2ea', vertexColors: true, transparent: true, depthWrite: false });
   for (const s of [1, -1]) {
     const cuenca = new THREE.Group(); en('cabeza', cuenca, s * cara.ojo[0], cara.ojo[1], cara.ojo[2]); cuenca.rotation.set(cara.giroOjo[0], s * cara.giroOjo[1], s * cara.giroOjo[2]); cuenca.scale.setScalar(cara.tamOjo * (1 + 0.16 * a.ojosGrandes));
