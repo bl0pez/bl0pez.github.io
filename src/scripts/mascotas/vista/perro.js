@@ -66,7 +66,7 @@ function materialPelo(conPelo, comunes) {
       #else
         const float uCapa = 0.0;
       #endif
-      uniform float uDensidad, uPecas, uSube, uLiso; float hebra = 0.5; uniform vec3 uBase, uManto, uClaro, uOrejas, uNariz; varying vec3 vReposo, vMezcla; varying vec4 vZona; varying float vPelo, vParte;` + PELO_FRAG)
+      uniform float uPieZ, uDensidad, uPecas, uSube, uLiso; float hebra = 0.5; uniform vec3 uBase, uManto, uClaro, uOrejas, uNariz; varying vec3 vReposo, vMezcla; varying vec4 vZona; varying float vPelo, vParte;` + PELO_FRAG)
       .replace('#include <map_fragment>', /* glsl */ `
         vec3 q = vReposo + (vec3(ruidoS(vReposo * 40.0), ruidoS(vReposo * 40.0 + 9.0), ruidoS(vReposo * 40.0 + 21.0)) - 0.5) * 0.012;
         // Hebras largas en el sentido del pelo. Entre zonas, unos mechones siguen a una y otros a la otra.
@@ -89,15 +89,15 @@ function materialPelo(conPelo, comunes) {
           if (cobertura < 0.04) discard;
         }
         diffuseColor.rgb = colorPelo(vReposo, vZona, az) * mix(mix(0.55, 1.08, uCapa), 0.92, uLiso) * mix(0.78 + 0.44 * az, 1.0, smoothstep(0.6, 1.4, length(fwidth(cel)) * 0.6));
-        { float pie = vReposo.z < -0.2 ? -0.47 : 0.235, cx = pie < 0.0 ? 0.125 : 0.122, dx = abs(vReposo.x) - cx, sep = min(abs(abs(dx) - 0.0245), abs(dx)), alP = vReposo.y;
+        { float pie = vReposo.z < -0.2 ? uPieZ : 0.235, cx = pie < 0.0 ? 0.125 : 0.122, dx = abs(vReposo.x) - cx, sep = min(abs(abs(dx) - 0.0245), abs(dx)), alP = vReposo.y;
           float raya = (1.0 - smoothstep(0.0012, 0.0055, sep)) * smoothstep(0.052, 0.034, alP) * smoothstep(0.052, 0.074, vReposo.z - pie); diffuseColor.rgb *= 1.0 - 0.55 * raya; }
         if (vParte < -0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.33, 0.09, 0.09), smoothstep(0.45, 0.9, vZona.w) * smoothstep(0.052, 0.03, abs(vReposo.x)));
         diffuseColor.rgb += (0.006 + 0.016 * az) * uCapa * vec3(1.0, 0.93, 0.86); // luz que se cuela entre las hebras: el negro conserva el volumen
         hebra = az; diffuseColor.a = cobertura;`)
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n{ float br = 0.35 + 1.5 * hebra * uCapa; material.specularColor *= br; material.specularColorBlended *= br; material.specularF90 = 0.45; }')
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(0.95, 0.62, uCapa), 0.45, smoothstep(0.4, 0.7, vZona.w));');
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n{ float br = 0.35 + 1.5 * hebra * uCapa; material.specularColor *= br; material.specularColorBlended *= br; material.specularF90 = 0.9; }')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(0.8, 0.46, uCapa), 0.45, smoothstep(0.4, 0.7, vZona.w));');
   };
-  m.customProgramCacheKey = () => (conPelo ? 'pelo4' : 'piel4');
+  m.customProgramCacheKey = () => (conPelo ? 'pelo5' : 'piel5');
   return m;
 }
 
@@ -137,7 +137,7 @@ export function crearPerro(ficha = {}, { capas = 18, paso = 0.0135, collar = '#c
   huesos.cabeza.scale.setScalar(a.cabeza); // después de fijar el esqueleto: agranda cabeza, orejas, ojos y mandíbula juntos
 
   const col = (h) => new THREE.Color(h);
-  const comunes = { uPelo: { value: a.pelo }, uDensidad: { value: 380 }, uRespira: { value: 0 }, uSube: { value: sube }, uCapas: { value: capas }, uLiso: { value: 0 }, uPecas: { value: a.patron.pecas },
+  const comunes = { uPelo: { value: a.pelo }, uDensidad: { value: 380 }, uRespira: { value: 0 }, uSube: { value: sube }, uCapas: { value: capas }, uLiso: { value: 0 }, uPecas: { value: a.patron.pecas }, uPieZ: { value: J.dedosPI[3] },
     uBase: { value: col(a.colores.base) }, uManto: { value: col(a.colores.manto) }, uClaro: { value: col(a.colores.claro) }, uOrejas: { value: col(a.colores.orejas) }, uNariz: { value: col(a.colores.nariz) } };
   // Todo lo que va pegado al esqueleto comparte una esfera: quien dibuja muchas mascotas la mueve y las que no se ven no cuestan
   const esfera = new THREE.Sphere(new THREE.Vector3(), Infinity), vacia = new THREE.BufferGeometry();
@@ -156,7 +156,7 @@ export function crearPerro(ficha = {}, { capas = 18, paso = 0.0135, collar = '#c
   en('cabeza', nariz, 0, ...cara.nariz); nariz.scale.setScalar(cara.tamNariz);
   const tex = texturaOjo(a.colores.ojos, gato), mOjo = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.55 });
   // Párpado: pelo del color de la cara con un filo oscuro. Los dos casquetes se abren como una almendra.
-  const mPar = new THREE.MeshStandardMaterial({ roughness: 0.85, vertexColors: true, side: THREE.DoubleSide }), filo = col(gato ? '#1d1512' : a.colores.nariz), pielOjo = gato ? col(a.patron.puntas > 0.5 ? a.colores.orejas : a.colores.base).multiplyScalar(0.7) : a.patron.fuego > 0.5 ? col(a.colores.manto).multiplyScalar(1.6) : col(a.colores.base).multiplyScalar(0.5), lerpC = new THREE.Color();
+  const mPar = new THREE.MeshStandardMaterial({ roughness: 0.85, vertexColors: true, side: THREE.DoubleSide }), filo = col(gato ? '#1d1512' : a.colores.nariz), pielOjo = gato ? col(a.patron.puntas > 0.5 ? a.colores.orejas : a.colores.base).multiplyScalar(0.42) : a.patron.fuego > 0.5 ? col(a.colores.manto).multiplyScalar(1.6) : col(a.colores.base).multiplyScalar(0.5), lerpC = new THREE.Color();
   const ojos = [], parpados = [], cuencas = [], mBrillo = new THREE.MeshBasicMaterial({ color: '#f4f2ea', vertexColors: true, transparent: true, depthWrite: false });
   for (const s of [1, -1]) {
     const cuenca = new THREE.Group(); en('cabeza', cuenca, s * cara.ojo[0], cara.ojo[1], cara.ojo[2]); cuenca.rotation.set(cara.giroOjo[0], s * cara.giroOjo[1], s * cara.giroOjo[2]); cuenca.scale.setScalar(cara.tamOjo * (1 + 0.16 * a.ojosGrandes));
@@ -178,7 +178,7 @@ export function crearPerro(ficha = {}, { capas = 18, paso = 0.0135, collar = '#c
   lengua.add(lenguaFija, punta);
   // Uñas: una punta oscura en cada dedo. El gato las esconde; en su lugar lleva bigotes
   const mUna = new THREE.MeshStandardMaterial({ color: '#2a211c', roughness: 0.5 }), gUna = new THREE.ConeGeometry(0.0062 * T, 0.026 * T, 8).rotateX(Math.PI / 2 + 0.55), unas = [];
-  if (gato) { const b = pieza(new THREE.MeshStandardMaterial({ color: '#f2eee6', roughness: 0.6 }), ...[1, -1].flatMap((s) => [-0.3, -0.1, 0.1, 0.28].map((v, i) => new THREE.ConeGeometry(0.0016 * T, (0.19 - 0.015 * Math.abs(i - 1)) * T, 4).translate(0, 0.09 * T, 0).rotateZ(s * (-Math.PI / 2 + v)).rotateY(s * (0.35 - 0.12 * i)).translate(s * 0.045 * T, (-0.022 + i * 0.006) * T, -0.02 * T)))); b.castShadow = false; en('cabeza', b, 0, ...cara.nariz); unas.push(b); }
+  if (gato) { const b = pieza(new THREE.MeshStandardMaterial({ color: '#b9b4aa', roughness: 0.9 }), ...[1, -1].flatMap((s) => [-0.3, -0.1, 0.1, 0.28].map((v, i) => new THREE.ConeGeometry(0.001 * T, (0.19 - 0.015 * Math.abs(i - 1)) * T, 4).translate(0, 0.09 * T, 0).rotateZ(s * (-Math.PI / 2 + v)).rotateY(s * (0.35 - 0.12 * i)).translate(s * 0.045 * T, (-0.022 + i * 0.006) * T, -0.02 * T)))); b.castShadow = false; en('cabeza', b, 0, ...cara.nariz); unas.push(b); }
   else for (const [par, z] of [['dedosM', 0.07], ['dedosP', 0.066]]) for (const [s, l] of [[1, 'I'], [-1, 'D']]) { const u = new THREE.Mesh(mergeGeometries(DEDOS.map(([dx, dz]) => gUna.clone().translate(s * dx * T, -0.029 * T, (z + dz + 0.035) * T))), mUna); huesos[par + l].add(u); unas.push(u); }
   // Una correa plana que sigue el contorno real del cuello, así le queda justa a cualquier mascota
   const mCorrea = new THREE.MeshStandardMaterial({ color: collar || '#000', roughness: 0.62, side: THREE.DoubleSide }), mOro = new THREE.MeshStandardMaterial({ color: '#e0b95a', metalness: 0.95, roughness: 0.28 }); let correa = null, chapa = null;

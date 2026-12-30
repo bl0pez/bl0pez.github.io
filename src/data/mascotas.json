@@ -86,5 +86,43 @@
       "abreOrejas": 0.75,
       "ojosGrandes": 0.8
     }
+  },
+  {
+    "id": "lupe",
+    "nombre": "Lupe",
+    "especie": "perro",
+    "lugar": "parque",
+    "nacimiento": "2026-12-29T10:56:06.000Z",
+    "semilla": 417093285,
+    "personalidad": {},
+    "apariencia": {
+      "talla": 0.3,
+      "cuerpo": 0.88,
+      "patas": 0.52,
+      "hocico": 0.94,
+      "orejas": "caidas",
+      "largoOrejas": 1.0,
+      "cola": "alta",
+      "pelo": 0.006,
+      "cabeza": 1.0,
+      "colores": {
+        "base": "#b8713a",
+        "manto": "#0e0c0c",
+        "claro": "#d9a066",
+        "orejas": "#0f0c0b",
+        "ojos": "#3a1d10",
+        "nariz": "#131010"
+      },
+      "patron": {
+        "manto": 1,
+        "claro": 0.3,
+        "franja": 0,
+        "pecas": 0,
+        "fuego": 1,
+        "canas": 0
+      },
+      "largo": 1.28,
+      "cuello": 0.86
+    }
   }
 ]

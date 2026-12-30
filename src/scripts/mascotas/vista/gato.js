@@ -4,14 +4,14 @@
 import { capsula, DEDOS, elipsoide, rampa } from './malla.js';
 
 export const GATO_BASE = {
-  especie: 'gato', talla: 0.25, melena: 0, cabeza: 1.06, abreOrejas: 0.35, ojosGrandes: 0.5, cuerpo: 1, patas: 1, hocico: 1, orejas: 'erguidas', largoOrejas: 1, cola: 'caida', pelo: 0.012,
+  especie: 'gato', talla: 0.25, melena: 0, cabeza: 1.06, abreOrejas: 0.35, ojosGrandes: 0.5, cuerpo: 1, patas: 1, hocico: 1, orejas: 'erguidas', largoOrejas: 1, cola: 'caida', pelo: 0.012, largo: 1, cuello: 1,
   colores: { base: '#a98a63', manto: '#3a2a1c', claro: '#f1e9dc', orejas: '#8f7350', ojos: '#8fa83a', nariz: '#b8736a' },
   // rayas: atigrado. puntas: cara, orejas, patas y cola del color de `orejas`, como un siamés. parches: manchas grandes, como un calicó.
   patron: { manto: 0, claro: 0.4, franja: 0, pecas: 0, rayas: 0, puntas: 0, parches: 0 },
 };
 
 /** Dónde van nariz, ojos, lengua y collar. */
-export const caraGato = (a, zh) => ({ nariz: [1.128, zh(0.775)], tamNariz: 0.56, ojo: [0.063, 1.176, 0.705], giroOjo: [-0.05, 0.34, 0.03], tamOjo: 1.2, lengua: [1.066, 0.66], largoLengua: 0.4 * a.hocico, boca: [1.09, zh(0.79)], collar: [1.025, 0.452], morro: 0.25 * a.cabeza });
+export const caraGato = (a, zh) => ({ nariz: [1.128, zh(0.775)], tamNariz: 0.56, ojo: [0.062, 1.176, 0.698], giroOjo: [-0.05, 0.34, 0.03], tamOjo: 1.2, lengua: [1.066, 0.66], largoLengua: 0.4 * a.hocico, boca: [1.09, zh(0.79)], collar: [1.025, 0.452], morro: 0.25 * a.cabeza });
 
 export function articulacionesGato(a) {
   const pl = a.patas - 1, sube = 0.5 * pl, y = (v) => v + sube, c = 1 + pl, lo = a.largoOrejas, ab = a.abreOrejas, gira = 0.22 + 0.5 * ab;
@@ -33,7 +33,7 @@ export function articulacionesGato(a) {
     J['pie' + l] = ['pierna' + l, s * 0.122, 0.225 * c, -0.565];
     J['dedosP' + l] = ['pie' + l, s * 0.125, 0.05, -0.47];
   }
-  return { J, y, h: a.hocico };
+  return { J, y, h: a.hocico, zt: (z) => z, dz: 0, L: 1 }; // mismo contrato que el perro; el gato no usa `largo`
 }
 
 export function volumenesGato(a, { J, y, h }) {

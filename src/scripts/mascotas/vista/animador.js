@@ -27,10 +27,10 @@ const P = {
 const P_GATO = { ...P,
   de_pie: { ...P.de_pie, cue: 0.72 },
   sentado: { ...P.sentado, pel: -1.02, lom: 0.2, pec: 0.3, cue: 1.02, d: [0, -0.03, -0.035, 0] },
-  echado: { ...P.echado, pel: -0.16, cue: 0.72, d: [0, 0.22, -0.03, -1.12], cur: 0.05 },
-  dormido: { ...P.dormido, pel: -0.14, cue: -0.3, cab: 0.2, d: [0, 0.2, -0.02, -1.12], rol: 0.1, cur: 0.62 },
+  echado: { ...P.echado, pel: -0.16, cue: 0.72, d: [0, 0.33, -0.03, -1.12], t: [0, 0.13, 0.07, -1.14], cur: 0.05 },
+  dormido: { ...P.dormido, pel: -0.08, cue: -0.3, cab: 0.2, d: [0, 0.35, -0.02, -1.12], t: [0, 0.13, 0.07, -1.14], rol: 0, cur: 0.62 },
   estirando: { ...P.estirando, d: [0, 0.38, 0.01, -0.95], cab: -0.2 },
-  acechando: { py: -0.4, pz: -0.02, pel: 0.03, lom: 0.02, pec: 0.03, cue: 0.12, cab: 0.02, d: [0, 0.07, 0, 0], t: [0, 0.08, 0.02, 0], cola: 0, par: 0, rol: 0, cur: 0 },
+  acechando: { py: -0.4, pz: -0.02, pel: 0.03, lom: 0.02, pec: 0.03, cue: 0.12, cab: 0.02, d: [0, 0.12, 0, 0], t: [0, 0.08, 0.02, 0], cola: 0, par: 0, rol: 0, cur: 0 },
 };
 P.acechando = P.reverencia;
 // Cola del gato por postura: cuánto sube cada tramo sobre el horizonte y cuánto se enrosca hacia el costado. `contento` es la cola en alto.
@@ -76,6 +76,9 @@ export class Animador {
     this.cola = [0, 1, 2, 3].map(() => ({ y: 0, v: 0, x: 0, vx: 0 }));
     if (perro.gato) this.colaReposo = [1, 2, 3, 4].map((i) => { const d = i < 4 ? this.dir('cola' + i, 'cola' + (i + 1)) : this.dir('cola3', 'cola4'); return Math.atan2(d.y, -d.z); });
     this.cabAnt = null; this.velCab = V(); this.sacude = 0;
+    // Sentado, el tronco se levanta solo hasta donde las patas de adelante tocan el suelo: menos en uno corto de patas o largo de cuerpo.
+    const dz = (r.brazoI.z - r.pelvis.z) / this.T, dy = (r.pelvis.y - r.brazoI.y) / this.T, alza = Math.asin(lim((r.brazoI.y / this.T - 0.23) / Math.hypot(dz, dy), 0, 1)) + Math.atan2(dy, dz);
+    this.sienta = Math.min(1, alza / 0.86);
     this.listo = false;
   }
 
@@ -160,6 +163,7 @@ export class Animador {
     const asea = this.aseo.a(f.gesto === 'acicalar' && f.postura === 'sentado' ? 1 : 0, dt), lamida = 0.5 + 0.5 * Math.sin(t * 9);
     this.pies(f, dt, a, f.gesto);
     const m = {}; for (const k of ESCALARES) m[k] = this.listo ? r[k].a(mez(de[k], a[k], u), dt) : (r[k].v = de[k]);
+    if (this.sienta < 1) { const k = 1 - (1 - this.sienta) * lim01((-m.pel - 0.25) / 0.3); m.pel *= k; m.lom *= k; m.pec *= k; }
     const v = this.vel.v, w = this.marcha.v, g = this.galope, tr = this.trote, ph = this.fase * TAU, miedo = this.mie.v, ale = this.ale.v, alerta = this.ale2.v;
 
     // Suelo bajo el tren delantero y el trasero: inclina el tronco en las pendientes
