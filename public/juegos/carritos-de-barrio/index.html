@@ -13,36 +13,79 @@
 <meta name="theme-color" content="#36160b">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23fbc82f' stroke='%231d1410' stroke-width='2' d='M4 12h24l-3 9H7z'/%3E%3Ccircle cx='9' cy='24' r='5' fill='%231d1410'/%3E%3Ccircle cx='23' cy='24' r='5' fill='%231d1410'/%3E%3C/svg%3E">
 <title>Carritos de Barrio</title>
-  <script type="module" crossorigin src="./assets/index-r-qWH0fz.js"></script>
+  <script type="module" crossorigin src="./assets/index-8O1yXMAY.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/tipos-CTv3696L.js">
   <link rel="modulepreload" crossorigin href="./assets/piezas-XTzw9wjX.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-BNmw4f2k.css">
+  <link rel="stylesheet" crossorigin href="./assets/index-Bk2rbust.css">
 </head>
 <body>
 <canvas id="lienzo" aria-label="Vista del juego"></canvas>
 
-<main id="menu">
+<section id="portada" aria-label="Bienvenida">
+  <img class="portada-bg" src="./og.jpg" alt="Carrito bajando a toda velocidad por una calle del barrio">
+  <div class="portada-velo" aria-hidden="true"></div>
+  <div class="portada-contenido">
+    <span class="portada-etiqueta">Carreras en calles reales de Chile</span>
+    <h1 class="pop portada-titulo">Carritos de Barrio</h1>
+    <p class="portada-sub">Arma un carrito con lo que haya en el barrio y lánzate por Valparaíso, Arica y Coquimbo.</p>
+    <div class="portada-chips" aria-hidden="true">
+      <span>6 calles reales</span>
+      <span>Taller 3D</span>
+      <span>Multijugador</span>
+    </div>
+    <button id="portada-entrar" class="boton portada-cta">¡Entrar al juego!</button>
+  </div>
+</section>
+
+<p id="compra-aviso" class="compra-aviso" role="status" aria-live="polite" hidden></p>
+
+<main id="menu" data-vista="inicio">
   <header>
-    <h1 class="pop">Carritos de Barrio</h1>
+    <button id="menu-volver" class="boton claro menu-volver" aria-label="Volver al inicio" hidden>←</button>
+    <div class="titulo-wrap">
+      <h1 class="pop" id="menu-titulo">Carritos de Barrio</h1>
+    </div>
     <div class="arriba">
       <button id="cuenta-abrir" class="boton claro" hidden>Entrar</button>
       <p class="sello" aria-label="Tu dinero"><span id="plata">$0</span></p>
     </div>
   </header>
-  <nav aria-label="Secciones">
-    <button class="pestana" data-ver="taller" aria-pressed="true">Taller</button>
+
+  <section id="inicio" aria-label="Menú principal">
+    <div class="inicio-botones">
+      <button id="ir-jugar" class="boton inicio-btn primario">
+        <span>¡Jugar!</span>
+        <small id="inicio-calle"></small>
+      </button>
+      <div class="inicio-fila">
+        <button id="ir-personalizar" class="boton inicio-btn claro">Personalizar</button>
+        <button id="ir-amigos" class="boton inicio-btn multi" hidden>Multijugador</button>
+      </div>
+    </div>
+  </section>
+
+  <nav id="subnav" aria-label="Personalizar" hidden>
+    <button class="pestana" data-ver="taller" aria-pressed="true">Piezas</button>
     <button class="pestana" data-ver="taller" data-tipo="estilo" aria-pressed="false">Estilo</button>
-    <button class="pestana" data-ver="calles" aria-pressed="false">Calle</button>
-    <button class="pestana" data-ver="amigos" aria-pressed="false" id="p-amigos" hidden>Amigos</button>
   </nav>
-  <section id="taller" aria-label="Taller">
-    <div id="barras"></div>
+  <section id="taller" aria-label="Taller" hidden>
+    <div id="barras-wrap">
+      <button id="barras-toggle" class="barras-resumen" type="button" aria-expanded="false" aria-controls="barras">
+        <span id="barras-resumen-texto"></span>
+        <span class="barras-toggle-lbl">Stats ▾</span>
+      </button>
+      <div id="barras"></div>
+    </div>
+    <p id="taller-nota" class="taller-nota" hidden>Solo cambia cómo se ve, no cómo corre.</p>
     <div id="ranuras" role="group" aria-label="Tipo de pieza"></div>
+    <p id="ayuda-compra" class="ayuda-compra"></p>
     <div id="piezas"></div>
   </section>
   <section id="calles" aria-label="Calles" hidden>
-    <button id="ranking-abrir" class="boton claro" hidden>Ver el ranking de esta calle</button>
-    <label id="contra">Correr contra <select id="fantasma"><option value="mio">Mi mejor tiempo</option><option value="primero">El primero del ranking</option><option value="nadie">Sin fantasma</option></select></label>
+    <div class="calles-barra">
+      <button id="ranking-abrir" class="boton claro" hidden>Ver el ranking</button>
+      <label id="contra">Correr contra <select id="fantasma"><option value="mio">Mi mejor tiempo</option><option value="primero">El primero del ranking</option><option value="nadie">Sin fantasma</option></select></label>
+    </div>
     <div id="lista"></div>
     <button id="abrir-mapa" class="boton claro">Buscar otra bajada en el mapa</button>
     <p class="credito">Calles © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a>. Relieve: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>.</p>
@@ -63,7 +106,17 @@
     </div>
     <p id="s-estado" role="status"></p>
   </section>
-  <footer>
+  <div id="vista-previa" hidden role="region" aria-label="Vista previa de pieza">
+    <div class="vp-info">
+      <span class="vp-tag">Vista previa</span>
+      <strong id="vp-nombre"></strong>
+    </div>
+    <div class="vp-acciones">
+      <button id="vp-comprar" class="boton vp-btn"></button>
+      <button id="vp-cerrar" class="boton claro vp-cerrar" aria-label="Quitar vista previa">✕</button>
+    </div>
+  </div>
+  <footer id="menu-pie" hidden>
     <p id="elegida"></p>
     <button id="correr" class="boton">¡A correr!</button>
   </footer>
