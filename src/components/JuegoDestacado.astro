@@ -1,21 +1,18 @@
 ---
 // Tarjeta ancha para el juego principal de la portada: captura real, resumen y botón para jugar.
 import { Image } from 'astro:assets';
-import type { ImageMetadata } from 'astro';
 import Icon from './Icon.astro';
 import type { Juego } from '../data/juegos';
 
 interface Props {
   juego: Juego;
-  imagen: ImageMetadata;
-  alt: string;
 }
 
-const { juego, imagen, alt } = Astro.props;
+const { juego } = Astro.props;
 ---
 
 <article class="tile destacado">
-  <Image src={imagen} alt={alt} widths={[480, 800, 1120, 1600]} sizes="(max-width: 1099px) 100vw, 760px" class="captura" />
+  <Image src={juego.captura} alt={juego.alt} widths={[480, 800, 1120, 1600]} sizes="(max-width: 1099px) 100vw, 760px" class="captura" />
   <div class="texto">
     <p class="indicador"><Icon name="cube" size={20} /> Experiencia 3D</p>
     <h3>{juego.nombre}</h3>

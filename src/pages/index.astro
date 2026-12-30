@@ -8,7 +8,6 @@ import JuegoDestacado from '../components/JuegoDestacado.astro';
 import { categorias, tutoriales, consejos } from '../data/tutoriales';
 import { juegos } from '../data/juegos';
 import ejemplo from '../assets/guias/short-3d-ejemplo.png';
-import capturaMoto from '../assets/juegos/licencia-moto.jpg';
 import mascotas from '../data/mascotas.json';
 import milo from '../assets/mascotas/milo.jpg';
 
@@ -69,12 +68,12 @@ const [juegoPrincipal, ...otrosJuegos] = juegos;
   <section class="wrap section" aria-labelledby="h-juegos">
     <h2 class="section-title" id="h-juegos">Juegos gratis</h2>
     <p class="section-lead">Hechos con IA. Se juegan en el navegador, en el celular o en el PC, sin instalar nada.</p>
-    <JuegoDestacado juego={juegoPrincipal} imagen={capturaMoto} alt="Una moto avanza por una avenida de Santiago recreada en 3D, con semáforo, velocímetro y mapa en pantalla." />
+    <JuegoDestacado juego={juegoPrincipal} />
     <ul class="games">
       {otrosJuegos.map((j) => (
         <li>
           <a class="tile game" href={`/juegos/${j.slug}/`}>
-            <Icon name="game-controller" size={28} class="topic-icon" />
+            <Image src={j.captura} alt={j.alt} widths={[400, 700, 1000, 1200]} sizes="(max-width: 767px) 100vw, 50vw" />
             <span class="topic-body">
               <strong>{j.nombre}</strong>
               <span class="muted">{j.resumen}</span>
@@ -272,7 +271,8 @@ const [juegoPrincipal, ...otrosJuegos] = juegos;
 
   @media (hover: hover) and (pointer: fine) {
     .featured:hover :global(img),
-    .mascotas .tile:hover :global(img) {
+    .mascotas .tile:hover :global(img),
+    .game:hover :global(img) {
       transform: scale(1.03);
     }
 
@@ -300,12 +300,28 @@ const [juegoPrincipal, ...otrosJuegos] = juegos;
   }
 
   .game {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 16px;
+    display: flex;
+    flex-direction: column;
     height: 100%;
-    padding: 28px 30px;
+    overflow: hidden;
     text-decoration: none;
+  }
+
+  .game :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    transition: transform 600ms var(--ease-out);
+  }
+
+  .game .topic-body {
+    position: relative;
+    flex: 1;
+    align-content: start;
+    padding: 20px 26px 24px;
+    background: var(--color-tile);
   }
 
   .game strong {
@@ -418,7 +434,6 @@ const [juegoPrincipal, ...otrosJuegos] = juegos;
     }
 
     .topics,
-    .games,
     .tips {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -460,6 +475,10 @@ const [juegoPrincipal, ...otrosJuegos] = juegos;
 
     .mini {
       min-height: 150px;
+    }
+
+    .games {
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .topic {

@@ -1,5 +1,6 @@
 ---
 // Catálogo de juegos HTML5. Cada juego es estático en public/juegos/<slug>/ (lo copia `npm run deploy:web` desde D:\juego).
+import { Image } from 'astro:assets';
 import Page from '../layouts/Page.astro';
 import { juegos } from '../data/juegos';
 ---
@@ -11,9 +12,12 @@ import { juegos } from '../data/juegos';
       {juegos.map((j) => (
         <li>
           <a href={`/juegos/${j.slug}/`}>
-            <h2>{j.nombre}</h2>
-            <p>{j.resumen}</p>
-            <span class="jugar">Jugar ▶</span>
+            <Image src={j.captura} alt={j.alt} widths={[400, 700, 1000]} sizes="(max-width: 600px) 100vw, 460px" />
+            <div class="texto">
+              <h2>{j.nombre}</h2>
+              <p>{j.resumen}</p>
+              <span class="jugar">Jugar ▶</span>
+            </div>
           </a>
         </li>
       ))}
@@ -23,8 +27,10 @@ import { juegos } from '../data/juegos';
 
 <style>
   .juegos { max-width: 60rem; margin: 0 auto; padding: 2rem 1rem; }
-  ul { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
-  a { display: block; padding: 1.25rem; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 0.75rem; text-decoration: none; color: inherit; }
+  ul { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); }
+  a { display: block; height: 100%; overflow: hidden; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 0.75rem; text-decoration: none; color: inherit; }
+  a :global(img) { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
+  .texto { padding: 1.25rem; }
   a:hover { border-color: currentColor; }
   .jugar { font-weight: 700; }
 </style>
