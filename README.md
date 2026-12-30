@@ -76,6 +76,7 @@ El mundo 3D donde viven Milo, Rambo y Lupe: cada mascota con su nombre encima, b
 - El sonido se hace en el navegador, sin archivos. Empieza con el primer toque (antes, el navegador no lo permite) y recuerda si lo apagaste.
 - Cámara libre: palanca y arrastrar en el teléfono; W A S D o flechas y arrastrar en la PC. Esc vuelve con la mascota.
 - Para revisar de día o de noche: `/mascotas/?hora=10`, `/mascotas/?hora=23`.
+- Hay cuerpo de perro y de gato (`especie` en la ficha). Para ver gatos de prueba, que no están en la lista pública: `/mascotas/?gatos=1#gato-de-prueba` (hasta `gatos=24`; están en `src/scripts/mascotas/gatos-prueba.js`).
 
 ## Desarrollo
 

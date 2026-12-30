@@ -1,5 +1,5 @@
 // Copia de blopez-api (mascotas/herramientas/llevar-a-la-web.mjs). No la edites aquí: se sobrescribe.
-import { ACCIONES, evaluar, noche } from './acciones.js';
+import { ACCIONES, accionesDe, evaluar, noche } from './acciones.js';
 import { Hoja, Mientras, SelectorReactivo } from './arbol.js';
 import { Azar } from './azar.js';
 import { crearArboles } from './comportamientos.js';
@@ -55,12 +55,12 @@ export class Mascota {
         this.companeras = companeras;
         this.avisar = avisar;
         this.azar = new Azar(estado.azar);
-        this.habitos = crearHabitos(estado.id, estado.personalidad, mundo.escenario);
+        this.habitos = crearHabitos(estado.id, estado.personalidad, mundo.escenario, estado.especie);
         this.cuerpo = new Cuerpo(estado.actividad?.accion === 'dormir' ? 'dormido' : 'de_pie');
         const libre = mundo.nav.libreCerca(estado.posicion, estado.posicion) ?? estado.posicion;
         this.mov = new Movimiento(libre.x, libre.z, estado.posicion.rumbo);
         this.tDecision = this.azar.entre(0, 0.2);
-        this.arboles = crearArboles();
+        this.arboles = crearArboles(estado.especie);
         // Arriba lo que no espera (un susto); abajo, la decisión por necesidades.
         this.arbol = new SelectorReactivo([
             new Mientras((m) => m.susto > 0, new Hoja({ inicio: (m) => m.asustarse(), paso: (m, dt) => m.pasoSusto(dt) })),
@@ -72,6 +72,9 @@ export class Mascota {
     }
     get nombre() {
         return this.estado.nombre;
+    }
+    get especie() {
+        return this.estado.especie;
     }
     get p() {
         return this.estado.personalidad;
@@ -195,6 +198,7 @@ export class Mascota {
         const urgeBuscar = Math.max(cerca('agua') === null ? n.sed : 0, cerca('comida') === null ? n.hambre : 0);
         const b = this.mundo.bicho;
         return {
+            especie: this.especie,
             n: urgeBuscar > n.curiosidad ? { ...n, curiosidad: urgeBuscar } : n,
             p: this.p,
             m,
@@ -231,7 +235,7 @@ export class Mascota {
         if (t === undefined)
             return 1;
         // Un ruido repetido deja de ser novedad; una necesidad, en cambio, vuelve pronto.
-        const tau = con ? 26 : a === 'investigar_sonido' ? 70 : a === 'observar' ? 5 : 13;
+        const tau = con ? 26 : a === 'investigar_sonido' ? 70 : a === 'acicalarse' ? 60 : a === 'observar' ? 5 : 13;
         return 1 - Math.exp(-(this.mundo.t - t) / tau);
     }
     pasoAccion(dt) {
@@ -282,6 +286,8 @@ export class Mascota {
      * o la que aceptó cuando su dueño se lo pidió. Después vuelve a decidir sola.
      */
     retomar(accion, con) {
+        if (!accionesDe(this.especie).includes(accion))
+            return; // no es cosa de su especie
         if (con !== undefined && !this.companeras().some((m) => m.id === con))
             return;
         this.comenzar({ accion, puntaje: 0.8, ...(con === undefined ? {} : { con }) });
@@ -306,7 +312,7 @@ export class Mascota {
         if (o.con)
             this.ultimaVez.set(`${o.accion}:${o.con}`, this.mundo.t);
         this.humor.clear();
-        for (const k of Object.keys(ACCIONES))
+        for (const k of accionesDe(this.especie))
             this.humor.set(k, this.azar.entre(-1, 1));
         aprender(this.estado.memoria, o.accion, exito ? ACCIONES[o.accion].agrado : -0.15);
         this.avisar({ t: this.mundo.t, id: this.id, tipo: 'fin', accion: o.accion, ...(lugar ? { lugar: lugar.nombre } : {}), texto: `${this.nombre} ${exito ? 'terminó' : 'desistió de'} ${o.accion}` });

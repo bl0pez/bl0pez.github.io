@@ -1,7 +1,10 @@
 // Copia de blopez-api (mascotas/herramientas/llevar-a-la-web.mjs). No la edites aquí: se sobrescribe.
-// El cuerpo de cada perro como números: malla, colores por zona y pesos del esqueleto. No usa three, así un Worker puede
+// El cuerpo de cada mascota como números: malla, colores por zona y pesos del esqueleto. No usa three, así un Worker puede
 // armarlo sin que la página se detenga. Mira hacia +z; +x es su izquierda.
-import { campo, capsula, elipsoide, lineas, mallar } from './malla.js';
+import { articulacionesGato, caraGato, GATO_BASE, volumenesGato, zonasGato } from './gato.js';
+import { campo, capsula, DEDOS, elipsoide, lineas, mallar, rampa } from './malla.js';
+
+export { DEDOS, rampa } from './malla.js';
 
 export const TRAMOS_CORREA = 72;
 
@@ -11,8 +14,10 @@ export const APARIENCIA_BASE = {
   patron: { manto: 0.9, claro: 0.6, franja: 0.4, pecas: 0.3, fuego: 0, canas: 0 }, // fuego: negro con marcas en hocico, cejas, pecho y patas
 };
 
+const esGato = (a) => a?.especie === 'gato';
 /** Articulaciones en reposo, con altura a la cruz = 1. */
 export function articulaciones(a) {
+  if (esGato(a)) return articulacionesGato(a);
   const pl = a.patas - 1, h = a.hocico;
   const sube = 0.5 * pl; // patas más largas levantan todo el tronco
   const y = (v) => v + sube;
@@ -43,8 +48,12 @@ export function articulaciones(a) {
   return { J, y, h, zt, dz, L };
 }
 
-// Los cuatro dedos de cada pie: separación lateral y cuánto se adelanta cada uno
-export const DEDOS = [[-0.036, -0.016], [-0.0125, 0.004], [0.0125, 0.004], [0.036, -0.016]];
+/** Dónde van nariz, ojos, lengua, boca y collar, y cuánto sobresale el morro desde la articulación de la cabeza. */
+export function caraDe(a) {
+  if (esGato(a)) return caraGato(a, (z) => 0.7 + (z - 0.7) * a.hocico);
+  const zh = (z) => 0.72 + (z - 0.72) * a.hocico;
+  return { nariz: [1.165, zh(0.925) + 0.046], tamNariz: 0.8, ojo: [0.0585, 1.211, 0.7135], giroOjo: [-0.06, 0.36, -0.13], tamOjo: 1, lengua: [1.092, 0.72], largoLengua: a.hocico, boca: [1.118, zh(0.93)], collar: [1.03, 0.435], morro: 0.37 * a.cabeza * a.hocico ** 0.4 };
+}
 
 /** Oreja caída: una hoja fina que sale del cráneo hacia el lado, se dobla y cuelga. Es una sola superficie repartida entre los dos huesos, así no se le nota la unión. */
 function orejaCaida(l, s, y, lo) {
@@ -63,7 +72,7 @@ function orejaCaida(l, s, y, lo) {
 }
 
 function volumenes(a) {
-  const { J, y, h, zt, dz, L } = articulaciones(a), fl = a.cuello;
+  const { J, y, h, zt, dz, L } = articulaciones(a), fl = a.cuello; if (esGato(a)) return volumenesGato(a, { J, y, h });
   const g = a.cuerpo, p = (n) => J[n].slice(1), V = [], R = [], M = [], O = { I: [], D: [] };
   const add = (...v) => V.push(...v);
   // Tronco: costillar hondo, cintura recogida, cruz y grupa
@@ -116,11 +125,10 @@ function volumenes(a) {
     const fin = i < 4 ? p('cola' + (i + 1)) : (() => { const q = p('cola4'), r = p('cola3'); return [0, q[1] + (q[1] - r[1]) * 0.8, q[2] + (q[2] - r[2]) * 0.8 + 0.03]; })();
     add(capsula('cola' + i, p('cola' + i), fin, [0.05, 0.036, 0.027, 0.019][i - 1], [0.036, 0.027, 0.019, 0.008][i - 1], i === 1 ? 0.07 : 0.008));
   }
-  return { V, R, M, O, J, y, h, zh };
+  return { V, R, M, O, J, y, h, zh, caja: { atras: -1.05 + dz, techo: 1.62 } };
 }
 
 const ruido = (x, y, z) => Math.sin(x * 17.1 + Math.sin(z * 11.3 + y * 7.7) * 1.7) * 0.5 + Math.sin(y * 23.7 - z * 19.1 + Math.sin(x * 13.9) * 1.3) * 0.5;
-export const rampa = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** Negro con marcas fuego: el dibujo de un pinscher, un rottweiler o un dóberman. Devuelve [manto, claro]; donde no hay ninguno se ve el color base. */
 function negroYFuego(x, y, z, p, zh, hueso, n) {
@@ -145,7 +153,7 @@ function negroYFuego(x, y, z, p, zh, hueso, n) {
 
 /** Zonas de color en 0..1 (0,5 es el borde): manto, claro, orejas y piel oscura. El sombreador les pone el detalle. */
 function zonas(x, y0, z, sube, a, zh, hueso, nz) {
-  const y = y0 - sube, ax = Math.abs(x), n = ruido(x, y, z), p = a.patron;
+  const y = y0 - sube, ax = Math.abs(x), n = ruido(x, y, z), p = a.patron; if (esGato(a)) return zonasGato(x, y, z, a, zh, hueso, nz, n);
   const cabeza = /cabeza|mandibula|oreja/.test(hueso), pata = /brazo|mano|dedos|pierna|pie|muslo/.test(hueso), oreja = hueso.startsWith('oreja');
   let manto = 0, claro = 0, orejas = 0, piel = 0;
   if (oreja) orejas = a.orejas === 'erguidas' ? rampa(0.35 - nz, -0.15, 0.2) : (p.fuego > 0.5 ? 1 : rampa(ax, 0.07, 0.1)); // por dentro, la oreja parada es clara
@@ -178,7 +186,7 @@ function zonas(x, y0, z, sube, a, zh, hueso, nz) {
   return [manto, claro, orejas, piel];
 }
 
-export const mezclarFicha = (a) => ({ ...APARIENCIA_BASE, ...a, colores: { ...APARIENCIA_BASE.colores, ...a?.colores }, patron: { ...APARIENCIA_BASE.patron, ...a?.patron } });
+export const mezclarFicha = (a) => { const b = esGato(a) ? GATO_BASE : APARIENCIA_BASE; return { ...b, ...a, colores: { ...b.colores, ...a?.colores }, patron: { ...b.patron, ...a?.patron }, ...(esGato(a) && { orejas: 'erguidas' }) }; };
 
 
 /** Una bola con la nariz o un ojo, pegada a la cabeza: lo que se distingue de lejos sin sumar piezas. */
@@ -195,11 +203,11 @@ function bolita(cx, cy, cz, rx, ry, rz) {
  */
 export function construirCuerpo(ficha = {}, { paso = 0.0135, lejos = false } = {}) {
   const a = mezclarFicha(ficha), T = a.talla;
-  const est = articulaciones(a), { V, R, M, O, J, y, zh } = volumenes(a), sube = y(0);
+  const est = articulaciones(a), { V, R, M, O, J, y, zh, caja } = volumenes(a), sube = y(0), gato = esGato(a), cara = caraDe(a), [narizY, narizZ] = cara.nariz;
   const nombres = Object.keys(J), idx = Object.fromEntries(nombres.map((n, i) => [n, i]));
   const f = campo(V, R), fino = paso * 0.62, alto = y(1.03), medio = Math.max(0.26, 0.19 * a.cuerpo + 0.04); // la rejilla crece con el cuerpo y con las orejas para no cortarlos
   const borde = (vols, i, s) => s * Math.max(...vols.map((v) => s * v.c[i] + v.R)) + s * 0.015;
-  const piezas = [{ id: 0, vols: V, m: mallar(f, lineas(-medio, medio, paso * 0.92), lineas(-0.02, y(1.62), paso, [[-1, 0.8], [0.12, 1], [alto, 0.64]]), lineas(-1.05 + est.dz, zh(0.93) + 0.12, paso, [[0.52, 0.66]]), paso) },
+  const piezas = [{ id: 0, vols: V, m: mallar(f, lineas(-medio, medio, paso * 0.92), lineas(-0.02, y(caja.techo), paso, [[-1, 0.8], [0.12, 1], [alto, 0.64]]), lineas(caja.atras, zh(0.93) + 0.12, paso, [[0.52, 0.66]]), paso) },
     { id: -1, vols: M, m: mallar(campo(M), lineas(-0.08, 0.08, fino), lineas(y(1.03), y(1.19), fino), lineas(0.55, zh(0.885) + 0.06, fino), fino) },
     ...['I', 'D'].map((l) => { const vols = O[l], xs = J['oreja2' + l][1], s = Math.sign(xs); return { id: 1, vols, raiz: 'oreja1' + l, m: mallar(campo(vols), s > 0 ? lineas(0.0, borde(vols, 0, 1), fino * 0.8) : lineas(borde(vols, 0, -1), 0.0, fino * 0.8), lineas(borde(vols, 1, -1), borde(vols, 1, 1), fino), lineas(borde(vols, 2, -1), borde(vols, 2, 1), fino), fino) }; })];
   const suma = (k) => piezas.reduce((t, p) => t + p.m[k].length, 0), pos = new Float32Array(suma('pos')), normal = new Float32Array(pos.length), ind = new Uint32Array(suma('ind')), parte = new Float32Array(pos.length / 3), volsDe = [];
@@ -219,7 +227,7 @@ export function construirCuerpo(ficha = {}, { paso = 0.0135, lejos = false } = {
     const { zt, dz, L } = est, zp = pz > 0.2 ? pz : /pecho|lomo|pelvis/.test(nombres[m]) ? 0.2 + (pz - 0.2) / L : /dedosP/.test(nombres[m]) ? pz - J.dedosPI[3] - 0.47 : pz < 0.05 ? pz - dz : pz; // los dibujos del pelo no saben del largo
     const z = zonas(px, py, zp, sube, a, zh, nombres[m], normal[i * 3 + 2]);
     zona.set(z, i * 4);
-    const n = nombres[m], cerca = Math.hypot(px, py - y(1.165), pz - zh(0.925) - 0.046);
+    const n = nombres[m], cerca = gato ? Math.hypot(px, py - y(narizY), pz - narizZ) * 1.5 : Math.hypot(px, py - y(1.165), pz - zh(0.925) - 0.046);
     let l = /cabeza/.test(n) ? 0.36 - 0.24 * rampa(pz, 0.68, 0.84) : /mandibula/.test(n) ? 0.1 : /oreja/.test(n) ? 0.2 : /mano|dedos|pie[ID]/.test(n) ? 0.26 : /antebrazo|pierna/.test(n) ? 0.42 : /cola/.test(n) ? 1.1 : 0.85;
     l *= 1 + (a.melena ?? 0) * (/oreja/.test(n) ? 4 : /cola/.test(n) ? 1.6 : /cabeza|mandibula|mano|dedos|pie[ID]/.test(n) ? 0.5 : 1.3); // pelo largo
     l *= (1 - z[3]) * rampa(cerca, 0.022, 0.05);
@@ -245,14 +253,15 @@ export function construirCuerpo(ficha = {}, { paso = 0.0135, lejos = false } = {
   }
   for (let i = 0; i < pos.length; i++) pos[i] *= T;
   // La correa sigue el contorno real del cuello y cada tramo se mueve con la piel que tiene debajo: no se despega al doblarlo.
-  const [, ex, ey, ez] = J.cabeza.map((v, i) => (i ? v - J.cuello[i] : 0)), el = Math.hypot(ex, ey, ez), arrY = ez / el, arrZ = -ey / el, cy = y(1.03), cz = 0.435, nA = TRAMOS_CORREA, correa = { radios: new Float32Array(nA), hueso: new Uint16Array(nA * 4), peso: new Float32Array(nA * 4) };
+  const [, ex, ey, ez] = J.cabeza.map((v, i) => (i ? v - J.cuello[i] : 0)), el = Math.hypot(ex, ey, ez), arrY = ez / el, arrZ = -ey / el, cy = y(cara.collar[0]), cz = cara.collar[1], nA = TRAMOS_CORREA, correa = { radios: new Float32Array(nA), hueso: new Uint16Array(nA * 4), peso: new Float32Array(nA * 4) };
   for (let k = 0; k < nA; k++) {
     const t = (k / nA) * Math.PI * 2, dx = Math.sin(t), dy = arrY * Math.cos(t), dz = arrZ * Math.cos(t); let r = 0.02; while (r < 0.3 && f(dx * r, cy + dy * r, cz + dz * r) < 0) r += 0.002; correa.radios[k] = r;
     let m = 9, j = 0; for (let i = 0; i < nv; i++) { const e = (reposo[i * 3] - dx * r) ** 2 + (reposo[i * 3 + 1] - cy - dy * r) ** 2 + (reposo[i * 3 + 2] - cz - dz * r) ** 2; if (e < m) { m = e; j = i; } }
     for (let q = 0; q < 4; q++) { correa.hueso[k * 4 + q] = hueso[j * 4 + q]; correa.peso[k * 4 + q] = peso[j * 4 + q]; }
   }
   let r = { pos, normal, reposo, zona, pelo, parte, hueso, peso, ind };
-  if (lejos) for (const b of [bolita(0, y(1.163), zh(0.925) + 0.046, 0.029, 0.02, 0.022), ...[1, -1].map((s) => bolita(s * 0.0605, y(1.211), 0.7175, 0.029, 0.023, 0.029))]) {
+  const bolas = !lejos ? [] : gato ? [bolita(0, y(narizY), narizZ, 0.02, 0.014, 0.014), ...[1, -1].map((s) => bolita(s * cara.ojo[0], y(cara.ojo[1]), cara.ojo[2] + 0.004, 0.034, 0.028, 0.034))] : [bolita(0, y(1.163), zh(0.925) + 0.046, 0.029, 0.02, 0.022), ...[1, -1].map((s) => bolita(s * 0.0605, y(1.211), 0.7175, 0.029, 0.023, 0.029))];
+  for (const b of bolas) {
     const n = b.pos.length / 3, v = r.pos.length / 3, sumar = (a, l) => { const o = new a.constructor(a.length + l.length); o.set(a); o.set(l, a.length); return o; }, cada = (l) => Array.from({ length: n }, () => l).flat();
     r = { pos: sumar(r.pos, b.pos.map((x) => x * T)), normal: sumar(r.normal, b.normal), reposo: sumar(r.reposo, b.pos), zona: sumar(r.zona, cada([0, 0, 0, 1])), pelo: sumar(r.pelo, cada([0])), parte: sumar(r.parte, cada([0])), hueso: sumar(r.hueso, cada([idx.cabeza, 0, 0, 0])), peso: sumar(r.peso, cada([1, 0, 0, 0])), ind: sumar(r.ind, b.ind.map((x) => x + v)) };
   }

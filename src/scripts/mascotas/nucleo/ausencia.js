@@ -1,5 +1,5 @@
 // Copia de blopez-api (mascotas/herramientas/llevar-a-la-web.mjs). No la edites aquí: se sobrescribe.
-import { ACCIONES, evaluar, noche } from './acciones.js';
+import { ACCIONES, accionesDe, evaluar, noche } from './acciones.js';
 import { Azar } from './azar.js';
 import { crearEscenario } from './escenarios.js';
 import { aprender, novedad, recordar, vincular, visitar } from './memoria.js';
@@ -24,6 +24,9 @@ export function avanzar(e, ahora, o = {}) {
     if (ahora - e.hasta > MAX_DETALLE)
         resumir(e, ahora - MAX_DETALLE);
     for (;;) {
+        // Lo guardado puede traer algo que su especie no hace: se decide de nuevo.
+        if (e.actividad && !accionesDe(e.especie).includes(e.actividad.accion))
+            e.actividad = null;
         e.actividad ??= elegir(e, huso, vecinas, objetos);
         if (e.actividad.fin > ahora)
             return { actividades, encuentros };
@@ -55,6 +58,7 @@ function elegir(e, huso, vecinas, objetos) {
         return { ...v, distancia: az.entre(1.5, 12), ...(relacion ? { relacion } : {}), disponible: esNoche < 0.5 && az.sig() < 0.5, descansando: az.sig() < 0.25 + esNoche * 0.6, agitacion: v.personalidad.energia * az.sig(), invita: false };
     });
     const c = {
+        especie: e.especie,
         n: e.necesidades, p: e.personalidad, m: e.memoria, t, noche: esNoche,
         cerca: (tipo) => (objetos.some((x) => x.tipo === tipo) ? 0.6 : null),
         novedadZona: masNueva, novedadCerca: masNueva * 0.7,
@@ -104,7 +108,8 @@ function completar(e, objetos, vecinas, encuentros) {
     else {
         const donde = lugar && a.accion !== 'jugar_pelota' && a.accion !== 'beber' && a.accion !== 'comer' ? ` en ${lugar.nombre}` : '';
         const importancia = POCO_FRECUENTE.includes(a.accion) ? 0.35 : a.accion === 'jugar_pelota' || a.accion === 'cavar' ? 0.25 : 0.1;
-        recordar(e.memoria, { t: a.fin, tipo: a.accion, texto: `${e.nombre} ${def.verbo}${donde}.`, importancia });
+        const verbo = e.especie === 'gato' && a.accion === 'atender_llamado' ? 'miró cuando lo llamaron' : def.verbo;
+        recordar(e.memoria, { t: a.fin, tipo: a.accion, texto: `${e.nombre} ${verbo}${donde}.`, importancia });
     }
     e.hasta = a.fin;
     e.actividad = null;

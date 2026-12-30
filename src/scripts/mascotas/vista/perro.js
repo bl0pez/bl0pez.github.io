@@ -1,10 +1,10 @@
 // Copia de blopez-api (mascotas/herramientas/llevar-a-la-web.mjs). No la edites aquí: se sobrescribe.
-// Modelo de perro paramétrico. La ficha de apariencia (medidas y colores sacados de la foto) construye siempre la
+// Modelo paramétrico de perro o de gato (`especie` en la ficha; sin ella, perro). La ficha de apariencia (medidas y colores sacados de la foto) construye siempre la
 // misma malla con esqueleto, así la mascota conserva su identidad entre videos y visitas. Mira hacia +z; +x es su izquierda.
 // Los números del cuerpo salen de cuerpo.js; aquí se visten: pelo, ojos, nariz, lengua, uñas y collar.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { articulaciones, construirCuerpo, DEDOS, mezclarFicha, rampa, TRAMOS_CORREA } from './cuerpo.js';
+import { articulaciones, caraDe, construirCuerpo, DEDOS, mezclarFicha, rampa, TRAMOS_CORREA } from './cuerpo.js';
 
 export { APARIENCIA_BASE, articulaciones } from './cuerpo.js';
 
@@ -101,7 +101,10 @@ function materialPelo(conPelo, comunes) {
   return m;
 }
 
-function texturaOjo(color) {
+/** El pelo se ve menos saturado que un color liso con la misma luz: sin esto el párpado del gato resalta como un parche naranja. */
+function apagado(c) { const l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; return c.lerp(new THREE.Color(l, l, l), 0.55).multiplyScalar(0.27); }
+
+function texturaOjo(color, gato) {
   const c = document.createElement('canvas'); c.width = c.height = 256;
   const g = c.getContext('2d'), base = new THREE.Color(color);
   const css = (k) => '#' + base.clone().multiplyScalar(k).getHexString();
@@ -111,7 +114,7 @@ function texturaOjo(color) {
   g.fillStyle = r; g.beginPath(); g.arc(128, 128, 92, 0, 7); g.fill();
   g.globalAlpha = 0.25;
   for (let i = 0; i < 90; i++) { const t = (i / 90) * Math.PI * 2; g.strokeStyle = i % 2 ? css(3) : '#160b07'; g.beginPath(); g.moveTo(128 + Math.cos(t) * 54, 128 + Math.sin(t) * 54); g.lineTo(128 + Math.cos(t + 0.05) * 86, 128 + Math.sin(t + 0.05) * 86); g.stroke(); }
-  g.globalAlpha = 1; g.fillStyle = '#050302'; g.beginPath(); g.arc(128, 128, 64, 0, 7); g.fill();
+  g.globalAlpha = 1; g.fillStyle = '#050302'; g.beginPath(); if (gato) g.ellipse(128, 128, 24, 74, 0, 0, 7); else g.arc(128, 128, 64, 0, 7); g.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
@@ -121,7 +124,7 @@ function texturaOjo(color) {
  * @returns {{grupo: THREE.Group, huesos: Record<string, THREE.Bone>, reposo: Record<string, THREE.Vector3>, ...}}
  */
 export function crearPerro(ficha = {}, { capas = 18, paso = 0.0135, collar = '#c8372d', cuerpo, lejos = null } = {}) {
-  const a = mezclarFicha(ficha), T = a.talla, { J, y, h } = articulaciones(a), sube = y(0), zh = (z) => 0.72 + (z - 0.72) * h, nombres = Object.keys(J);
+  const a = mezclarFicha(ficha), T = a.talla, { J, y } = articulaciones(a), sube = y(0), nombres = Object.keys(J), gato = a.especie === 'gato', cara = caraDe(a);
   if (cuerpo === undefined) cuerpo = construirCuerpo(ficha, { paso });
   const geometria = (d) => {
     const g = new THREE.BufferGeometry(), pon = (k, v, n) => g.setAttribute(k, new THREE.BufferAttribute(v, n));
@@ -153,13 +156,13 @@ export function crearPerro(ficha = {}, { capas = 18, paso = 0.0135, collar = '#c
   const pieza = (mat, ...gs) => { const m = new THREE.Mesh(gs.length > 1 ? mergeGeometries(gs) : gs[0], mat); m.castShadow = true; return m; }; // una sola pieza por material
   nariz.add(pieza(mNariz, bola(0.0345, 0.022, 0.026, 0, 0.004, 0), bola(0.022, 0.021, 0.021, 0, -0.011, 0.002), ...[1, -1].map((s) => bola(0.014, 0.0155, 0.015, s * 0.021, -0.004, 0.006))),
     pieza(new THREE.MeshStandardMaterial({ color: '#020101', roughness: 1 }), ...[1, -1].map((s) => bola(0.0065, 0.006, 0.006, s * 0.0175, -0.005, 0.0185))));
-  nariz.scale.setScalar(0.8); en('cabeza', nariz, 0, 1.165, zh(0.925) + 0.046);
-  const tex = texturaOjo(a.colores.ojos), mOjo = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.55 });
+  en('cabeza', nariz, 0, ...cara.nariz); nariz.scale.setScalar(cara.tamNariz);
+  const tex = texturaOjo(a.colores.ojos, gato), mOjo = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.55 });
   // Párpado: pelo del color de la cara con un filo oscuro. Los dos casquetes se abren como una almendra.
-  const mPar = new THREE.MeshStandardMaterial({ roughness: 0.85, vertexColors: true, side: THREE.DoubleSide }), filo = col(a.colores.nariz), pielOjo = a.patron.fuego > 0.5 ? col(a.colores.manto).multiplyScalar(1.6) : col(a.colores.base).multiplyScalar(0.5), lerpC = new THREE.Color();
+  const mPar = new THREE.MeshStandardMaterial({ roughness: 0.85, vertexColors: true, side: THREE.DoubleSide }), filo = col(gato ? '#1d1512' : a.colores.nariz), pielOjo = gato ? apagado(col(a.patron.puntas > 0.5 ? a.colores.orejas : a.colores.base)) : a.patron.fuego > 0.5 ? col(a.colores.manto).multiplyScalar(1.6) : col(a.colores.base).multiplyScalar(0.5), lerpC = new THREE.Color();
   const ojos = [], parpados = [], cuencas = [], mBrillo = new THREE.MeshBasicMaterial({ color: '#f4f2ea', vertexColors: true, transparent: true, depthWrite: false });
   for (const s of [1, -1]) {
-    const cuenca = new THREE.Group(); en('cabeza', cuenca, s * 0.0585, 1.211, 0.7135); cuenca.rotation.set(-0.06, s * 0.36, s * -0.13); cuenca.scale.setScalar(1 + 0.16 * a.ojosGrandes);
+    const cuenca = new THREE.Group(); en('cabeza', cuenca, s * cara.ojo[0], cara.ojo[1], cara.ojo[2]); cuenca.rotation.set(cara.giroOjo[0], s * cara.giroOjo[1], s * cara.giroOjo[2]); cuenca.scale.setScalar(cara.tamOjo * (1 + 0.16 * a.ojosGrandes));
     const globo = new THREE.Mesh(new THREE.SphereGeometry(0.0292 * T, 32, 24, -Math.PI / 2, Math.PI * 2), mOjo);
     // UV planar por delante, para que el iris quede redondo
     const gp = globo.geometry.attributes.position, uv = globo.geometry.attributes.uv; for (let i = 0; i < gp.count; i++) uv.setXY(i, 0.5 + gp.getX(i) / (0.0292 * T) / 2 * 1.12, gp.getZ(i) > 0 ? 0.5 + gp.getY(i) / (0.0292 * T) / 2 * 1.12 : 0.02);
@@ -171,19 +174,20 @@ export function crearPerro(ficha = {}, { capas = 18, paso = 0.0135, collar = '#c
     const brillos = [[-0.3, 0.42, 0.0062], [0.26, -0.24, 0.0028]].map(([bx, by, r]) => { const n = new THREE.Vector3(bx, by, 0).setZ(Math.sqrt(1 - bx * bx - by * by)), g = new THREE.CircleGeometry(r * T, 20).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n)).translate(n.x * 0.0298 * T, n.y * 0.0298 * T, n.z * 0.0298 * T); return g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: g.attributes.position.count }, () => [1, 1, 1, r > 0.004 ? 0.92 : 0.4]).flat(), 4)); });
     cuencas.push(cuenca); cuenca.add(new THREE.Mesh(mergeGeometries(brillos), mBrillo), globo, sup, inf); ojos.push(globo); parpados.push([sup, inf]);
   }
-  const lengua = new THREE.Group(); en('mandibula', lengua, 0, 1.092, 0.72);
+  const lengua = new THREE.Group(); en('mandibula', lengua, 0, ...cara.lengua); const largoL = cara.largoLengua; if (gato) lengua.scale.set(0.7, 0.8, 1);
   const mLen = new THREE.MeshPhysicalMaterial({ color: '#d9707c', roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.4 });
-  const lenguaFija = pieza(mLen, bola(0.026, 0.008, 0.09 * a.hocico, 0, 0.004, 0.085 * a.hocico));
-  const punta = new THREE.Group(); punta.position.set(0, 0.004 * T, 0.165 * a.hocico * T); punta.add(pieza(mLen, bola(0.0235, 0.0065, 0.05, 0, -0.001, 0.038)));
+  const lenguaFija = pieza(mLen, bola(0.026, 0.008, 0.09 * largoL, 0, 0.004, 0.085 * largoL));
+  const punta = new THREE.Group(); punta.position.set(0, 0.004 * T, 0.165 * largoL * T); punta.add(pieza(mLen, bola(0.0235, 0.0065, 0.05, 0, -0.001, 0.038)));
   lengua.add(lenguaFija, punta);
-  // Uñas: una punta oscura en cada dedo
+  // Uñas: una punta oscura en cada dedo. El gato las esconde; en su lugar lleva bigotes
   const mUna = new THREE.MeshStandardMaterial({ color: '#2a211c', roughness: 0.5 }), gUna = new THREE.ConeGeometry(0.0062 * T, 0.026 * T, 8).rotateX(Math.PI / 2 + 0.55), unas = [];
-  for (const [par, z] of [['dedosM', 0.07], ['dedosP', 0.066]]) for (const [s, l] of [[1, 'I'], [-1, 'D']]) { const u = new THREE.Mesh(mergeGeometries(DEDOS.map(([dx, dz]) => gUna.clone().translate(s * dx * T, -0.029 * T, (z + dz + 0.035) * T))), mUna); huesos[par + l].add(u); unas.push(u); }
+  if (gato) { const b = pieza(new THREE.MeshStandardMaterial({ color: '#b9b4aa', roughness: 0.9 }), ...[1, -1].flatMap((s) => [-0.3, -0.1, 0.1, 0.28].map((v, i) => new THREE.ConeGeometry(0.001 * T, (0.19 - 0.015 * Math.abs(i - 1)) * T, 4).translate(0, 0.09 * T, 0).rotateZ(s * (-Math.PI / 2 + v)).rotateY(s * (0.35 - 0.12 * i)).translate(s * 0.045 * T, (-0.022 + i * 0.006) * T, -0.02 * T)))); b.castShadow = false; en('cabeza', b, 0, ...cara.nariz); unas.push(b); }
+  else for (const [par, z] of [['dedosM', 0.07], ['dedosP', 0.066]]) for (const [s, l] of [[1, 'I'], [-1, 'D']]) { const u = new THREE.Mesh(mergeGeometries(DEDOS.map(([dx, dz]) => gUna.clone().translate(s * dx * T, -0.029 * T, (z + dz + 0.035) * T))), mUna); huesos[par + l].add(u); unas.push(u); }
   // Una correa plana que sigue el contorno real del cuello, así le queda justa a cualquier mascota
   const mCorrea = new THREE.MeshStandardMaterial({ color: collar || '#000', roughness: 0.62, side: THREE.DoubleSide }), mOro = new THREE.MeshStandardMaterial({ color: '#e0b95a', metalness: 0.95, roughness: 0.28 }); let correa = null, chapa = null;
   function ponerCorrea({ radios, hueso, peso }) {
     for (const m of [correa, chapa]) if (m) { grupo.remove(m); m.geometry.dispose(); }
-    const eje = new THREE.Vector3(...J.cabeza.slice(1)).sub(new THREE.Vector3(...J.cuello.slice(1))).normalize(), cen = new THREE.Vector3(0, y(1.03), 0.435), arr = new THREE.Vector3(0, eje.z, -eje.y), nA = TRAMOS_CORREA, nB = 12, ps = [], is = [], dir = new THREE.Vector3(), q = new THREE.Vector3(), de = [];
+    const eje = new THREE.Vector3(...J.cabeza.slice(1)).sub(new THREE.Vector3(...J.cuello.slice(1))).normalize(), cen = new THREE.Vector3(0, y(cara.collar[0]), cara.collar[1]), arr = new THREE.Vector3(0, eje.z, -eje.y), nA = TRAMOS_CORREA, nB = 12, ps = [], is = [], dir = new THREE.Vector3(), q = new THREE.Vector3(), de = [];
     const vestir = (g, mat, tramos) => { const si = [], sw = []; for (const k of tramos) for (let j = 0; j < 4; j++) { si.push(hueso[k * 4 + j]); sw.push(peso[k * 4 + j]); } g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); const m = conPiel(g, mat); m.castShadow = true; return m; };
     for (let k = 0; k < nA; k++) {
       const t = (k / nA) * Math.PI * 2, r = [-3, -2, -1, 0, 1, 2, 3].reduce((x, o) => x + radios[(k + o + nA) % nA], 0) / 7 + a.pelo * 0.32; dir.set(Math.sin(t), 0, 0).addScaledVector(arr, Math.cos(t));
@@ -194,7 +198,7 @@ export function crearPerro(ficha = {}, { capas = 18, paso = 0.0135, collar = '#c
     q.copy(cen).addScaledVector(arr, -bajo).multiplyScalar(T); aro.translate(q.x, q.y - 0.006 * T, q.z + 0.002 * T); placa.translate(q.x, q.y - 0.035 * T, q.z + 0.006 * T);
     const gm = mergeGeometries([aro, placa]); chapa = vestir(gm, mOro, Array(gm.attributes.position.count).fill(nA / 2));
   }
-  const boca = new THREE.Object3D(); en('mandibula', boca, 0, 1.118, zh(0.93));
+  const boca = new THREE.Object3D(); en('mandibula', boca, 0, ...cara.boca);
 
   let nivel = 'cerca', cuantas = capas;
   /**
@@ -202,13 +206,13 @@ export function crearPerro(ficha = {}, { capas = 18, paso = 0.0135, collar = '#c
    * @param n capas de pelo
    */
   function detalle(cual = nivel, n = cuantas) {
-    nivel = cual; cuantas = n; const liso = !fina || (cual === 'lejos' && !!simple), cara = !liso; piel.geometry = liso ? (simple ?? vacia) : fina; pelaje.visible = !liso && n > 0; if (gPelo) gPelo.instanceCount = n; comunes.uCapas.value = n; comunes.uLiso.value = liso ? 1 : 0;
-    nariz.visible = cara; for (const c of cuencas) c.visible = cara; lengua.visible = cara && cual === 'cerca'; for (const u of unas) u.visible = lengua.visible; if (chapa) chapa.visible = lengua.visible;
+    nivel = cual; cuantas = n; const liso = !fina || (cual === 'lejos' && !!simple), conCara = !liso; piel.geometry = liso ? (simple ?? vacia) : fina; pelaje.visible = !liso && n > 0; if (gPelo) gPelo.instanceCount = n; comunes.uCapas.value = n; comunes.uLiso.value = liso ? 1 : 0;
+    nariz.visible = conCara; for (const c of cuencas) c.visible = conCara; lengua.visible = conCara && cual === 'cerca'; for (const u of unas) u.visible = lengua.visible; if (chapa) chapa.visible = lengua.visible;
   }
   function ponerCuerpo(d) {
     fina = geometria(d); gPelo = new THREE.InstancedBufferGeometry(); for (const k in fina.attributes) gPelo.setAttribute(k, fina.attributes[k]); gPelo.setIndex(fina.index); pelaje.geometry = gPelo;
     if (collar) ponerCorrea(d.correa); detalle();
   }
   if (cuerpo) ponerCuerpo(cuerpo); else { if (collar && lejos) ponerCorrea(lejos.correa); detalle('lejos'); }
-  return { grupo, huesos, reposo: rep, padres: Object.fromEntries(nombres.map((n) => [n, J[n][0]])), talla: T, ficha: a, uniformes: comunes, ojos, parpados, lengua, punta, boca, esfera, detalle, ponerCuerpo, get nivel() { return nivel; }, get tieneFino() { return !!fina; }, get triangulos() { return (fina ?? simple).index.count / 3; } };
+  return { grupo, huesos, reposo: rep, padres: Object.fromEntries(nombres.map((n) => [n, J[n][0]])), talla: T, ficha: a, gato, morro: cara.morro, uniformes: comunes, ojos, parpados, lengua, punta, boca, esfera, detalle, ponerCuerpo, get nivel() { return nivel; }, get tieneFino() { return !!fina; }, get triangulos() { return (fina ?? simple).index.count / 3; } };
 }

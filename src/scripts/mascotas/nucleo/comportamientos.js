@@ -188,11 +188,14 @@ function ronda(ultima) {
             : sec(una((m) => m.dejarPelota(m.azar.entre(2.2, 3.4), m.mov.rumbo + m.azar.entre(-0.5, 0.5))), hacer({ segundos: 0.35, efecto: 0.15 })),
     ];
 }
-export function crearArboles() {
+export function crearArboles(especie = 'perro') {
+    const gato = especie === 'gato';
+    // Un gato no se sacude al beber ni al despertar.
+    const secarse = () => (gato ? [] : sacudirse());
     return {
         dormir: sec(una((m) => {
             m.destino = comoDestino(m.cuerpo.actual === 'dormido' ? m : dondeDuerme(m));
-        }), irAlSitio(22), darVuelta(), posar('dormido'), hacer({}), posar('echado'), hacer({ segundos: 1, efecto: 0 }), posar('estirando'), hacer({ segundos: 1.1, efecto: 0 }), ...sacudirse(), posar('de_pie')),
+        }), irAlSitio(22), darVuelta(), posar('dormido'), hacer({}), posar('echado'), hacer({ segundos: 1, efecto: 0 }), posar('estirando'), hacer({ segundos: 1.1, efecto: 0 }), ...secarse(), posar('de_pie')),
         descansar: sec(una((m) => {
             m.destino = m.azar.sig() < 0.25 + m.habitos.apego && Math.hypot(m.habitos.rincon.x - m.x, m.habitos.rincon.z - m.z) < 11 ? comoDestino(enSuRincon(m)) : null;
         }), irAlSitio(16), darVuelta(), posar('echado'), hacer({}), una((m) => m.recordar('descanso', `${m.nombre} se echó a descansar.`, 0.1))),
@@ -201,7 +204,7 @@ export function crearArboles() {
         una((m) => {
             m.destino = m.cuerpo.actual === 'de_pie' && m.azar.sig() < m.habitos.apego * 0.6 && Math.hypot(m.habitos.rincon.x - m.x, m.habitos.rincon.z - m.z) < 9 ? comoDestino(enSuRincon(m)) : null;
         }), irAlSitio(12), posar((m) => (m.azar.sig() < 0.75 ? m.habitos.posa : m.azar.sig() < 0.5 ? 'sentado' : 'de_pie')), hacer({})),
-        beber: sec(elegirTipo('agua'), irDestino(animado, 0.15), encarar((m) => m.destino), posar('cabeza_abajo'), hacer({ gesto: 'beber' }), una((m) => m.conocerLugar(m.destino)), ...sacudirse(), posar('de_pie')),
+        beber: sec(elegirTipo('agua'), irDestino(animado, 0.15), encarar((m) => m.destino), posar('cabeza_abajo'), hacer({ gesto: 'beber' }), una((m) => m.conocerLugar(m.destino)), ...secarse(), posar('de_pie')),
         comer: sec(elegirTipo('comida'), irDestino(animado, 0.15), encarar((m) => m.destino), posar('cabeza_abajo'), hacer({ gesto: 'comer' }), una((m) => m.recordar('comida', `${m.nombre} comió.`, 0.15)), posar('de_pie')),
         explorar: sec(una((m) => {
             // Prefiere lo que no conoce y lo que le queda a mano, con algo de capricho.
@@ -210,7 +213,7 @@ export function crearArboles() {
             for (const o of m.mundo.objetos()) {
                 if (o.tipo === 'pelota' || o.tipo === 'comida' || m.distancia(o) < 1.5 + o.radio)
                     continue;
-                const v = novedad(m.estado.memoria, m.claveLugar(o), t) * 0.65 + m.azar.sig() * 0.3 - m.distancia(o) * 0.012 + (o.tipo === 'agua' ? 0.3 * m.p.gustos.agua * (favorito(m.p) === 'agua' ? 1.8 : 1) : 0);
+                const v = novedad(m.estado.memoria, m.claveLugar(o), t) * 0.65 + m.azar.sig() * 0.3 - m.distancia(o) * 0.012 + (o.tipo === 'agua' ? 0.3 * m.p.gustos.agua * (favorito(m.p, especie) === 'agua' ? 1.8 : 1) : 0);
                 if (v > mejor) {
                     mejor = v;
                     m.destino = o;
@@ -240,7 +243,7 @@ export function crearArboles() {
         })(),
         jugar_pelota: sec(una((m) => m.masCercano('pelota') !== null), ...ronda(false), ...ronda(false), ...ronda(true), una((m) => m.recordar('juego', `${m.nombre} jugó con la pelota.`, 0.35))),
         cavar: sec(elegirTipo('tierra'), irDestino('trote', 0.3), posar('cavando'), hacer({ gesto: 'cavar' }), posar('de_pie'), posar('sacudiendo'), hacer({ segundos: 0.8, efecto: 0 }), una((m) => { m.conocerLugar(m.destino); m.recordar('juego', `${m.nombre} cavó en ${m.destino.nombre}.`, 0.3); }), posar('de_pie')),
-        perseguir_bicho: sec(new Hoja({
+        perseguir_bicho: sec(gato ? acechar() : new Hoja({
             paso: (m, dt, t) => {
                 const b = m.mundo.bicho;
                 m.foco = { x: b.x, y: b.y, z: b.z };
@@ -276,7 +279,7 @@ export function crearArboles() {
             }
             return true;
         })),
-        jugar_con: jugarCon(),
+        jugar_con: jugarCon(gato ? 'acechando' : 'reverencia'),
         descansar_junto: sec(ir((m) => junto(m, 0.7), 'paseo', 0.2, 12), posar('echado'), hacer({ mira: (m) => (m.azar.sig() < 0.01 ? caraDe(m) : m.foco) }), una((m) => {
             const o = otra(m);
             if (!o)
@@ -310,14 +313,67 @@ export function crearArboles() {
                     vincular(m.estado.memoria, o.id, o.nombre, -0.03, Math.round(m.reloj.ahora()), 'tension');
             }));
         })(),
-        atender_llamado: (() => {
+        atender_llamado: gato ? mirarLlamado() : (() => {
             let origen = null;
             return sec(una((m) => (origen = m.sonido && { x: m.sonido.x, z: m.sonido.z }) !== null), ir((m) => origen && m.mundo.nav.libreCerca(origen, m), (m) => (m.p.sociabilidad > 0.5 ? 'carrera' : 'trote'), 0.7), posar('sentado'), hacer({ mira: (m) => origen && m.alPiso(origen, 1.4) }), una((m) => m.recordar('dueno', `${m.nombre} fue cuando lo llamaron.`, 0.5)));
         })(),
+        acicalarse: sec(posar('sentado'), hacer({ gesto: 'acicalar' })),
     };
 }
-/** Juego de a dos: invitar con reverencia, esperar respuesta y perseguirse turnándose. */
-function jugarCon() {
+/** El gato no acude: se sienta y mira hacia quien lo llama. */
+function mirarLlamado() {
+    let origen = null;
+    return sec(una((m) => (origen = m.sonido && { x: m.sonido.x, z: m.sonido.z }) !== null), posar('sentado'), hacer({ mira: (m) => origen && m.alPiso(origen, 1.4) }), una((m) => m.recordar('dueno', `${m.nombre} miró cuando lo llamaron.`, 0.3)));
+}
+/** Caza de gato: se acerca despacio, se agazapa inmóvil mirando a la presa, salta con una carrera corta y vuelve a empezar. */
+function acechar() {
+    let fase = 'acercar';
+    let en = 0;
+    const pasar = (f) => {
+        fase = f;
+        en = 0;
+    };
+    return new Hoja({
+        inicio: () => pasar('acercar'),
+        paso: (m, dt, t) => {
+            const b = m.mundo.bicho;
+            m.foco = { x: b.x, y: b.y, z: b.z };
+            m.progresar(dt / m.duracion);
+            if (t >= m.duracion || m.distancia(b) > 9)
+                return 'exito';
+            const presa = () => m.mundo.nav.libreCerca(b, m) ?? m;
+            if (fase === 'agazapar') {
+                m.mov.parar();
+                if (m.mov.vel > 0.05)
+                    return 'sigue'; // primero frena
+                m.cuerpo.pedir('acechando');
+                if (m.cuerpo.actual === 'acechando' && m.cuerpo.listo)
+                    en += dt;
+                if (en >= 1.2)
+                    pasar('saltar');
+                return 'sigue';
+            }
+            m.cuerpo.pedir('de_pie');
+            if (!m.cuerpo.puedeAndar)
+                return 'sigue';
+            en += dt;
+            if (fase === 'saltar') {
+                m.mov.ir(presa(), VELOCIDAD.carrera, m.mundo);
+                if (en >= 0.6)
+                    pasar('acercar');
+            }
+            else {
+                m.mov.ir(presa(), VELOCIDAD.paseo, m.mundo);
+                if ((en > 0.6 && m.distancia(b) < 2.2) || en > 3)
+                    pasar('agazapar');
+            }
+            return 'sigue';
+        },
+        fin: (m) => m.mov.parar(),
+    });
+}
+/** Juego de a dos: invitar (el perro con reverencia, el gato agazapado), esperar respuesta y perseguirse turnándose. */
+function jugarCon(invitacion) {
     const enJuego = (m) => {
         const o = otra(m);
         return o?.accion?.accion === 'jugar_con' && o.accion.con === m.id;
@@ -329,7 +385,7 @@ function jugarCon() {
         if (!enJuego(m))
             o.invitadaPor = { id: m.id, hasta: m.mundo.t + 4 };
         return true;
-    }), posar('reverencia'), new Hoja({
+    }), posar(invitacion), new Hoja({
         paso: (m, _dt, t) => {
             m.foco = caraDe(m);
             if (enJuego(m))
