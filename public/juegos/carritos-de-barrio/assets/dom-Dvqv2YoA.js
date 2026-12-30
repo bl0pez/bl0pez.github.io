@@ -1,0 +1,1 @@
+var e=e=>document.getElementById(e);function t(e,t=``,n=``){let r=document.createElement(e);return t&&(r.textContent=t),n&&(r.className=n),r}function n(e,t){e.textContent!==t&&(e.textContent=t)}var r=()=>matchMedia(`(pointer: coarse)`).matches;export{r as i,t as n,n as r,e as t};
