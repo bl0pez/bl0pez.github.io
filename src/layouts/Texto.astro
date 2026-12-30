@@ -1,0 +1,57 @@
+---
+// Página de lectura: migas, título y una columna de texto.
+import Page from './Page.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  h1: string;
+  imagen?: string;
+}
+
+const { title, description, h1, imagen } = Astro.props;
+---
+
+<Page title={title} description={description} imagen={imagen}>
+  <article class="wrap texto">
+    <Breadcrumbs items={[{ href: '/', label: 'Inicio' }, { href: Astro.url.pathname, label: h1 }]} />
+    <h1 class="page-title">{h1}</h1>
+    <slot />
+  </article>
+</Page>
+
+<style>
+  .texto {
+    padding-block: 32px 48px;
+  }
+
+  .texto > :global(*) {
+    max-width: 68ch;
+  }
+
+  .texto :global(h2) {
+    margin: 32px 0 12px;
+    font-size: 1.5rem;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  .texto :global(h3) {
+    margin: 20px 0 6px;
+    font-size: 1.125rem;
+  }
+
+  .texto :global(p),
+  .texto :global(ul) {
+    margin-bottom: 12px;
+  }
+
+  .texto :global(ul) {
+    padding-left: 1.2em;
+  }
+
+  .texto :global(a:not(.btn)) {
+    text-underline-offset: 3px;
+  }
+</style>

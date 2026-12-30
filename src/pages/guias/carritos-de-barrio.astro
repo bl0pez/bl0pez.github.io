@@ -1,0 +1,82 @@
+---
+import Texto from '../../layouts/Texto.astro';
+
+const juego = '/juegos/carritos-de-barrio/';
+---
+
+<Texto
+  title="Carritos de Barrio: cómo se juega, calles y piezas"
+  description="Guía del juego de carritos de rulemanes: controles, las 7 calles reales de Arica, Valparaíso, Coquimbo y Viña del Mar, y todas las piezas del taller."
+  h1="Cómo se juega Carritos de Barrio"
+  imagen="/juegos/carritos-de-barrio/og.jpg"
+>
+  <p>Carritos de Barrio es un juego gratis de carreras cuesta abajo. Armas un carrito con lo que haya en el barrio y te tiras por calles reales de Chile, sacadas de OpenStreetMap. Se juega en el navegador, en el celular o en el PC, sin instalar nada.</p>
+  <p><a class="btn btn-primary" href={juego}>Jugar ahora</a></p>
+
+  <h2>Controles</h2>
+  <ul>
+    <li><strong>Doblar:</strong> flechas izquierda y derecha, o los botones ◀ ▶ en el celular.</li>
+    <li><strong>Correr más:</strong> flecha arriba, para agacharte.</li>
+    <li><strong>Frenar y derrapar:</strong> flecha abajo o barra espaciadora.</li>
+    <li><strong>Atacar:</strong> tecla X, cuando agarras una caja en la calle.</li>
+    <li><strong>Volver a la pista:</strong> tecla R.</li>
+  </ul>
+
+  <h2>Las calles</h2>
+  <ul>
+    <li><strong>Tobalaba</strong>, Arica: 801 m de largo, baja 76 m.</li>
+    <li><strong>Rafael Sotomayor</strong>, Arica: 672 m de largo, baja 66 m.</li>
+    <li><strong>General Mackenna</strong>, Valparaíso: 954 m de largo, baja 158 m.</li>
+    <li><strong>Ricardo de Ferrari</strong>, Valparaíso: 1011 m de largo, baja 155 m.</li>
+    <li><strong>San Martín</strong>, Coquimbo: 903 m de largo, baja 84 m.</li>
+    <li><strong>Camilo Henríquez</strong>, Coquimbo: 1008 m de largo, baja 89 m.</li>
+    <li><strong>Avenida Principal</strong>, Viña del Mar: 945 m de largo, baja 103 m.</li>
+  </ul>
+  <p>Además puedes buscar otra bajada en el mapa y correr en tu propio barrio.</p>
+
+  <h2>Las piezas del taller</h2>
+  <p>Las carreras dan plata del juego. Con ella cambias piezas, y cada una modifica el peso, el agarre, el giro, el freno o el aguante del carrito.</p>
+  <h3>Chasis</h3>
+  <ul>
+    <li><strong>Tabla de pallet</strong> (viene puesta): Liviana, baja y sin ninguna protección.</li>
+    <li><strong>Cajón de feria</strong> ($250): Más firme y con algo de peso para tomar vuelo.</li>
+    <li><strong>Tina vieja</strong> ($700): Pesada y casi indestructible.</li>
+    <li><strong>Tambor cortado</strong> ($1100): Punta redonda que corta el viento.</li>
+  </ul>
+  <h3>Ruedas</h3>
+  <ul>
+    <li><strong>Rodamientos</strong> (viene puesta): Ruedan rápido y resbalan harto.</li>
+    <li><strong>Ruedas de coche de guagua</strong> ($200): Parejas y dóciles.</li>
+    <li><strong>Ruedas de carretilla</strong> ($500): Mucho agarre, aunque ruedan más pesadas.</li>
+    <li><strong>Ruedas de bicicleta</strong> ($1200): Las mejores para bajadas largas.</li>
+  </ul>
+  <h3>Sillas</h3>
+  <ul>
+    <li><strong>Banquito</strong> (viene puesta): Una tabla y dos tacos: al primer golpe sales volando.</li>
+    <li><strong>Silla de plástico</strong> ($180): Con respaldo te afirmas mejor en las curvas.</li>
+    <li><strong>Cojín de sillón</strong> ($380): Blando y pesado: aguanta golpes y toma vuelo.</li>
+    <li><strong>Butaca de auto</strong> ($850): Te sujeta por los lados: cuesta mucho más caerse.</li>
+  </ul>
+  <h3>Dirección</h3>
+  <ul>
+    <li><strong>Cuerda</strong> (viene puesta): Tira para un lado y reza.</li>
+    <li><strong>Manubrio de bici</strong> ($350): Dobla más y responde antes.</li>
+    <li><strong>Volante de auto</strong> ($900): El giro más preciso del barrio.</li>
+  </ul>
+  <h3>Frenos</h3>
+  <ul>
+    <li><strong>Zapatilla</strong> (viene puesta): Se frena con la suela.</li>
+    <li><strong>Palo con goma</strong> ($200): Una palanca contra el suelo.</li>
+    <li><strong>Freno de bicicleta</strong> ($650): Frena de verdad.</li>
+  </ul>
+  <h3>Extras</h3>
+  <ul>
+    <li><strong>Saco de arena</strong> ($150): Más peso: más punta en la recta, menos ganas de doblar.</li>
+    <li><strong>Alerón de calamina</strong> ($600): Se pega al suelo y junta viento.</li>
+    <li><strong>Neumático de parachoques</strong> ($400): Los golpes duelen menos.</li>
+  </ul>
+
+  <h2>Con amigos y ranking</h2>
+  <p>Puedes crear una sala para 2 a 4 personas y compartir el código. Sin cuenta se juega igual; si entras con Google guardas tu progreso y tus tiempos salen en el ranking.</p>
+  <p><a class="btn btn-primary" href={juego}>Jugar Carritos de Barrio</a></p>
+</Texto>

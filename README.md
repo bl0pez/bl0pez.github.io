@@ -89,3 +89,10 @@ pnpm dev
 - `PRODUCT.md`: a quién le habla el sitio y qué se puede publicar.
 - `DESIGN.md`: sistema visual (formato design.md).
 - Buenas prácticas web: skill modern-web-guidance (botón copiar con Invoker Commands, tarjetas, migas, modo oscuro).
+
+## SEO y anuncios
+
+- Cada página nueva necesita `title` y `description` propios; un juego nuevo, además, va en la lista de `astro.config.mjs` para salir en el mapa del sitio.
+- Antes de pedir AdSense: tener la privacidad al día (`/privacidad/`) y resolver los anuncios de Monetag de los juegos y `public/sw.js`.
+- Al tener la cuenta: `public/ads.txt` con la línea que entrega AdSense, el script en `src/layouts/Base.astro` (ahí llega a todas las páginas, no a los juegos), el aviso de consentimiento de Google activado en AdSense y la sección «Publicidad» de `/privacidad/` cambiada.
+- Anuncios dentro de un juego: solo con el programa H5 Games Ads, entre carreras y nunca sobre la partida.

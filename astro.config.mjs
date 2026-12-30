@@ -2,6 +2,9 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 
+// Los juegos son archivos ya compilados en public/, así que el mapa del sitio no los ve solo.
+const juegos = ['carritos-de-barrio', 'licencia-moto', 'marte-survivor', 'ultimo-faro', 'lluvia-de-estrellas'];
+
 // https://astro.build/config
 export default defineConfig({
   site: 'https://blopezdev.com',
@@ -10,7 +13,7 @@ export default defineConfig({
   integrations: [
     sitemap({
       filter: (page) => !page.includes('/404'),
-      lastmod: new Date(),
+      customPages: juegos.map((j) => `https://blopezdev.com/juegos/${j}/`),
     }),
   ],
 });

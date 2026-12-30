@@ -8,12 +8,13 @@ interface Props {
   title: string;
   description: string;
   current?: 'inicio' | 'tutoriales' | 'consejos' | 'juegos';
+  imagen?: string;
 }
 
-const { title, description, current } = Astro.props;
+const { title, description, current, imagen } = Astro.props;
 ---
 
-<Base title={title} description={description}>
+<Base title={title} description={description} imagen={imagen}>
   <SiteHeader current={current} />
   <main id="contenido">
     <slot />

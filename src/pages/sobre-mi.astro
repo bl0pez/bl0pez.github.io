@@ -1,0 +1,19 @@
+---
+import Texto from '../layouts/Texto.astro';
+import { DISCORD } from '../data/links';
+---
+
+<Texto
+  title="Sobre mí y contacto | Bryan López"
+  description="Quién hace blopezdev.com: Bryan López publica tutoriales de IA en español y juegos de navegador. Cómo contactarlo."
+  h1="Sobre mí"
+>
+  <p>Soy Bryan López. En blopezdev.com publico <a href="/tutoriales/">tutoriales de IA en español</a> y <a href="/juegos/">juegos que se juegan en el navegador</a>, como <a href="/juegos/carritos-de-barrio/">Carritos de Barrio</a>.</p>
+  <p>Los tutoriales salen de lo que hago cada semana: videos cortos, juegos y páginas web hechos con ayuda de la inteligencia artificial.</p>
+  <h2>Contacto</h2>
+  <ul>
+    <li><a href={DISCORD}>Discord</a>: para dudas de los tutoriales y avisar de errores.</li>
+    <li><a href="https://www.linkedin.com/in/bryan-lopez-sanchez">LinkedIn</a>: para trabajo y colaboraciones.</li>
+    <li><a href="https://github.com/bl0pez">GitHub</a>: mi código.</li>
+  </ul>
+</Texto>
