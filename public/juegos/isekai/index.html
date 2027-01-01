@@ -5,11 +5,34 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex">
 <title>El pueblo</title>
-  <script type="module" crossorigin src="./assets/index-CpuLkRlD.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BHH7jsga.css">
+  <script type="module" crossorigin src="./assets/index-BxX7q9BK.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-B3xQJ22V.css">
 </head>
 <body>
 <canvas id="lienzo" aria-label="El pueblo. Mueve a tu personaje."></canvas>
+
+<div id="nombres" aria-hidden="true"></div>
+<div id="lineas" aria-live="polite"></div>
+<p id="aviso" role="status" hidden></p>
+<button id="abrir-chat" hidden aria-label="Chat">💬</button>
+<section id="chat" hidden aria-label="Chat">
+  <header><b id="gente">Chat</b><button id="cerrar-chat" aria-label="Cerrar">✕</button></header>
+  <div id="menu" hidden>
+    <span id="menu-quien"></span>
+    <button id="silenciar">Silenciar</button>
+    <button id="reportar">Reportar</button>
+  </div>
+  <ol id="historial"></ol>
+  <form id="decir">
+    <input id="frase" maxlength="120" autocomplete="off" enterkeyhint="send" placeholder="Escribe algo">
+    <button>Enviar</button>
+  </form>
+</section>
+<form id="entrada" hidden>
+  <label for="nombre">¿Cómo te llamas?</label>
+  <input id="nombre" maxlength="16" autocomplete="nickname" required>
+  <button>Entrar</button>
+</form>
 
 <div id="carga" role="status">
   <h1>El pueblo</h1>
